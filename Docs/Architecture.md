@@ -171,7 +171,7 @@ These are hard to change after building, so no feature decides them again.
 - Orders use three functions. `sell(tx, { orderNumber, userId, lines })` takes from the oldest batches, or throws `not_enough_stock` and writes nothing. `takeBack` receives the same and returns to the batches the order took from. It throws the same error for more than the order still holds. `orderCosts(db, orderNumbers)` gives the cost of each order at today's corrected prices, and leaves out an order without entries.
 - A stock-in carries a `code` made when its screen opens. The same code again answers 409 `stock_exists`.
 - A count correction sends the recorded number the person saw beside the counted one. If the recorded one is no longer true, the answer is 409 `count_changed` and nothing is saved.
-- An edit that would hide variants with pieces answers 409 `pieces_hidden`, and the form asks. Sending it again with `hidePieces` saves it.
+- An edit that would hide variants with pieces answers 409 `pieces_hidden`, and the form asks. Sending it again with `hidePieces` saves it. The warning is only for pieces that leave the count in this save. Example: Red is deleted, then size 45, then Red is restored. The pieces of Red 45 stay hidden without a new warning, and return when 45 is restored.
 - The limits are 100,000 pieces in one line and 10,000,000,000 smallest units in one price, so the cost of a line stays far below the largest safe whole number.
 - Oldest first, by batch time then id. A partial return starts from the last batch taken from.
 - An upward count correction is attached to the variant's latest batch, or else the product's latest batch. If there is no batch it is refused, and a stock-in is required.
