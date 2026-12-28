@@ -200,7 +200,7 @@ These are hard to change after building, so no feature decides them again.
 - `newOrderCode()` in `contracts` makes the code of a cart or an order. It is in its own file, without zod, so the store can use it.
 - The order screen opens in five ways, decided by `loadNewOrder`: without a link, or with one that is good, short, broken or used. A link has `c` or `i` in the address. It is broken when `readCartLink` refuses it or the shop never had one of its variants. A broken link starts an empty delivery order with a new code, never the code of the link, because that one may belong to another order.
 - `GET /api/orders/code/:code` gives the order that has a code, with who confirmed it and when, or `order: null`. It is asked before the products are read, so a used link shows "already confirmed" whatever happened to its products. A cancelled order still holds its code.
-- A line that is sold out or deleted is not counted in the goods price, and the order cannot be confirmed until the person removes it. The screen checks this itself: if the piece came back in the meantime, the API would accept it at a price that leaves it out.
+- `canSell` in `draft.ts` alone decides which lines count. A line that is sold out or deleted is not counted in the goods price, and the order cannot be confirmed until the person removes it. The screen checks this itself: if the piece came back in the meantime, the API would accept it at a price that leaves it out.
 - The order kind is stored: `direct` or `delivery`. Only a delivery order can return from "Paid".
 - Orders and returns can read a deleted variant. Lists, search and new sales do not show it.
 
