@@ -21,6 +21,8 @@ import { ProductPage } from './products/product-page.tsx';
 import { ProductsPage } from './products/products-page.tsx';
 import { StockInPage } from './products/stock-in-page.tsx';
 import { WholesalePage } from './products/wholesale-page.tsx';
+import { loadReport } from './reports/load.ts';
+import { ReportsPage } from './reports/reports-page.tsx';
 import { loadShopSettings } from './settings/load.ts';
 import { SettingsPage } from './settings/settings-page.tsx';
 import { loadUser, loadUsers } from './users/load.ts';
@@ -46,6 +48,13 @@ const editingPages: Section['pages'] = [
         loader: ({ params }) => loadBatch(params.id, params.batchId),
     },
 ];
+
+const reports: Section = {
+    title: 'nav.reports',
+    icon: 'chart',
+    path: '/reports',
+    pages: [{ path: '/reports', Component: ReportsPage, loader: () => loadReport() }],
+};
 
 export function sectionsFor(role: Role): Section[] {
     return [
@@ -79,6 +88,7 @@ export function sectionsFor(role: Role): Section[] {
                 ...(role === 'main' ? editingPages : []),
             ],
         },
+        ...(role === 'main' ? [reports] : []),
         {
             title: 'nav.settings',
             icon: 'gear',
