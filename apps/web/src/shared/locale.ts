@@ -1,35 +1,48 @@
 import type english from '@shop/locales/en.json';
 
-type Locale = Omit<typeof english, 'text'> & { text: Partial<Record<TextKey, string>> };
-
 type TextKey = keyof typeof english.text;
+type Texts = Partial<Record<TextKey, string>>;
+type LocaleFile = Omit<typeof english, 'text'> & { text: Texts };
+
+export type { TextKey };
 export type Translate = (key: TextKey, values?: Record<string, string | number>) => string;
 
-const files = import.meta.glob<Locale>('../../../../packages/locales/*.json', { import: 'default' });
+export interface Locale {
+    language: string;
+    dir: string;
+    translate: Translate;
+}
 
-function findFile(code: string) {
-    return files[`../../../../packages/locales/${code}.json`];
+const files = import.meta.glob<LocaleFile>('../../../../packages/locales/*.json', { import: 'default' });
+
+function findFile(language: string) {
+    return files[`../../../../packages/locales/${language}.json`];
 }
 
 export function browserLanguage() {
     return navigator.language.split('-')[0] ?? 'en';
 }
 
-export function createTranslate(text: Locale['text'], fallback: Locale['text']): Translate {
+function keepDirection(value: string | number) {
+    return typeof value === 'string' ? `\u2068${value}\u2069` : String(value);
+}
+
+export function createTranslate(text: Texts, fallback: Texts): Translate {
     return (key, values = {}) =>
         (text[key] ?? fallback[key] ?? key).replace(/\{(\w+)\}/g, (placeholder, name: string) =>
-            String(values[name] ?? placeholder),
+            keepDirection(values[name] ?? placeholder),
         );
 }
 
-export async function loadLocale(code: string) {
+export async function loadLocale(language: string): Promise<Locale> {
     const loadEnglish = findFile('en');
     if (!loadEnglish) throw new Error('en.json is missing');
     const fallback = await loadEnglish();
-    const load = findFile(code);
-    const locale = load ? await load() : fallback;
-
-    document.documentElement.lang = load ? code : 'en';
-    document.documentElement.dir = locale.dir;
-    return createTranslate(locale.text, fallback.text);
+    const load = findFile(language);
+    const file = load ? await load() : fallback;
+    return {
+        language: load ? language : 'en',
+        dir: file.dir,
+        translate: createTranslate(file.text, fallback.text),
+    };
 }
