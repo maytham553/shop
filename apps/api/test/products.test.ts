@@ -1,10 +1,10 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { colors, optionValues, products, variants } from '../src/modules/catalog/schema.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { users } from '../src/modules/users/schema.ts';
 import { startDatabase } from './database.ts';
-import { createTestApp, expectProblem, sendJson, signInAs } from './test-app.ts';
+import { createTestApp, expectProblem, openShop, sendJson, signInAs } from './test-app.ts';
 
 type User = Awaited<ReturnType<typeof signInAs>>;
 
@@ -44,16 +44,7 @@ beforeAll(async () => {
     const app = createTestApp(database);
     main = await signInAs(app, database.db, 'main');
     sales = await signInAs(app, database.db, 'sales');
-    await database.db.insert(shopSettings).values({
-        id: 1,
-        name: 'Example',
-        language: 'ar',
-        currency: 'IQD',
-        currencyDecimals: 0,
-        timeZone: 'Asia/Baghdad',
-        whatsapp: '9647700000000',
-    });
-    await database.db.execute(sql`select setval('product_ids', 1000)`);
+    await openShop(database.db);
 });
 afterAll(() => database.stop());
 beforeEach(() => {

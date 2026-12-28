@@ -9,9 +9,11 @@ export { pictureWidths } from './picture-widths.ts';
 export { pictureUploadSchema } from './pictures.ts';
 export {
     newProductSchema,
+    plainCode,
     productChangesSchema,
     productLimits,
     productPageSchema,
+    productSearchSchema,
     sameName,
     type NewProduct,
     type ProductChanges,

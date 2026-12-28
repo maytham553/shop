@@ -6,7 +6,7 @@ import { latestPrices, quantitiesOf } from '../inventory/index.ts';
 import { userNames } from '../users/index.ts';
 import { colors, optionValues, products, variants } from './schema.ts';
 
-function listed(db: Database) {
+export function listed(db: Database) {
     const firstPicture = db
         .select({ picture: colors.picture })
         .from(colors)
@@ -32,12 +32,21 @@ export async function listProducts(db: Database, role: Role, before?: number) {
         .where(and(isNull(products.deletedAt), after(before)))
         .orderBy(desc(products.id))
         .limit(pageSize);
+    return addStock(db, rows, role);
+}
+
+interface ListedProduct {
+    id: number;
+    variant?: { id: number };
+}
+
+export async function addStock<T extends ListedProduct>(db: Database, rows: T[], role: Role) {
     const ids = rows.map(({ id }) => id);
     const left = await countLeft(db, ids);
     const wholesale = role === 'main' ? await latestPrices(db, ids) : undefined;
     return rows.map((row) => ({
         ...row,
-        left: left(row.id),
+        left: left(row),
         ...(wholesale && { wholesale: wholesale.get(row.id) ?? null }),
     }));
 }
@@ -52,9 +61,9 @@ async function countLeft(db: Database, productIds: number[]) {
         db,
         live.map(({ id }) => id),
     );
-    return (productId: number) =>
+    return (product: ListedProduct) =>
         live
-            .filter((variant) => variant.productId === productId)
+            .filter(({ id, productId }) => productId === product.id && (!product.variant || id === product.variant.id))
             .reduce((total, { id }) => total + (quantities.get(id) ?? 0), 0);
 }
 
