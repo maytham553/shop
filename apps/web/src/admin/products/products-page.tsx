@@ -9,9 +9,10 @@ import { PageMessage } from '../../shared/page-message.tsx';
 import { Picture } from '../../shared/picture.tsx';
 import { LongRows } from '../long-rows.tsx';
 import { Page } from '../page.tsx';
-import { Row } from '../rows.tsx';
+import { Row, Rows } from '../rows.tsx';
+import { SearchField } from '../search-field.tsx';
 import { useIsMain } from '../user.ts';
-import { loadProducts } from './load.ts';
+import { loadProducts, type ListedProduct, type loadProductsPage } from './load.ts';
 
 interface LeftProps {
     readonly left: number;
@@ -24,10 +25,65 @@ function Left({ left }: LeftProps) {
     return left <= lowStock ? <Badge tone="warn">{text}</Badge> : <span className="text-sm text-muted">{text}</span>;
 }
 
+function ProductRow({ id, name, price, picture, left, wholesale, variant }: Readonly<ListedProduct>) {
+    const translate = useTranslate();
+    return (
+        <Row
+            to={`/products/${String(id)}`}
+            start={<Picture path={picture} alt="" use="thumb" />}
+            title={<bdi>{name}</bdi>}
+            detail={
+                <>
+                    {variant && <bdi>{variant.label}</bdi>}
+                    {typeof wholesale === 'number' && (
+                        <div className="text-sm">
+                            {translate('wholesale')}: <Money amount={wholesale} />
+                        </div>
+                    )}
+                </>
+            }
+            end={
+                <>
+                    <Money amount={price} className="font-semibold" />
+                    <Left left={left} />
+                </>
+            }
+        />
+    );
+}
+
+function Results() {
+    const translate = useTranslate();
+    const { typed, products } = useLoaderData<typeof loadProductsPage>();
+    if (!typed) {
+        return (
+            <LongRows first={products} loadAfter={loadProducts}>
+                {(product) => <ProductRow key={product.id} {...product} />}
+            </LongRows>
+        );
+    }
+    if (products.length > 0) {
+        return (
+            <Rows>
+                {products.map((product) => (
+                    <ProductRow key={product.id} {...product} />
+                ))}
+            </Rows>
+        );
+    }
+    return (
+        <PageMessage icon="search" title={translate('store.none')} body={translate('store.none.body')}>
+            <Link to="/products" className={buttonStyle()}>
+                {translate('store.all')}
+            </Link>
+        </PageMessage>
+    );
+}
+
 export function ProductsPage() {
     const translate = useTranslate();
     const isMain = useIsMain();
-    const first = useLoaderData<typeof loadProducts>();
+    const { typed, products } = useLoaderData<typeof loadProductsPage>();
     const add = isMain && (
         <Link to="/products/new" className={buttonStyle('primary')}>
             <Icon name="plus" />
@@ -36,34 +92,15 @@ export function ProductsPage() {
     );
     return (
         <Page title={translate('nav.products')} action={add}>
-            {first.length === 0 ? (
+            {!typed && products.length === 0 ? (
                 <PageMessage icon="box" title={translate('store.empty')}>
                     {add}
                 </PageMessage>
             ) : (
-                <LongRows first={first} loadAfter={loadProducts}>
-                    {({ id, name, price, picture, left, wholesale }) => (
-                        <Row
-                            key={id}
-                            to={`/products/${String(id)}`}
-                            start={<Picture path={picture} alt="" use="thumb" />}
-                            title={<bdi>{name}</bdi>}
-                            detail={
-                                typeof wholesale === 'number' && (
-                                    <span className="text-sm">
-                                        {translate('wholesale')}: <Money amount={wholesale} />
-                                    </span>
-                                )
-                            }
-                            end={
-                                <>
-                                    <Money amount={price} className="font-semibold" />
-                                    <Left left={left} />
-                                </>
-                            }
-                        />
-                    )}
-                </LongRows>
+                <div className="grid gap-4">
+                    <SearchField label={translate('items.search')} searched={typed} />
+                    <Results />
+                </div>
             )}
             {isMain && (
                 <div>

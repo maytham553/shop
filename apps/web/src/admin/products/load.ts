@@ -6,6 +6,16 @@ export async function loadProducts(before?: number) {
     return (await (await api.api.products.$get(pageAfter(before))).json()).products;
 }
 
+async function searchProducts(typed: string) {
+    return (await (await api.api.products.search.$get({ query: { q: typed } })).json()).products;
+}
+
+export async function loadProductsPage(address: string) {
+    const typed = new URL(address).searchParams.get('q')?.trim() ?? '';
+    if (!typed) return { typed, products: await loadProducts() };
+    return { typed, products: await searchProducts(typed) };
+}
+
 export async function loadDeletedProducts(before?: number) {
     return (await (await api.api.main.products.deleted.$get(pageAfter(before))).json()).products;
 }
@@ -34,6 +44,7 @@ export async function loadProductToEdit(id = '') {
     return (await (await api.api.main.products[':id'].$get({ param: { id } })).json()).product;
 }
 
+export type ListedProduct = Awaited<ReturnType<typeof searchProducts>>[number];
 export type Product = Awaited<ReturnType<typeof loadProduct>>;
 export type HistoryRow = Awaited<ReturnType<typeof loadHistory>>[number];
 export type ProductToEdit = Awaited<ReturnType<typeof loadProductToEdit>>;

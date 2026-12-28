@@ -7,7 +7,7 @@ import {
     loadDeletedProducts,
     loadProduct,
     loadProductPage,
-    loadProducts,
+    loadProductsPage,
     loadProductToEdit,
 } from './products/load.ts';
 import { AddProductPage, EditProductPage } from './products/product-form.tsx';
@@ -48,7 +48,7 @@ export function sectionsFor(role: Role): Section[] {
             icon: 'box',
             path: '/products',
             pages: [
-                { path: '/products', Component: ProductsPage, loader: () => loadProducts() },
+                { path: '/products', Component: ProductsPage, loader: ({ request }) => loadProductsPage(request.url) },
                 { path: '/products/:id', Component: ProductPage, loader: ({ params }) => loadProductPage(params.id) },
                 ...(role === 'main' ? editingPages : []),
             ],
