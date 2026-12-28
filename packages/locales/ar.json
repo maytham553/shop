@@ -35,6 +35,8 @@
         "error.invalid_input": "بعض المعلومات غير صحيحة.",
         "error.unauthenticated": "سجّل الدخول أولاً.",
         "error.not_found": "غير موجود.",
+        "error.picture_unreadable": "لا يمكن استخدام هذا الملف. اختر صورة JPEG أو PNG أو WebP.",
+        "error.picture_too_large": "الصورة كبيرة جداً. اختر صورة أصغر.",
         "error.unexpected": "حدث خطأ. حاول مرة أخرى.",
         "nav.orders": "الطلبات",
         "nav.products": "المنتجات",

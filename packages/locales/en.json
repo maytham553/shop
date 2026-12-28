@@ -35,6 +35,8 @@
         "error.invalid_input": "Some of the information is not correct.",
         "error.unauthenticated": "Please sign in.",
         "error.not_found": "This was not found.",
+        "error.picture_unreadable": "This file cannot be used. Choose a JPEG, PNG or WebP picture.",
+        "error.picture_too_large": "This picture is too large. Choose a smaller one.",
         "error.unexpected": "Something went wrong. Please try again.",
         "nav.orders": "Orders",
         "nav.products": "Products",

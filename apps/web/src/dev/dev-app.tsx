@@ -1,7 +1,7 @@
 import { accentColors, type AccentColor } from '@shop/contracts';
 import { useLayoutEffect, useState } from 'react';
 import { Admin } from '../admin/admin.tsx';
-import { LocaleProvider, ShopContext } from '../shared/context.tsx';
+import { LocaleProvider, PicturesUrlContext, ShopContext } from '../shared/context.tsx';
 import { loadLocale, type Locale } from '../shared/locale.ts';
 import { sections } from './sections.tsx';
 import { DevSettingsContext } from './settings.ts';
@@ -32,7 +32,9 @@ export function DevApp({ firstLocale }: DevAppProps) {
         <DevSettingsContext value={{ accent, currency, setAccent, setLanguage, setCurrency }}>
             <LocaleProvider locale={locale}>
                 <ShopContext value={shop}>
-                    <Admin sections={sections} basename="/dev" />
+                    <PicturesUrlContext value="/dev">
+                        <Admin sections={sections} basename="/dev" />
+                    </PicturesUrlContext>
                 </ShopContext>
             </LocaleProvider>
         </DevSettingsContext>
