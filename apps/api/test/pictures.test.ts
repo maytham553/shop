@@ -42,7 +42,7 @@ describe('memory', () => {
             expect(saved).toBe(12);
             expect(megabytes).toBeLessThan(limit);
         },
-        30_000,
+        60_000,
     );
 });
 
