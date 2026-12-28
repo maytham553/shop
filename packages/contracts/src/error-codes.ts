@@ -21,7 +21,6 @@ export const errorCodes = [
     'order_changed',
     'step_refused',
     'user_exists',
-    'too_many_requests',
     'unexpected',
 ] as const;
 

@@ -56,9 +56,6 @@ importers:
       '@shop/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@shop/locales':
-        specifier: workspace:*
-        version: link:../../packages/locales
       aws4fetch:
         specifier: ^1.0.20
         version: 1.0.20
