@@ -1,11 +1,10 @@
-import { problemSchema } from '@shop/contracts';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { colors, optionValues, products, variants } from '../src/modules/catalog/schema.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { users } from '../src/modules/users/schema.ts';
 import { startDatabase } from './database.ts';
-import { createTestApp, signInAs } from './test-app.ts';
+import { createTestApp, expectProblem, sendJson, signInAs } from './test-app.ts';
 
 type User = Awaited<ReturnType<typeof signInAs>>;
 
@@ -88,12 +87,8 @@ function newProduct() {
     };
 }
 
-async function send(method: string, path: string, body?: unknown, user = main) {
-    return user.request(`/api/main/products${path}`, {
-        method,
-        headers: { 'content-type': 'application/json' },
-        body: body === undefined ? null : JSON.stringify(body),
-    });
+function send(method: string, path: string, body?: unknown, user = main) {
+    return sendJson(user, method, `/api/main/products${path}`, body);
 }
 
 async function add(change: Partial<ReturnType<typeof newProduct>> = {}) {
@@ -116,7 +111,7 @@ function sendChange(product: EditedProduct, change: object = {}) {
         searchWords: product.searchWords ?? '',
         colors: product.colors.map((sent) => ({ ...sent, name: sent.name ?? '' })),
     };
-    return send('PUT', `/${String(product.id)}`, { ...product, ...texts, barcodes, ...change });
+    return send('PUT', `/${String(product.id)}`, { ...product, ...texts, barcodes, hidePieces: false, ...change });
 }
 
 async function change(product: EditedProduct, changed: object = {}) {
@@ -169,12 +164,6 @@ async function read(path: string, user = main) {
     const response = await user.request(path);
     expect(response.status).toBe(200);
     return (await response.json()) as Record<string, unknown>;
-}
-
-async function expectProblem(response: Response | Promise<Response>, status: number, code: string) {
-    const answer = await response;
-    expect(answer.status).toBe(status);
-    expect(problemSchema.parse(await answer.json()).code).toBe(code);
 }
 
 describe('adding', () => {
@@ -446,8 +435,8 @@ describe('two edits', () => {
         expect(saved).toMatchObject({ name: won?.name, price: won?.price });
         expect(saved.colors.map(({ name }) => name)).toEqual(['Black', won?.name]);
         await expectProblem(sendChange(product), 409, 'product_changed');
-        expect((await read(`/api/products/${String(lastId)}`)).product).toMatchObject({
-            history: [{ oldPrice: 80_000, newPrice: won?.price }],
+        expect(await read(`/api/products/${String(lastId)}/history`)).toMatchObject({
+            history: [{ kind: 'price', oldPrice: 80_000, newPrice: won?.price }],
         });
     });
 
@@ -571,9 +560,7 @@ describe('price history', () => {
         const cheaper = await change(renamed, { price: 70_000 });
         await change(cheaper, { price: 90_000 });
 
-        const { product: shown } = await read(`/api/products/${String(lastId)}`, sales);
-        expect(shown).toMatchObject({
-            price: 90_000,
+        expect(await read(`/api/products/${String(lastId)}/history`, sales)).toMatchObject({
             history: [
                 { oldPrice: 70_000, newPrice: 90_000, by: 'Sara' },
                 { oldPrice: 80_000, newPrice: 70_000, by: 'Sara' },
@@ -588,7 +575,7 @@ describe('lists', () => {
             colors: [color('Black'), { ...color('Red'), picture: `products/${String(lastId)}/aaaaaaaaaaaa` }],
         });
         const list = async () => (await read('/api/products', sales)).products as unknown[];
-        expect((await list())[0]).toEqual({ id: lastId, name: 'Watch', price: 80_000, picture: picture() });
+        expect((await list())[0]).toEqual({ id: lastId, name: 'Watch', price: 80_000, picture: picture(), left: 0 });
 
         await change(product, { colors: mark(product.colors, 'Black', true) });
         expect((await list())[0]).toMatchObject({ picture: `products/${String(lastId)}/aaaaaaaaaaaa` });
@@ -641,11 +628,11 @@ describe('sales', () => {
             'id',
             'name',
             'price',
-            'optionName',
             'deleted',
             'colors',
             'values',
-            'history',
+            'variants',
+            'left',
         ]);
     });
 

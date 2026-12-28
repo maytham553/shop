@@ -1,5 +1,6 @@
-import type { Role } from '@shop/contracts';
+import { problemSchema, type Role } from '@shop/contracts';
 import { eq } from 'drizzle-orm';
+import { expect } from 'vitest';
 import { createApp, type App } from '../src/app.ts';
 import { googleClient } from '../src/auth/index.ts';
 import type { Database } from '../src/db/index.ts';
@@ -40,4 +41,23 @@ export async function signInAs(app: App, db: Database, role: Role | 'owner') {
             return app.request(path, { ...init, headers });
         },
     };
+}
+
+export async function sendJson(
+    user: Awaited<ReturnType<typeof signInAs>>,
+    method: string,
+    path: string,
+    body?: unknown,
+) {
+    return user.request(path, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        body: body === undefined ? null : JSON.stringify(body),
+    });
+}
+
+export async function expectProblem(response: Response | Promise<Response>, status: number, code: string) {
+    const answer = await response;
+    expect(answer.status).toBe(status);
+    expect(problemSchema.parse(await answer.json()).code).toBe(code);
 }

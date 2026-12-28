@@ -244,6 +244,13 @@
         "error.barcode_used": "A barcode here is already used by another product or color. Change one of them.",
         "items.deleted.none": "No deleted products",
         "item.name.used": "This name is already used in the list.",
-        "item.value.name": "Value name"
+        "item.value.name": "Value name",
+        "error.pieces_hidden": "What you deleted still has pieces in stock. They leave the count and come back when you restore it.",
+        "error.stock_exists": "This stock is already added. Open the product to see it.",
+        "error.count_changed": "The recorded number has changed since you opened this page. Check the new number, then save again.",
+        "error.stock_in_needed": "This product has no stock entry yet. Use \"Add stock\" first.",
+        "error.not_enough_stock": "There are not enough pieces in stock.",
+        "item.hide.title": "Hide pieces that are in stock?",
+        "qty.unclear": "Write a whole number, such as {n}."
     }
 }

@@ -1,8 +1,22 @@
-import { isNull } from 'drizzle-orm';
+import { isNull, sql } from 'drizzle-orm';
 import { bigint, index, integer, pgSequence, pgTable, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 import { users } from '../users/schema.ts';
 
 export const productIds = pgSequence('product_ids');
+
+export const historyIds = pgSequence('history_ids');
+
+export function historyColumns() {
+    return {
+        id: integer()
+            .primaryKey()
+            .default(sql`nextval('history_ids')`),
+        userId: integer('user_id')
+            .notNull()
+            .references(() => users.id),
+        at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    };
+}
 
 export const products = pgTable('products', {
     id: integer().primaryKey(),
@@ -63,16 +77,12 @@ export const variants = pgTable(
 export const priceChanges = pgTable(
     'price_changes',
     {
-        id: integer().primaryKey().generatedAlwaysAsIdentity(),
+        ...historyColumns(),
         productId: integer('product_id')
             .notNull()
             .references(() => products.id),
         oldPrice: bigint('old_price', { mode: 'number' }).notNull(),
         newPrice: bigint('new_price', { mode: 'number' }).notNull(),
-        userId: integer('user_id')
-            .notNull()
-            .references(() => users.id),
-        at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     },
-    (table) => [index().on(table.productId)],
+    (table) => [index().on(table.productId, table.id)],
 );

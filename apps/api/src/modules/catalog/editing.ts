@@ -4,7 +4,9 @@ import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { savePicture } from '../../pictures/pictures.ts';
 import type { Storage } from '../../pictures/storage.ts';
+import { quantitiesOf } from '../inventory/index.ts';
 import { lockCurrency } from '../settings/index.ts';
+import { lockProduct, lockVariantsOf, ofProduct } from './locks.ts';
 import { colors, optionValues, priceChanges, productIds, products, variants } from './schema.ts';
 
 type Color = ProductChanges['colors'][number];
@@ -43,7 +45,7 @@ export async function addProduct(db: Database, product: NewProduct) {
         await saveValues(tx, id, values);
         await matchVariants(tx, id);
         if (barcode) {
-            const [variant, ...others] = await lockVariants(tx, id);
+            const [variant, ...others] = await lockVariantsOf(tx, id);
             if (!variant || others.length > 0) throw new AppError('invalid_input');
             await writeBarcodes(tx, [{ variantId: variant.id, barcode }]);
         }
@@ -51,12 +53,12 @@ export async function addProduct(db: Database, product: NewProduct) {
 }
 
 export async function changeProduct(db: Database, id: number, changes: ProductChanges, userId: number) {
-    const { version, barcodes, colors: changedColors, values, ...details } = changes;
+    const { version, barcodes, hidePieces, colors: changedColors, values, ...details } = changes;
     await saveTogether(db, async (tx) => {
         const product = await lockProduct(tx, id);
         if (product.deletedAt) throw new AppError('not_found');
         if (product.version !== version) throw new AppError('product_changed');
-        const known = await lockVariants(tx, id);
+        const known = await lockVariantsOf(tx, id);
 
         await tx
             .update(products)
@@ -75,7 +77,8 @@ export async function changeProduct(db: Database, id: number, changes: ProductCh
             tx,
             changed.map(({ variantId }) => ({ variantId, barcode: null })),
         );
-        await matchVariants(tx, id);
+        const hidden = await matchVariants(tx, id);
+        if (!hidePieces && (await haveStock(tx, hidden))) throw new AppError('pieces_hidden');
         await writeBarcodes(
             tx,
             changed.filter(({ barcode }) => barcode),
@@ -108,20 +111,6 @@ async function saveTogether(db: Database, work: (tx: Database) => Promise<void>)
         if (constraint === 'variants_live_barcode' || crossedBarcodes) throw new AppError('barcode_used');
         throw error;
     }
-}
-
-async function lockProduct(tx: Database, id: number) {
-    const [product] = await tx.select().from(products).where(eq(products.id, id)).for('no key update');
-    if (!product) throw new AppError('not_found');
-    return product;
-}
-
-function ofProduct(tx: Database, productId: number) {
-    return inArray(variants.colorId, tx.select({ id: colors.id }).from(colors).where(eq(colors.productId, productId)));
-}
-
-async function lockVariants(tx: Database, productId: number) {
-    return tx.select().from(variants).where(ofProduct(tx, productId)).orderBy(asc(variants.id)).for('update');
 }
 
 function deletedAt(column: AnyColumn, deleted: boolean) {
@@ -195,7 +184,7 @@ async function matchVariants(tx: Database, productId: number) {
         .leftJoin(optionValues, and(eq(optionValues.productId, products.id), isNull(optionValues.deletedAt)))
         .where(and(eq(products.id, productId), isNull(products.deletedAt)))
         .orderBy(asc(colors.id), asc(optionValues.id));
-    const known = await lockVariants(tx, productId);
+    const known = await lockVariantsOf(tx, productId);
 
     const wantedPairs = new Set(wanted.map(pair));
     const knownPairs = new Set(known.map(pair));
@@ -206,6 +195,15 @@ async function matchVariants(tx: Database, productId: number) {
     if (missing.length > 0) await tx.insert(variants).values(missing);
     await markVariants(tx, hidden, new Date());
     await markVariants(tx, restored, null);
+    return hidden;
+}
+
+async function haveStock(tx: Database, marked: { id: number }[]) {
+    const quantities = await quantitiesOf(
+        tx,
+        marked.map(({ id }) => id),
+    );
+    return [...quantities.values()].some((quantity) => quantity > 0);
 }
 
 async function markVariants(tx: Database, marked: { id: number }[], at: Date | null) {

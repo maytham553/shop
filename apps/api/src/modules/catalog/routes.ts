@@ -1,30 +1,43 @@
 import {
+    batchParamSchema,
+    countsSchema,
     idParamSchema,
     newProductSchema,
     pictureUploadSchema,
     productChangesSchema,
     productPageSchema,
+    stockInSchema,
+    wholesaleSchema,
 } from '@shop/contracts';
 import { Hono } from 'hono';
 import { defineHandler } from 'hono/handler';
 import type { Database } from '../../db/index.ts';
 import type { Storage } from '../../pictures/storage.ts';
 import { limitPicture } from '../../pictures/upload.ts';
+import { correctWholesale } from '../inventory/index.ts';
 import { getProduct, getProductToEdit, listDeletedProducts, listProducts } from './catalog.ts';
 import { addPicture, addProduct, changeProduct, deleteProduct, restoreProduct } from './editing.ts';
+import { listHistory } from './history.ts';
+import { addProductStock, correctProductCounts, getBatch } from './stock.ts';
 
 export function catalogRoutes(db: Database) {
     return new Hono()
         .get(
             '/',
-            defineHandler({ query: productPageSchema })(async (_c, { query }) => ({
-                products: await listProducts(db, query.before),
+            defineHandler({ query: productPageSchema })(async (c, { query }) => ({
+                products: await listProducts(db, c.var.user.role, query.before),
             })),
         )
         .get(
             '/:id',
             defineHandler({ param: idParamSchema })(async (c, { param }) => ({
                 product: await getProduct(db, param.id, c.var.user.role),
+            })),
+        )
+        .get(
+            '/:id/history',
+            defineHandler({ param: idParamSchema, query: productPageSchema })(async (c, { param, query }) => ({
+                history: await listHistory(db, param.id, c.var.user.role, query.before),
             })),
         );
 }
@@ -71,6 +84,30 @@ export function mainCatalogRoutes(db: Database, storage: Storage) {
             '/:id/restore',
             defineHandler({ param: idParamSchema })(async (_c, { param }) => {
                 await restoreProduct(db, param.id);
+            }),
+        )
+        .post(
+            '/:id/stock',
+            defineHandler({ param: idParamSchema, json: stockInSchema })(async (c, { param, json }) => {
+                await addProductStock(db, param.id, json, c.var.user.id);
+            }),
+        )
+        .post(
+            '/:id/counts',
+            defineHandler({ param: idParamSchema, json: countsSchema })(async (c, { param, json }) => {
+                await correctProductCounts(db, param.id, json, c.var.user.id);
+            }),
+        )
+        .get(
+            '/:id/stock/:batchId',
+            defineHandler({ param: batchParamSchema })(async (_c, { param }) => ({
+                batch: await getBatch(db, param.id, param.batchId),
+            })),
+        )
+        .put(
+            '/:id/stock/:batchId',
+            defineHandler({ param: batchParamSchema, json: wholesaleSchema })(async (c, { param, json }) => {
+                await correctWholesale(db, param.id, param.batchId, json.price, c.var.user.id);
             }),
         );
 }
