@@ -192,15 +192,15 @@ export function NewOrderPage() {
                         </Facts>
                     )}
                     {!isDirect && <MoneyField label={translate('order.fee')} required value={fee} onChange={setFee} />}
-                    {price !== null && (
-                        <Facts>
-                            <Fact name={translate('total')} strong>
-                                <Money amount={price + (isDirect ? 0 : (fee ?? 0))} />
-                            </Fact>
-                        </Facts>
-                    )}
                     <ActionBar>
                         <ErrorNotice error={saving.error} />
+                        {price !== null && (
+                            <Facts>
+                                <Fact name={translate('total')} strong>
+                                    <Money amount={price + (isDirect ? 0 : (fee ?? 0))} />
+                                </Fact>
+                            </Facts>
+                        )}
                         <Button
                             type="submit"
                             kind="primary"
