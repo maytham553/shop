@@ -6,7 +6,7 @@ import { Icon, type IconName } from './icon.tsx';
 interface PageMessageProps {
     readonly icon: IconName;
     readonly title: string;
-    readonly body?: string;
+    readonly body?: ReactNode;
     readonly children?: ReactNode;
 }
 

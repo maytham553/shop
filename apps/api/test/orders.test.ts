@@ -131,6 +131,26 @@ async function found(typed: string) {
     return answer.orders.map(({ id }) => id);
 }
 
+describe('the code of a link', () => {
+    const readCode = (code: string, user = sales) => read<{ order: object | null }>(`/api/orders/code/${code}`, user);
+
+    it('gives the order that has it and who confirmed it, also when it is cancelled', async () => {
+        const order = delivery();
+        expect(await readCode(order.code)).toEqual({ order: null });
+
+        const { id } = await confirm(order, main);
+        const confirmed = { order: { id, by: 'main@example.com', at: expect.any(String) as string } };
+        expect(await readCode(order.code)).toEqual(confirmed);
+
+        await database.db.update(orders).set({ state: 'cancelled' }).where(eq(orders.id, id));
+        expect(await readCode(order.code)).toEqual(confirmed);
+    });
+
+    it('refuses a code of another shape', async () => {
+        await expectProblem(sales.request('/api/orders/code/k7x2'), 400, 'invalid_input');
+    });
+});
+
 describe('confirming', () => {
     it('saves a direct sale as paid, without anything of a delivery', async () => {
         const { id, repeated } = await confirm({ ...delivery(), kind: 'direct', state: 'new', price: 900 });
@@ -173,6 +193,17 @@ describe('confirming', () => {
             repeated: true,
         });
         expect(await open(first.id)).toMatchObject({ lines: [{ label: 'Black', quantity: 1 }], total: 1000 });
+        expect(await left()).toEqual([4, 5]);
+    });
+
+    it('makes one order when two people confirm the same link together', async () => {
+        const order = delivery();
+        const answers = await Promise.all([confirm(order, main), confirm(order, sales)]);
+        const first = answers[0].repeated ? answers[1] : answers[0];
+        expect(answers.map(({ id }) => id)).toEqual([first.id, first.id]);
+        expect(answers.filter(({ repeated }) => repeated)).toHaveLength(1);
+        const by = first === answers[0] ? 'main@example.com' : 'sales@example.com';
+        expect((await open(first.id)).history).toMatchObject([{ kind: 'created', by }]);
         expect(await left()).toEqual([4, 5]);
     });
 

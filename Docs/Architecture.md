@@ -198,6 +198,9 @@ These are hard to change after building, so no feature decides them again.
 - `GET /api/products/variants?ids=57,61` gives name, price, picture and quantity left for chosen variants, also deleted ones. `GET /api/products/variants/search?q=` gives the live variants of the found products, each in its own row.
 - A phone number has 6 to 15 digits after the zeros at its start. It is saved with digits 0-9 and an optional `+` at its start (`00` becomes `+`). Search leaves out `+` and the zeros at the start, and matches when one number holds the other, so `0770…` and `+964770…` find each other. An order with that exact number comes first.
 - `newOrderCode()` in `contracts` makes the code of a cart or an order. It is in its own file, without zod, so the store can use it.
+- The order screen opens in five ways, decided by `loadNewOrder`: without a link, or with one that is good, short, broken or used. A link has `c` or `i` in the address. It is broken when `readCartLink` refuses it or the shop never had one of its variants. A broken link starts an empty delivery order with a new code, never the code of the link, because that one may belong to another order.
+- `GET /api/orders/code/:code` gives the order that has a code, with who confirmed it and when, or `order: null`. It is asked before the products are read, so a used link shows "already confirmed" whatever happened to its products. A cancelled order still holds its code.
+- `canSell` in `draft.ts` alone decides which lines count. A line that is sold out or deleted is not counted in the goods price, and the order cannot be confirmed until the person removes it. The screen checks this itself: if the piece came back in the meantime, the API would accept it at a price that leaves it out.
 - The order kind is stored: `direct` or `delivery`. Only a delivery order can return from "Paid".
 - Orders and returns can read a deleted variant. Lists, search and new sales do not show it.
 

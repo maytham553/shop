@@ -12,6 +12,7 @@ interface Sample {
     discount?: number;
     phone?: string;
     place?: string;
+    code?: string;
 }
 
 const samples: Sample[] = [
@@ -29,18 +30,19 @@ const samples: Sample[] = [
         discount: 5000,
         phone: '07700000001',
         place: 'الكرادة، شارع 62، قرب الصيدلية. الاتصال قبل الوصول.',
+        code: 'sampleorder1',
     },
 ];
 
 export async function addOrders(db: Database, userId: number) {
-    for (const { state, pieces, discount = 0, phone, place = '' } of samples) {
+    for (const { state, pieces, discount = 0, phone, place = '', code = newOrderCode() } of samples) {
         const lines = [];
         for (const [product, label, quantity] of pieces) {
             const variant = (await findSaleVariants(db, product)).find((found) => found.label === label);
             if (!variant) throw new Error(`The sample product ${product} ${label} is missing`);
             lines.push({ variantId: variant.id, quantity, price: variant.price });
         }
-        const order = { code: newOrderCode(), lines, price: goodsPrice(lines) - discount };
+        const order = { code, lines, price: goodsPrice(lines) - discount };
         const { id } = await confirmOrder(
             db,
             phone ? { ...order, kind: 'delivery', phone, place, deliveryFee: 6000 } : { ...order, kind: 'direct' },

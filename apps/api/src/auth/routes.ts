@@ -35,7 +35,7 @@ export function signInRoutes({ db, google, siteUrl, ownerEmail }: SignInServices
     return new Hono()
         .get(
             '/google',
-            defineHandler({ query: z.object({ to: z.string().max(2000).default('/admin/') }) })((c, { query }) => {
+            defineHandler({ query: z.object({ to: z.string().max(2000).catch('/admin/') }) })((c, { query }) => {
                 const state = randomBytes(32).toString('base64url');
                 const request = new URLSearchParams({ state, to: query.to }).toString();
                 setCookie(c, requestCookie, request, { ...cookieOptions(siteUrl), maxAge: 10 * 60 });

@@ -21,6 +21,19 @@ export async function searchOrders(db: Database, typed: string) {
     return readOrders(db, or(isNumber, hasPhone), desc(isNumber), desc(orders.id));
 }
 
+const isCreated = and(eq(orderHistory.orderNumber, orders.id), eq(orderHistory.kind, 'created'));
+
+export async function findByCode(db: Database, code: string) {
+    const [order] = await db
+        .select({ id: orders.id, userId: orderHistory.userId, at: orderHistory.at })
+        .from(orders)
+        .innerJoin(orderHistory, isCreated)
+        .where(eq(orders.code, code));
+    if (!order) return null;
+    const { id, userId, at } = order;
+    return { id, by: (await userNames(db, [userId])).get(userId), at };
+}
+
 async function readOrders(db: Database, wanted: SQL | undefined, ...order: SQL[]) {
     return db
         .select({
@@ -33,7 +46,7 @@ async function readOrders(db: Database, wanted: SQL | undefined, ...order: SQL[]
             at: orderHistory.at,
         })
         .from(orders)
-        .innerJoin(orderHistory, and(eq(orderHistory.orderNumber, orders.id), eq(orderHistory.kind, 'created')))
+        .innerJoin(orderHistory, isCreated)
         .where(wanted)
         .orderBy(...order)
         .limit(pageSize);

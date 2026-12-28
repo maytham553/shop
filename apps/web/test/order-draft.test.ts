@@ -1,5 +1,15 @@
+import { goodsPrice } from '@shop/contracts';
 import { expect, it } from 'vitest';
-import { addVariant, changeQuantity, priceAfter, refreshLines } from '../src/admin/orders/draft.ts';
+import {
+    addVariant,
+    changeQuantity,
+    linesToSend,
+    linkLines,
+    piecesOf,
+    priceAfter,
+    refreshLines,
+    type DraftLine,
+} from '../src/admin/orders/draft.ts';
 
 const watch = {
     id: 1,
@@ -20,6 +30,49 @@ it('adds one more piece each time, up to what is left', () => {
     });
     expect(quantities).toEqual([[1], [2], [2]]);
     expect(addVariant([], { ...watch, left: 0 })).toEqual([]);
+});
+
+it('fills in a link with what is left, and remembers what was asked', () => {
+    const cable = { ...watch, id: 2, left: 9 };
+    const asked = [
+        { variantId: 2, quantity: 3 },
+        { variantId: 1, quantity: 4 },
+    ];
+    const lines = linkLines(asked, [watch, cable]) ?? [];
+    expect(lines).toMatchObject([
+        { variant: { id: 2 }, quantity: 3, asked: 3 },
+        { variant: { id: 1 }, quantity: 2, asked: 4 },
+    ]);
+    expect(changeQuantity(lines, 1, 1)).toMatchObject([{ asked: 3 }, { quantity: 1, asked: 4 }]);
+});
+
+it('keeps the lines of a link that cannot be sold until the person removes them', () => {
+    const asked = [1, 2, 3].map((variantId) => ({ variantId, quantity: 2 }));
+    const variants = [watch, { ...watch, id: 2, left: 0 }, { ...watch, id: 3, deleted: true }];
+    const lines = changeQuantity(linkLines(asked, variants) ?? [], 1, 1);
+    expect(lines).toHaveLength(3);
+    expect(linesToSend(lines)).toEqual([{ variantId: 1, quantity: 1, price: 100 }]);
+});
+
+it('keeps the discount when a line sells out, and when it is then removed', () => {
+    const cable = { ...watch, id: 2, price: 30 };
+    const priceOf = (lines: DraftLine[]) => priceAfter(goodsPrice(linesToSend(lines)), 20);
+    const lines = addVariant(addVariant([], watch), cable);
+    expect(priceOf(lines)).toBe(110);
+    const refreshed = refreshLines(lines, [watch, { ...cable, left: 0 }]);
+    expect(priceOf(refreshed)).toBe(80);
+    expect(priceOf(changeQuantity(refreshed, 2, 0))).toBe(80);
+});
+
+it('starts from one piece when a sold-out product is back and is added again', () => {
+    const lines = linkLines([{ variantId: 1, quantity: 2 }], [{ ...watch, left: 0 }]) ?? [];
+    expect(piecesOf(lines, 1)).toBe(0);
+    expect(linesToSend(addVariant(lines, { ...watch, left: 5 }))).toMatchObject([{ quantity: 1 }]);
+});
+
+it('refuses a whole link with a product that the shop never had', () => {
+    const asked = [1, 99].map((variantId) => ({ variantId, quantity: 1 }));
+    expect(linkLines(asked, [watch])).toBeNull();
 });
 
 it('removes a line at zero', () => {
