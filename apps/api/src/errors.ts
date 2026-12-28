@@ -3,6 +3,7 @@ import type { ErrorCode, Problem } from '@shop/contracts';
 const statuses = {
     invalid_input: 400,
     unauthenticated: 401,
+    account_not_found: 401,
     not_found: 404,
     picture_unreadable: 400,
     picture_too_large: 413,

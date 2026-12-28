@@ -1,0 +1,54 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { problemSchema } from '@shop/contracts';
+import { endAllSessions } from '../src/modules/users/index.ts';
+import { sessions, users } from '../src/modules/users/schema.ts';
+import { startDatabase } from './database.ts';
+import { createTestApp, signInAs } from './test-app.ts';
+
+let database: Awaited<ReturnType<typeof startDatabase>>;
+let app: ReturnType<typeof createTestApp>;
+let sales: Awaited<ReturnType<typeof signInAs>>;
+
+beforeAll(async () => {
+    database = await startDatabase();
+    app = createTestApp(database);
+});
+afterAll(() => database.stop());
+beforeEach(async () => {
+    await database.db.delete(sessions);
+    await database.db.delete(users);
+    sales = await signInAs(app, database.db, 'sales');
+});
+
+async function expectRefusal(code: string) {
+    const response = await sales.request('/api/me');
+    expect(response.status).toBe(401);
+    expect(problemSchema.parse(await response.json()).code).toBe(code);
+}
+
+it('tells a user banned while working that the account is not found', async () => {
+    await database.db.update(users).set({ bannedAt: new Date() }).where(eq(users.id, sales.id));
+    await expectRefusal('account_not_found');
+});
+
+it('asks for sign-in again when the session expires, even after a ban', async () => {
+    await database.db.update(users).set({ bannedAt: new Date() });
+    await database.db.update(sessions).set({ expiresAt: new Date() });
+    await expectRefusal('unauthenticated');
+});
+
+it('ends every session of one person', async () => {
+    const otherDevice = await signInAs(app, database.db, 'sales');
+    const main = await signInAs(app, database.db, 'main');
+    await database.db.transaction((tx) => endAllSessions(tx, sales.id));
+
+    await expectRefusal('unauthenticated');
+    expect((await otherDevice.request('/api/me')).status).toBe(401);
+    expect((await main.request('/api/me')).status).toBe(200);
+});
+
+it('uses a changed role at once', async () => {
+    await database.db.update(users).set({ role: 'main' }).where(eq(users.id, sales.id));
+    expect(await (await sales.request('/api/me')).json()).toMatchObject({ user: { role: 'main' } });
+});

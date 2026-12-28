@@ -6,7 +6,7 @@
         "./app": "./src/app.ts"
     },
     "scripts": {
-        "dev": "tsx watch --env-file=../../.env src/server.ts",
+        "dev": "tsx watch --env-file=../../.env dev/server.ts",
         "start": "tsx src/server.ts",
         "seed": "tsx --env-file=../../.env seed/run.ts",
         "db:generate": "drizzle-kit generate"
@@ -21,6 +21,7 @@
         "@shop/contracts": "workspace:*",
         "aws4fetch": "^1.0.20",
         "drizzle-orm": "^0.45.4",
+        "google-auth-library": "^11.4.1",
         "hono": "^5.0.6",
         "pg": "^8.23.1",
         "sharp": "^0.35.6",

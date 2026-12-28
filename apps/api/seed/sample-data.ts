@@ -1,9 +1,11 @@
 import type { Database } from '../src/db/index.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
+import { users } from '../src/modules/users/schema.ts';
 
-export async function addSampleData(db: Database) {
+export async function addSampleData(db: Database, ownerEmail: string) {
     await db.transaction(async (tx) => {
         await addShop(tx);
+        await addUsers(tx, ownerEmail);
     });
 }
 
@@ -11,5 +13,16 @@ async function addShop(db: Database) {
     await db
         .insert(shopSettings)
         .values({ id: 1, name: 'محلي', language: 'ar', currency: 'IQD', whatsapp: '9647000000000' })
+        .onConflictDoNothing();
+}
+
+async function addUsers(db: Database, ownerEmail: string) {
+    await db
+        .insert(users)
+        .values([
+            { email: ownerEmail, role: 'main' },
+            { email: 'main@example.com', name: 'سارة', role: 'main' },
+            { email: 'sales@example.com', name: 'علي', role: 'sales' },
+        ])
         .onConflictDoNothing();
 }

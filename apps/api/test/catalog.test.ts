@@ -1,10 +1,9 @@
 import { problemSchema } from '@shop/contracts';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../src/app.ts';
-import { mainCatalogRoutes } from '../src/modules/catalog/index.ts';
 import { startDatabase } from './database.ts';
 import { memoryStorage } from './storage.ts';
+import { createTestApp, signInAs } from './test-app.ts';
 
 let database: Awaited<ReturnType<typeof startDatabase>>;
 let storage: ReturnType<typeof memoryStorage>;
@@ -21,10 +20,9 @@ function drawPicture(width: number, height: number) {
     return sharp({ create: { width, height, channels: 3, background: '#0b6b57' } });
 }
 
-function upload(body: Buffer | string, query = '') {
-    const app = createApp({ ...database, storage });
-    app.route('/without-guard', mainCatalogRoutes(database.db, storage));
-    return app.request(`/without-guard/pictures${query}`, {
+async function upload(body: Buffer | string, query = '') {
+    const main = await signInAs(createTestApp({ ...database, storage }), database.db, 'main');
+    return main.request(`/api/main/products/pictures${query}`, {
         method: 'POST',
         body: typeof body === 'string' ? body : new Uint8Array(body),
     });
@@ -43,14 +41,6 @@ async function readVersions() {
     });
     return Promise.all(versions);
 }
-
-it('is closed without sign-in', async () => {
-    const response = await createApp({ ...database, storage }).request('/api/main/products/pictures', {
-        method: 'POST',
-        body: new Uint8Array(await drawPicture(10, 10).png().toBuffer()),
-    });
-    await expectProblem(response, 401, 'unauthenticated');
-});
 
 describe('product id', () => {
     it('reserves a new id for the first picture of a product', async () => {
