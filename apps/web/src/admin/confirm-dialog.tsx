@@ -1,0 +1,47 @@
+import { useEffect, useId, useRef } from 'react';
+import { Button } from '../shared/button.tsx';
+import { useTranslate } from '../shared/context.tsx';
+
+interface ConfirmDialogProps {
+    readonly title: string;
+    readonly body: string;
+    readonly confirm: string;
+    readonly onConfirm: () => void;
+    readonly onClose: () => void;
+}
+
+export function ConfirmDialog({ title, body, confirm, onConfirm, onClose }: ConfirmDialogProps) {
+    const translate = useTranslate();
+    const id = useId();
+    const dialog = useRef<HTMLDialogElement>(null);
+    const back = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        dialog.current?.showModal();
+        back.current?.focus();
+    }, []);
+
+    return (
+        <dialog
+            ref={dialog}
+            role="alertdialog"
+            aria-labelledby={`${id}-title`}
+            aria-describedby={`${id}-body`}
+            onClose={onClose}
+            className="mt-auto w-full max-w-none rounded-t-lg bg-paper px-4 pt-6 pb-[max(--spacing(4),env(safe-area-inset-bottom))] text-ink backdrop:bg-ink/50 md:m-auto md:w-104 md:rounded-lg md:p-6"
+        >
+            <form method="dialog" className="grid gap-4">
+                <h2 id={`${id}-title`}>{title}</h2>
+                <p id={`${id}-body`}>{body}</p>
+                <div className="grid gap-3">
+                    <Button type="submit" kind="danger-primary" onClick={onConfirm}>
+                        {confirm}
+                    </Button>
+                    <Button type="submit" ref={back}>
+                        {translate('back')}
+                    </Button>
+                </div>
+            </form>
+        </dialog>
+    );
+}

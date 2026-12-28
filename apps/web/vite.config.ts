@@ -6,7 +6,7 @@ const adminPages: Plugin = {
     name: 'admin-pages',
     configureServer(server) {
         server.middlewares.use((request, _response, next) => {
-            if (/^\/admin(\/[^.?]*)?(\?|$)/.test(request.url ?? '')) request.url = '/admin/index.html';
+            request.url = request.url?.replace(/^\/(admin|dev)(\/[^.?]*)?(\?.*)?$/, '/$1/index.html');
             next();
         });
     },

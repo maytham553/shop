@@ -1,0 +1,61 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+
+interface RowsProps {
+    readonly children: ReactNode;
+}
+
+export function Rows({ children }: RowsProps) {
+    return <ul className="divide-y divide-line rounded-lg bg-paper px-4 py-1 md:px-6">{children}</ul>;
+}
+
+interface RowProps {
+    readonly to?: string;
+    readonly start?: ReactNode;
+    readonly title: ReactNode;
+    readonly detail?: ReactNode;
+    readonly end?: ReactNode;
+}
+
+const rowStyle = 'flex min-h-16 items-center gap-3 py-3';
+
+export function Row({ to, start, title, detail, end }: RowProps) {
+    const content = (
+        <>
+            {start}
+            <div className="grid min-w-0 flex-1 gap-0.5">
+                <div className="font-medium wrap-anywhere group-hover:text-accent">{title}</div>
+                {detail && <div className="wrap-anywhere text-muted">{detail}</div>}
+            </div>
+            {end && <div className="grid flex-none justify-items-end gap-1 text-end">{end}</div>}
+        </>
+    );
+    return (
+        <li>
+            {to ? (
+                <Link to={to} className={`group ${rowStyle}`}>
+                    {content}
+                </Link>
+            ) : (
+                <div className={rowStyle}>{content}</div>
+            )}
+        </li>
+    );
+}
+
+const bone = 'h-4 animate-pulse rounded-md bg-fill motion-reduce:animate-none';
+
+export function LoadingRows() {
+    return (
+        <Rows>
+            {Array.from({ length: 6 }, (_, index) => (
+                <Row
+                    key={index}
+                    title={<div className={`${bone} my-1 w-1/3`} />}
+                    detail={<div className={`${bone} my-1 w-3/5`} />}
+                    end={<div className={`${bone} w-16`} />}
+                />
+            ))}
+        </Rows>
+    );
+}

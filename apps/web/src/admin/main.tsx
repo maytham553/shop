@@ -1,6 +1,6 @@
 import { browserLanguage, loadLocale } from '../shared/locale.ts';
 import { start } from '../shared/start.tsx';
+import { Admin } from './admin.tsx';
+import { sections } from './sections.ts';
 
-const translate = await loadLocale(browserLanguage());
-
-start(<h1 className="p-4 text-xl">{translate('admin.title')}</h1>);
+start(await loadLocale(browserLanguage()), <Admin sections={sections} basename="/admin" />);

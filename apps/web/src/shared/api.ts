@@ -1,4 +1,26 @@
 import type { App } from '@shop/api/app';
+import { errorCodes, type ErrorCode, type Problem } from '@shop/contracts';
 import { hc } from 'hono/client';
+import type { Translate } from './locale.ts';
 
-export const api = hc<App>('/');
+export class ApiError extends Error {
+    readonly code: ErrorCode;
+
+    constructor(code: ErrorCode) {
+        super(code);
+        this.code = code;
+    }
+}
+
+async function fetchOrThrow(input: RequestInfo | URL, init?: RequestInit) {
+    const response = await fetch(input, init);
+    if (response.ok) return response;
+    const problem = (await response.json().catch(() => null)) as Partial<Problem> | null;
+    throw new ApiError(errorCodes.find((code) => code === problem?.code) ?? 'unexpected');
+}
+
+export const api = hc<App>('/', { fetch: fetchOrThrow });
+
+export function errorText(error: unknown, translate: Translate) {
+    return translate(error instanceof ApiError ? `error.${error.code}` : 'error.unexpected');
+}
