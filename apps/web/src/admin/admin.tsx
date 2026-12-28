@@ -45,13 +45,9 @@ function NotFound() {
 
 function PageError() {
     const error = useRouteError();
-    const { revalidate } = useRevalidator();
+    const { revalidate, state } = useRevalidator();
     if (error instanceof ApiError && error.code === 'not_found') return <NotFound />;
-    return (
-        <Page>
-            <LoadError onRetry={() => void revalidate()} />
-        </Page>
-    );
+    return <Page>{state === 'loading' ? <LoadingRows /> : <LoadError onRetry={() => void revalidate()} />}</Page>;
 }
 
 function createRouter(sections: Section[], basename: string) {
