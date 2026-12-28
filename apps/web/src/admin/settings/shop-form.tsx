@@ -37,10 +37,9 @@ export function ShopForm({ settings, currencies }: Readonly<LoadedSettings>) {
 
     function changeCurrency(code: string) {
         if (code === form.currency) return;
-        const { currency, currencyDecimals, deliveryFee } = settings;
-        const chosen = currencies.find((known) => known.code === code);
-        if (code === currency) change({ currency, currencyDecimals, deliveryFee });
-        else if (chosen) change({ currency: code, currencyDecimals: chosen.decimals, deliveryFee: null });
+        const listed = currencies.find((known) => known.code === code);
+        const currencyDecimals = code === settings.currency ? settings.currencyDecimals : listed?.decimals;
+        if (currencyDecimals !== undefined) change({ currency: code, currencyDecimals, deliveryFee: null });
     }
 
     async function save() {
