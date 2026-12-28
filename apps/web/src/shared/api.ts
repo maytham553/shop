@@ -12,11 +12,20 @@ export class ApiError extends Error {
     }
 }
 
+function openSignIn(code: ErrorCode) {
+    const query = new URLSearchParams({ to: location.pathname + location.search });
+    if (code === 'account_not_found') query.set('error', code);
+    location.replace(`/admin/sign-in?${query.toString()}`);
+    return new Promise<never>(() => undefined);
+}
+
 async function fetchOrThrow(input: RequestInfo | URL, init?: RequestInit) {
     const response = await fetch(input, init);
     if (response.ok) return response;
     const problem = (await response.json().catch(() => null)) as Partial<Problem> | null;
-    throw new ApiError(errorCodes.find((code) => code === problem?.code) ?? 'unexpected');
+    const code = errorCodes.find((known) => known === problem?.code) ?? 'unexpected';
+    if (response.status === 401) return openSignIn(code);
+    throw new ApiError(code);
 }
 
 export const api = hc<App>('/', { fetch: fetchOrThrow });

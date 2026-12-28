@@ -116,7 +116,7 @@ One example, tested by features 7, 13 and 17:
 - The complete users table and the sessions table, one-month sessions, and checking state and role on every request.
 - A function that ends all of a person's sessions, used by 4 and 5, and clearing expired sessions.
 - The owner from the environment variables, who can never be banned or lowered.
-- The CSRF check, the cookie attributes, and a limit on sign-in attempts.
+- The CSRF check and the cookie attributes.
 - Signing out of this device.
 - Returning after sign-in to the requested page, inside our site only. Someone who opened the admin directly reaches the first tab that exists.
 - A test sign-in for development in a separate entry file that the production entry never imports.
@@ -392,6 +392,8 @@ One example, tested by features 7, 13 and 17:
 - The first version of the setup guide: domain, Google app, R2 and the owner's email.
 - A first measurement of memory and picture upload on the 2015 machine.
 
+This run is for trying only. The shop does not open to customers before feature 19.
+
 **Done when:** a clean machine reaches the first setup screen with one command after the settings file is written.
 
 ### 19. Launch
@@ -400,12 +402,13 @@ One example, tested by features 7, 13 and 17:
 
 **Includes:**
 
-- Security headers, response compression, cache times, and request limits on public routes.
+- Security headers, response compression and cache times.
+- Request limits on public routes and on sign-in, by the visitor's address from the proxy we set up, never from a header anyone can write.
 - A backup and restore command in the guide that was really tried. R2 pictures are not part of it, and the guide says so.
 - The final measurement on the 2015 machine: memory and page speed.
 - The complete guide, including updating.
 
-**Done when:** a person who follows only the guide goes from an empty server to a first sale, and a backup is really restored.
+**Done when:** a person who follows only the guide goes from an empty server to a first sale, a backup is really restored, and too many sign-in requests from one address are refused while another address still signs in.
 
 ### 20. Backup button
 

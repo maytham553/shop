@@ -2,7 +2,8 @@ import { readConfig } from '../src/config.ts';
 import { connect, runMigrations } from '../src/db/index.ts';
 import { addSampleData } from './sample-data.ts';
 
-const db = connect(readConfig(process.env).DATABASE_URL);
+const config = readConfig(process.env);
+const db = connect(config.DATABASE_URL);
 await runMigrations(db);
-await addSampleData(db);
+await addSampleData(db, config.OWNER_EMAIL);
 await db.$client.end();

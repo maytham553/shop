@@ -1,10 +1,13 @@
+import type { OAuth2Client } from 'google-auth-library';
 import { Hono } from 'hono';
+import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
-import { requireUser } from './auth/index.ts';
+import { requireUser, signInRoutes, signOutRoutes } from './auth/index.ts';
 import type { Database } from './db/index.ts';
 import { AppError, problemResponse } from './errors.ts';
 import { mainCatalogRoutes } from './modules/catalog/index.ts';
 import { publicSettingsRoutes } from './modules/settings/index.ts';
+import { accountRoutes } from './modules/users/index.ts';
 import type { Storage } from './pictures/storage.ts';
 
 export type App = ReturnType<typeof createApp>;
@@ -12,11 +15,14 @@ export type App = ReturnType<typeof createApp>;
 interface Services {
     db: Database;
     storage: Storage;
+    google: OAuth2Client;
+    siteUrl: string;
+    ownerEmail: string;
 }
 
-export function createApp({ db, storage }: Services) {
+export function createApp({ db, storage, google, siteUrl, ownerEmail }: Services) {
     const app = new Hono();
-    app.use('/api/*', requireUser);
+    app.use('/api/*', csrf({ origin: siteUrl }), requireUser(db, ownerEmail));
     app.notFound(() => problemResponse('not_found'));
     app.onError((error) => {
         if (error instanceof AppError) return problemResponse(error.code);
@@ -28,5 +34,8 @@ export function createApp({ db, storage }: Services) {
     });
     return app
         .route('/api/public/shop', publicSettingsRoutes(db, storage.url))
-        .route('/api/main/products', mainCatalogRoutes(db, storage));
+        .route('/api/main/products', mainCatalogRoutes(db, storage))
+        .route('/api/public/auth', signInRoutes({ db, google, siteUrl, ownerEmail }))
+        .route('/api/sign-out', signOutRoutes(db))
+        .route('/api/me', accountRoutes());
 }

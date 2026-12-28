@@ -1,0 +1,43 @@
+import type { Role } from '@shop/contracts';
+import { eq } from 'drizzle-orm';
+import { createApp, type App } from '../src/app.ts';
+import { googleClient } from '../src/auth/index.ts';
+import type { Database } from '../src/db/index.ts';
+import { startSession } from '../src/modules/users/index.ts';
+import { users } from '../src/modules/users/schema.ts';
+import { memoryStorage } from './storage.ts';
+
+export const siteUrl = 'https://shop.example';
+export const ownerEmail = 'owner@example.com';
+
+type Services = Parameters<typeof createApp>[0];
+
+export function createTestApp(services: Pick<Services, 'db'> & Partial<Services>) {
+    return createApp({
+        storage: memoryStorage(),
+        google: googleClient('test-client', 'test-secret', siteUrl),
+        siteUrl,
+        ownerEmail,
+        ...services,
+    });
+}
+
+export async function signInAs(app: App, db: Database, role: Role | 'owner') {
+    const email = `${role}@example.com`;
+    await db
+        .insert(users)
+        .values({ email, role: role === 'owner' ? 'main' : role })
+        .onConflictDoNothing();
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    if (!user) throw new Error(`${email} was not added`);
+    const { token } = await startSession(db, user.id);
+    return {
+        id: user.id,
+        request: (path: string, init: RequestInit = {}) => {
+            const headers = new Headers(init.headers);
+            headers.set('cookie', `session=${token}`);
+            if (!headers.has('origin')) headers.set('origin', siteUrl);
+            return app.request(path, { ...init, headers });
+        },
+    };
+}

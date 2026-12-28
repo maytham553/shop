@@ -2,6 +2,7 @@ import { use, useState } from 'react';
 import {
     createBrowserRouter,
     Link,
+    Navigate,
     Outlet,
     RouterProvider,
     ScrollRestoration,
@@ -51,6 +52,7 @@ function PageError() {
 }
 
 function createRouter(sections: Section[], basename: string) {
+    const [first] = sections;
     return createBrowserRouter(
         [
             {
@@ -63,6 +65,7 @@ function createRouter(sections: Section[], basename: string) {
                 ),
                 children: [
                     ...sections.map(({ path, pages }) => ({ id: path, children: pages })),
+                    { path: '/', element: first ? <Navigate to={first.path} replace /> : <NotFound /> },
                     { path: '*', element: <NotFound /> },
                 ],
             },

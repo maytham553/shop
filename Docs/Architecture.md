@@ -10,6 +10,7 @@ One repository (pnpm workspaces):
 apps/
   api/            Hono: all shop logic, and the only part that reaches the database
     seed/           sample data for development
+    dev/            the development server, with a test sign-in that production never imports
     src/
       modules/
         catalog/    products, their options and search
@@ -74,7 +75,7 @@ The sources were read on 2026-12-28. A rule without a source belongs under "Our 
 16. **All queries are parameterized.** [OWASP: SQL Injection Prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
 17. **Google sign-in uses a ready library and verifies the signature, `aud`, `iss` and `exp`. The email is for adding someone in advance, and the permanent id is `sub`.** [Google: Verify ID token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
 18. **A session is a random meaningless token. Its data is in the database, and the cookie is `HttpOnly` and `Secure`. No token goes in `localStorage`.** [OWASP: Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
-19. **`SameSite=Lax` with a CSRF check.** The same source prefers `Strict`, but that stops the session from being sent when the order link is opened from WhatsApp, so the staff member would look signed out.
+19. **`SameSite=Lax` with a CSRF check.** The same source prefers `Strict`, but that stops the session from being sent when the order link is opened from WhatsApp, so the staff member would look signed out. The check covers what a page elsewhere can send without asking the browser. Anything else, such as a picture upload with its type, needs a CORS permission that we never give.
 20. **Configuration and secrets live in environment variables, not in code.** [12factor: Config](https://12factor.net/config)
 
 ### Interfaces
@@ -130,7 +131,7 @@ How the hard cases are solved:
 | Confirming an order | `catalog` locks the variants and returns price and name, then `inventory` deducts, in one transaction opened by `orders` |
 | Order profit | `orders` asks `inventory` for the cost of the orders |
 | Staff names | From `users`, by id |
-| Ending sessions | A function in `users`, called by banning and signing out |
+| Ending sessions | `endAllSessions` in `users`, called by "Sign out of all devices" and by lifting a ban, in the same transaction. A ban only sets `banned_at` and keeps the sessions: the check on every request stops the person, and the session is how it can answer "Account not found." |
 
 Lock order everywhere: the order row, then the variants in ascending id. Quantities are read after the lock, in a separate statement.
 
@@ -181,10 +182,12 @@ These are hard to change after building, so no feature decides them again.
 ### API and interface
 
 - `/api/public/` is for everyone. `/api/main/` is for the main role alone, and others get 404. Everything else under `/api` is for any signed-in user. One check and one test cover all routes.
+- A route reads the signed-in user, with id and role, from `c.var.user`. The admin reads it from `UserContext`.
+- Every 401 opens the sign-in page from one place, `src/shared/api.ts`, so no screen handles it.
 - Logic throws `AppError` with an error code, and `app.ts` turns it into a response. Each feature adds its own codes.
 - A route names the schema of its input in `defineHandler({ query, param, json })`. Input that does not match answers 400 `invalid_input` by itself. Do not call `.parse()` on input: its error answers 500.
 - Logic functions take a `Database`, which is the connection or a transaction. Whoever owns the operation opens the transaction.
-- `createApp` receives everything the routes need from outside in one object: the database and the picture storage now, then configuration from the features that use it.
+- `createApp` receives everything the routes need from outside in one object: the database, the picture storage, the Google client, the site address and the owner's email.
 - Any address under `/admin/` without a dot opens the admin page, so links open and refresh directly. An address with a dot is a file, and a missing one gives 404.
 - A value inside a text is written `{n}` in the language file and passed by name: `translate('left', { n: 3 })`.
 - Admin navigation and data loading use React Router. A tab and its pages are added in `src/admin/sections.ts`.
@@ -196,7 +199,7 @@ These are hard to change after building, so no feature decides them again.
 ### Tests
 
 - One container per run, and a new database for each test file.
-- One helper gives a signed-in user of any role.
+- One helper gives a signed-in user of any role: `signInAs` in `apps/api/test/test-app.ts`.
 - No automatic browser tests. Interface logic (money, link, cart) is tested with Vitest, and screens are tried in the browser.
 
 ## Guards
