@@ -32,7 +32,7 @@ They are not repeated in each feature:
 | 6 | Products | 4 | 5, 18 | merged |
 | 7 | Stock and cost | 6 | 5, 18 | merged |
 | 8 | Search | 7 | 5, 18 | merged |
-| 9 | Store | 8 | 11 | |
+| 9 | Store | 8 | 11 | merged |
 | 10 | Cart and WhatsApp | 9 | 11 | |
 | 11 | Creating orders | 8 | 9, 10 | |
 | 12 | Opening a WhatsApp order | 10, 11 | nothing | |
