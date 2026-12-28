@@ -39,3 +39,11 @@ export function useShop() {
     if (!shop) throw new Error('ShopContext is missing');
     return shop;
 }
+
+export const PicturesUrlContext = createContext<string | null>(null);
+
+export function usePicturesUrl() {
+    const url = use(PicturesUrlContext);
+    if (url === null) throw new Error('PicturesUrlContext is missing');
+    return url;
+}

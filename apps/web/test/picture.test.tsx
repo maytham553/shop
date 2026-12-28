@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { Picture, PicturesUrl } from '../src/shared/picture.tsx';
+import { PicturesUrlContext } from '../src/shared/context.tsx';
+import { Picture } from '../src/shared/picture.tsx';
 
 it('offers the three versions from the picture storage', () => {
     const html = renderToStaticMarkup(
-        <PicturesUrl value="https://pictures.example">
+        <PicturesUrlContext value="https://pictures.example">
             <Picture path="products/12/k7x2m9" alt="1" use="list" />
-        </PicturesUrl>,
+        </PicturesUrlContext>,
     );
     const folder = 'https://pictures.example/products/12/k7x2m9';
     expect(html).toContain(

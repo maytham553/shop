@@ -1,7 +1,5 @@
 import { pictureWidths } from '@shop/contracts';
-import { createContext, useContext } from 'react';
-
-export const PicturesUrl = createContext('');
+import { usePicturesUrl } from './context.tsx';
 
 const uses = {
     thumb: { sizes: '4rem', shape: 'size-16 flex-none rounded-md' },
@@ -16,11 +14,11 @@ interface PictureProps {
 }
 
 export function Picture({ path, alt, use }: PictureProps) {
-    const folder = `${useContext(PicturesUrl)}/${path}`;
+    const folder = `${usePicturesUrl()}/${path}`;
     const { sizes, shape } = uses[use];
     return (
         <img
-            className={`aspect-square bg-[#e9ebee] object-cover ${shape}`}
+            className={`aspect-square bg-fill object-cover ${shape}`}
             loading={use === 'page' ? 'eager' : 'lazy'}
             sizes={sizes}
             srcSet={pictureWidths.map((width) => `${folder}/${String(width)}.webp ${String(width)}w`).join(', ')}
