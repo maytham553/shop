@@ -4,6 +4,12 @@ A simple system for running one shop, with a product page for customers. It is n
 
 Status: under construction. `Docs/Features.md` shows which features are ready.
 
+## Running a shop
+
+[`Docs/Setup.md`](./Docs/Setup.md) goes from an empty Ubuntu machine to the first setup screen. It uses the two files in `deploy/`.
+
+The version tag `v1.2.0` on GitHub builds and publishes the image `1.2.0`, which is also `latest`. Shops get it with their next update. `docker build -t shop .` builds the image on your own machine.
+
 ## Running it for development
 
 You need Node.js 22.18 or later, pnpm and Docker.
@@ -47,6 +53,7 @@ Copy `packages/locales/en.json` to a file named after the language code, such as
 
 ## Files
 
+- [`Docs/Setup.md`](./Docs/Setup.md): how a shop owner installs and updates it.
 - [`Docs/PRD.md`](./Docs/PRD.md): what the system does.
 - [`Docs/Architecture.md`](./Docs/Architecture.md): the code rules and their sources.
 - [`Docs/Features.md`](./Docs/Features.md): the features and their order.
