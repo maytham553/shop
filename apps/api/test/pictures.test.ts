@@ -22,13 +22,12 @@ describe('memory', () => {
     const saveInNewProcess = fileURLToPath(new URL('save-pictures.ts', import.meta.url));
 
     function drawPhonePicture() {
-        const noise = { type: 'gaussian', mean: 128, sigma: 20 } as const;
-        return sharp({ create: { width: 2016, height: 1512, channels: 3, background: '#000', noise } })
-            .resize(8064, 6048)
-            .withMetadata({ orientation: 6 });
+        return sharp({ create: { width: 8064, height: 6048, channels: 3, background: '#0b6b57' } }).withMetadata({
+            orientation: 6,
+        });
     }
 
-    it.each([
+    it.concurrent.each([
         ['jpeg', 200],
         ['webp', 400],
     ] as const)(
