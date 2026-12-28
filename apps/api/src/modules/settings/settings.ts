@@ -19,6 +19,7 @@ export async function getShop(db: Database): Promise<Shop | null> {
             logo: shopSettings.logo,
             accent: shopSettings.accent,
             deliveryFee: shopSettings.deliveryFee,
+            invoicePaper: shopSettings.invoicePaper,
         })
         .from(shopSettings)
         .where(onlyRow);

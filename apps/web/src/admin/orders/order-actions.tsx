@@ -19,7 +19,7 @@ export function OrderActions({ order }: OrderActionsProps) {
     const { revalidate } = useRevalidator();
     const saving = useSaving();
     const [confirming, setConfirming] = useState(false);
-    const { id, version, state: current, steps, editable } = order;
+    const { id, version, state, steps, editable } = order;
     const paused = usePauseAfter(version);
     const disabled = saving.busy || paused;
 
@@ -46,16 +46,22 @@ export function OrderActions({ order }: OrderActionsProps) {
                     {translate('status.paid')}
                 </Button>
             )}
-            {current === 'paid' && steps.includes('delivered') && (
+            {state === 'paid' && steps.includes('delivered') && (
                 <Button disabled={disabled} onClick={() => void saving.run(() => change('delivered'))}>
                     <Icon name="undo" />
                     {translate('order.unpaid')}
                 </Button>
             )}
-            {current === 'out' && steps.includes('delivered') && (
+            {state === 'out' && steps.includes('delivered') && (
                 <Button kind="primary" disabled={disabled} onClick={() => void saving.run(() => change('delivered'))}>
                     {translate('order.to.done')}
                 </Button>
+            )}
+            {state !== 'cancelled' && (
+                <Link to={`/orders/${String(id)}/invoice`} className={buttonStyle()}>
+                    <Icon name="print" />
+                    {translate('invoice')}
+                </Link>
             )}
             {editable && (
                 <Link to={`/orders/${String(id)}/edit`} className={buttonStyle()}>

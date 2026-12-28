@@ -2,7 +2,7 @@ import type { Shop } from '@shop/contracts';
 import { createContext, use, useLayoutEffect, type ReactNode } from 'react';
 import type { Locale } from './locale.ts';
 
-const LocaleContext = createContext<Locale | null>(null);
+export const LocaleContext = createContext<Locale | null>(null);
 
 interface LocaleProviderProps {
     readonly locale: Locale;

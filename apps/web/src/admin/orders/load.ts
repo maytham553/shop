@@ -1,6 +1,8 @@
 import { orderStates, type OrderState, type Role, type Settlement } from '@shop/contracts';
 import { redirect } from 'react-router';
-import { api } from '../../shared/api.ts';
+import { api, ApiError } from '../../shared/api.ts';
+import { loadLocale } from '../../shared/locale.ts';
+import { loadShop } from '../../shared/shop.ts';
 
 export async function loadOrders(state: OrderState, before?: number) {
     const query = { state, ...(before !== undefined && { before: String(before) }) };
@@ -47,6 +49,12 @@ export async function loadOrderToEdit(id?: string) {
     return { order, variants: await loadVariants(order.lines.map(({ variantId }) => variantId)) };
 }
 
+export async function loadInvoice(id?: string) {
+    const [order, { shop }] = await Promise.all([loadOrder(id), loadShop()]);
+    if (!shop || order.state === 'cancelled') throw new ApiError('not_found');
+    return { order, shop, locale: await loadLocale(shop.language) };
+}
+
 export async function loadVariants(ids: number[]) {
     const response = await api.api.products.variants.$get({ query: { ids: ids.join(',') } });
     return (await response.json()).variants;
@@ -75,5 +83,6 @@ export async function changeState({ id, version }: Order, state: OrderState) {
 export type ListedOrder = Awaited<ReturnType<typeof loadOrders>>[number];
 export type OwedOrder = Awaited<ReturnType<typeof loadOwed>>[number];
 export type Order = Awaited<ReturnType<typeof loadOrder>>;
+export type Invoice = Awaited<ReturnType<typeof loadInvoice>>;
 export type EditedOrder = Exclude<Awaited<ReturnType<typeof loadOrderToEdit>>, Response>;
 export type SaleVariant = Awaited<ReturnType<typeof loadVariants>>[number];

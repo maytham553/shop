@@ -1,4 +1,4 @@
-import type { AccentColor } from '@shop/contracts';
+import type { AccentColor, InvoicePaper } from '@shop/contracts';
 import { bigint, boolean, integer, pgTable, text } from 'drizzle-orm/pg-core';
 
 export const shopSettings = pgTable('shop_settings', {
@@ -14,4 +14,5 @@ export const shopSettings = pgTable('shop_settings', {
     accent: text().$type<AccentColor>().notNull().default('blue'),
     deliveryFee: bigint('delivery_fee', { mode: 'number' }).notNull().default(0),
     cancelDays: integer('cancel_days').notNull().default(3),
+    invoicePaper: text('invoice_paper').$type<InvoicePaper>().notNull().default('a4'),
 });
