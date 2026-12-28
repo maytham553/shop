@@ -50,6 +50,7 @@ describe('local storage', () => {
         const storage = localStorage(folder);
         await storage.upload('products/12/k7x2m9/240.webp', Buffer.from('picture'));
 
+        expect((await storage.read('products/12/k7x2m9/240.webp')).toString()).toBe('picture');
         const response = await localPictureRoutes(folder).request(`${storage.url}/products/12/k7x2m9/240.webp`);
         expect(response.headers.get('content-type')).toBe('image/webp');
         expect(await response.text()).toBe('picture');
@@ -65,7 +66,7 @@ describe('S3 storage', () => {
         request.on('end', () => {
             const { method, url, headers } = request;
             received.push({ method, url, headers, body: Buffer.concat(chunks).toString() });
-            response.writeHead(status).end();
+            response.writeHead(status).end('picture');
         });
     });
 
@@ -111,8 +112,19 @@ describe('S3 storage', () => {
         });
     });
 
+    it('reads a picture with a signed request', async () => {
+        status = 200;
+        expect((await connectStorage().read('shop/p4d8q1/240.webp')).toString()).toBe('picture');
+        expect(received[0]).toMatchObject({
+            method: 'GET',
+            url: '/shop/shop/p4d8q1/240.webp',
+            headers: { authorization: expect.stringContaining('Credential=id/') as string },
+        });
+    });
+
     it('fails when the file is refused', async () => {
         status = 403;
         await expect(connectStorage().upload('a.webp', Buffer.from('picture'))).rejects.toThrow(/403/);
+        await expect(connectStorage().read('a.webp')).rejects.toThrow(/403/);
     });
 });

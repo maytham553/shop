@@ -9,7 +9,7 @@ import { SignIn } from './sign-in.tsx';
 async function open() {
     if (location.pathname === '/admin/sign-in') {
         const { shop } = await loadShop();
-        return { locale: await loadLocale(adminLanguage(shop)), screen: <SignIn shopName={shop?.name} /> };
+        return { locale: await loadLocale(adminLanguage(shop)), screen: <SignIn shop={shop} /> };
     }
     const session = await loadSession();
     return { locale: session.locale, screen: <Session first={session} /> };

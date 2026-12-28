@@ -1,20 +1,22 @@
-import { errorCodes } from '@shop/contracts';
+import { errorCodes, type Shop } from '@shop/contracts';
 import { buttonStyle } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
+import { ShopIcon } from '../shared/shop-icon.tsx';
 
 interface SignInProps {
-    readonly shopName: string | undefined;
+    readonly shop: Shop | null;
 }
 
-export function SignIn({ shopName }: SignInProps) {
+export function SignIn({ shop }: SignInProps) {
     const translate = useTranslate();
     const query = new URLSearchParams(location.search);
     const error = errorCodes.find((code) => code === query.get('error'));
     const to = new URLSearchParams({ to: query.get('to') ?? '/admin/' }).toString();
-    const name = shopName ?? translate('admin.title');
+    const name = shop?.name ?? translate('admin.title');
     return (
         <main className="mx-auto grid min-h-dvh max-w-96 content-center justify-items-center gap-3 px-4 py-12 text-center">
             <title>{name}</title>
+            <ShopIcon shop={shop} />
             <h1 className="wrap-anywhere">
                 <bdi>{name}</bdi>
             </h1>

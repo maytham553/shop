@@ -5,6 +5,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { buttonStyle } from '../shared/button.tsx';
 import { loadLocale, type Locale } from '../shared/locale.ts';
 import { PageMessage } from '../shared/page-message.tsx';
+import { ShopIcon } from '../shared/shop-icon.tsx';
 import { RefusedError, storeApi, type StoreApi } from './api.ts';
 import { productAddress } from './addresses.ts';
 import type { CartIslandData } from './cart-view.tsx';
@@ -54,6 +55,7 @@ export const renderStore: RenderStore = async (request, { siteUrl, callApi, read
     const head = renderToStaticMarkup(
         <>
             <title>{page.title}</title>
+            <ShopIcon shop={shop} />
             {page.head}
         </>,
     );

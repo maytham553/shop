@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../shared/api.ts';
 import { LocaleProvider, PicturesUrlContext, ShopContext } from '../shared/context.tsx';
 import { loadLocale } from '../shared/locale.ts';
+import { ShopIcon } from '../shared/shop-icon.tsx';
 import { loadShop } from '../shared/shop.ts';
 import { Admin } from './admin.tsx';
 import { adminLanguage } from './languages.ts';
@@ -31,6 +32,7 @@ export function Session({ first }: SessionProps) {
     const setup = currencies ? <SetupPage currencies={currencies} /> : <WaitForOwner />;
     return (
         <LocaleProvider locale={locale}>
+            <ShopIcon shop={shop} />
             <UserContext value={user}>
                 <PicturesUrlContext value={picturesUrl}>
                     <ReloadContext value={reload}>
