@@ -8,6 +8,8 @@ import {
     piecesOf,
     priceAfter,
     refreshLines,
+    savedLines,
+    withHeldPieces,
     type DraftLine,
 } from '../src/admin/orders/draft.ts';
 
@@ -92,4 +94,23 @@ it('keeps the discount, and asks for a price when the discount is more than the 
     expect(priceAfter(20, 20)).toBe(0);
     expect(priceAfter(10, 20)).toBeNull();
     expect(priceAfter(100, null)).toBeNull();
+});
+
+it('lets a saved order keep its own pieces and prices', () => {
+    const held = [{ variantId: 1, name: 'Old', label: 'Red', picture: '', price: 80, quantity: 3 }];
+    const lines = savedLines(held, [{ ...watch, left: 0 }]);
+    expect(linesToSend(lines)).toEqual([{ variantId: 1, quantity: 3, price: 80 }]);
+    expect(lines[0]?.variant).toMatchObject({ name: 'Old', label: 'Red', left: 3 });
+    expect(withHeldPieces(held, watch)).toMatchObject({ left: 5, price: 80 });
+    expect(withHeldPieces(held, { ...watch, deleted: true })).toMatchObject({ left: 3, deleted: false });
+    expect(withHeldPieces(held, { ...watch, id: 2, deleted: true })).toMatchObject({ left: 2, deleted: true });
+});
+
+it('gives a line of a saved order its old price when it is removed and added again', () => {
+    const held = [{ variantId: 1, name: 'Old', label: '', picture: '', price: 80, quantity: 2 }];
+    const removed = changeQuantity(savedLines(held, [watch]), 1, 0);
+    expect(removed).toEqual([]);
+    expect(linesToSend(addVariant(removed, withHeldPieces(held, watch)))).toEqual([
+        { variantId: 1, quantity: 1, price: 80 },
+    ]);
 });

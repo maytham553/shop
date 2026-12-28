@@ -30,6 +30,7 @@ function NewOrderForm({ start }: Readonly<{ start: NewOrderStart }>) {
                 deliveryFee,
             }}
             canChooseKind={link === 'none'}
+            saveText="order.confirm"
             notice={
                 <>
                     {link === 'short' && <Notice tone="warn">{translate('order.link.out')}</Notice>}

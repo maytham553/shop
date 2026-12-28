@@ -1,4 +1,5 @@
 import { orderStates, type OrderState } from '@shop/contracts';
+import { redirect } from 'react-router';
 import { api } from '../../shared/api.ts';
 
 export async function loadOrders(state: OrderState, before?: number) {
@@ -27,6 +28,12 @@ export async function loadOrder(id = '') {
     return (await (await api.api.orders[':id'].$get({ param: { id } })).json()).order;
 }
 
+export async function loadOrderToEdit(id?: string) {
+    const order = await loadOrder(id);
+    if (!order.editable) return redirect(`/orders/${String(order.id)}`);
+    return { order, variants: await loadVariants(order.lines.map(({ variantId }) => variantId)) };
+}
+
 export async function loadVariants(ids: number[]) {
     const response = await api.api.products.variants.$get({ query: { ids: ids.join(',') } });
     return (await response.json()).variants;
@@ -42,6 +49,17 @@ export async function confirmOrder(order: NewOrder) {
     return (await api.api.orders.$post({ json: order })).json();
 }
 
+type OrderEdit = Parameters<(typeof api.api.orders)[':id']['$put']>[0]['json'];
+
+export async function editOrder(id: number, edit: OrderEdit) {
+    await api.api.orders[':id'].$put({ param: { id: String(id) }, json: edit });
+}
+
+export async function changeState({ id, version }: Order, state: OrderState) {
+    await api.api.orders[':id'].state.$post({ param: { id: String(id) }, json: { version, state } });
+}
+
 export type ListedOrder = Awaited<ReturnType<typeof loadOrders>>[number];
 export type Order = Awaited<ReturnType<typeof loadOrder>>;
+export type EditedOrder = Exclude<Awaited<ReturnType<typeof loadOrderToEdit>>, Response>;
 export type SaleVariant = Awaited<ReturnType<typeof loadVariants>>[number];

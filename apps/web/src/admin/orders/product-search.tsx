@@ -8,15 +8,16 @@ import { Left } from '../products/left.tsx';
 import { Row, Rows } from '../rows.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
 import { SearchInput, searchPause } from '../search-field.tsx';
-import { findVariants, type SaleVariant } from './load.ts';
+import type { SaleVariant } from './load.ts';
 
 interface ProductSearchProps {
     readonly autoFocus: boolean;
+    readonly find: (typed: string) => Promise<SaleVariant[]>;
     readonly canAdd: (variant: SaleVariant) => boolean;
     readonly onAdd: (variant: SaleVariant) => void;
 }
 
-export function ProductSearch({ autoFocus, canAdd, onAdd }: ProductSearchProps) {
+export function ProductSearch({ autoFocus, find, canAdd, onAdd }: ProductSearchProps) {
     const translate = useTranslate();
     const searching = useSaving();
     const input = useRef<HTMLInputElement>(null);
@@ -37,7 +38,7 @@ export function ProductSearch({ autoFocus, canAdd, onAdd }: ProductSearchProps) 
     }
 
     async function search(typed: string, pressedEnter: boolean) {
-        const variants = await findVariants(typed.trim());
+        const variants = await find(typed.trim());
         const isLatest = latest.current === typed;
         const [only, ...others] = variants;
         if (pressedEnter && only && others.length === 0 && canAdd(only)) {

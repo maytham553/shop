@@ -1,11 +1,26 @@
 import type { CartLine } from '@shop/contracts';
-import type { SaleVariant } from './load.ts';
+import type { Order, SaleVariant } from './load.ts';
 
 export interface DraftLine {
     variant: SaleVariant;
     quantity: number;
     asked: number;
     oldPrice: number | null;
+}
+
+export function withHeldPieces(held: Order['lines'], variant: SaleVariant): SaleVariant {
+    const line = held.find(({ variantId }) => variantId === variant.id);
+    if (!line) return variant;
+    const { name, label, price, quantity } = line;
+    const left = variant.deleted ? quantity : variant.left + quantity;
+    return { ...variant, name, label, price, left, deleted: false };
+}
+
+export function savedLines(held: Order['lines'], variants: SaleVariant[]) {
+    return held.flatMap(({ variantId, quantity }): DraftLine[] => {
+        const variant = variants.find(({ id }) => id === variantId);
+        return variant ? [{ variant: withHeldPieces(held, variant), quantity, asked: 0, oldPrice: null }] : [];
+    });
 }
 
 export function canSell({ variant }: DraftLine) {

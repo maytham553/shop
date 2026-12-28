@@ -19,10 +19,11 @@ import {
     piecesOf,
     priceAfter,
     refreshLines,
+    withHeldPieces,
     type DraftLine,
 } from './draft.ts';
 import { LineRows } from './line-rows.tsx';
-import { loadVariants } from './load.ts';
+import { findVariants, loadVariants, type Order, type SaleVariant } from './load.ts';
 import { ProductSearch } from './product-search.tsx';
 
 interface CustomerFieldsProps {
@@ -103,7 +104,9 @@ interface OrderFormProps {
         discount: number;
         deliveryFee: number;
     };
+    readonly held?: Order['lines'];
     readonly canChooseKind: boolean;
+    readonly saveText: 'order.confirm' | 'save';
     readonly notice?: ReactNode;
     readonly onSave: (order: FilledOrder) => Promise<void>;
 }
@@ -117,7 +120,7 @@ export interface FilledOrder {
     deliveryFee: number;
 }
 
-export function OrderForm({ title, back, start, canChooseKind, notice, onSave }: OrderFormProps) {
+export function OrderForm({ title, back, start, held = [], canChooseKind, saveText, notice, onSave }: OrderFormProps) {
     const translate = useTranslate();
     const saving = useSaving();
     const [lines, setLines] = useState(start.lines);
@@ -133,6 +136,10 @@ export function OrderForm({ title, back, start, canChooseKind, notice, onSave }:
     const isDirect = kind === 'direct';
     const deliveryFee = isDirect ? 0 : fee;
 
+    function asAvailable(variant: SaleVariant) {
+        return withHeldPieces(held, variant);
+    }
+
     async function save() {
         try {
             if (price === null || deliveryFee === null) throw new Error('An amount is missing');
@@ -140,7 +147,7 @@ export function OrderForm({ title, back, start, canChooseKind, notice, onSave }:
         } catch (error) {
             if (error instanceof ApiError && changedCodes.includes(error.code)) {
                 const variants = await loadVariants(sent.map(({ variantId }) => variantId));
-                setLines((current) => refreshLines(current, variants));
+                setLines((current) => refreshLines(current, variants.map(asAvailable)));
                 setJustChanged(true);
                 setTimeout(() => {
                     setJustChanged(false);
@@ -164,6 +171,7 @@ export function OrderForm({ title, back, start, canChooseKind, notice, onSave }:
                     />
                     <ProductSearch
                         autoFocus={start.lines.length === 0}
+                        find={async (typed) => (await findVariants(typed)).map(asAvailable)}
                         canAdd={({ id, left }) => left > piecesOf(lines, id)}
                         onAdd={(variant) => {
                             saving.clear();
@@ -232,7 +240,7 @@ export function OrderForm({ title, back, start, canChooseKind, notice, onSave }:
                             kind="primary"
                             disabled={saving.busy || justChanged || sent.length === 0 || sent.length < lines.length}
                         >
-                            {translate(isDirect ? 'order.now' : 'order.confirm')}
+                            {translate(isDirect ? 'order.now' : saveText)}
                         </Button>
                     </ActionBar>
                 </form>

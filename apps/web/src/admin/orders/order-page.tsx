@@ -1,6 +1,6 @@
 import { useLoaderData, useLocation } from 'react-router';
-import { useTranslate } from '../../shared/context.tsx';
-import { Money } from '../../shared/money.tsx';
+import { useLocale, useShop, useTranslate } from '../../shared/context.tsx';
+import { formatMoney, Money } from '../../shared/money.tsx';
 import { Notice } from '../../shared/notice.tsx';
 import { Picture } from '../../shared/picture.tsx';
 import { Card } from '../card.tsx';
@@ -10,6 +10,7 @@ import { Page } from '../page.tsx';
 import { Row, Rows } from '../rows.tsx';
 import { splitStyle } from '../../shared/split.ts';
 import type { loadOrder, Order } from './load.ts';
+import { OrderActions } from './order-actions.tsx';
 import { StateBadge } from './state-badge.tsx';
 
 function Lines({ lines }: Readonly<Pick<Order, 'lines'>>) {
@@ -99,6 +100,22 @@ function Amounts({ kind, goods, discount, deliveryFee, total, cost, profit }: Re
     );
 }
 
+interface ChangeTextProps extends Readonly<Omit<Order['history'][number], 'id' | 'by' | 'at'>> {
+    readonly isDirect: boolean;
+}
+
+function ChangeText({ kind, oldPrice, newPrice, isDirect }: ChangeTextProps) {
+    const { language, translate } = useLocale();
+    const shop = useShop();
+    if (kind === 'created') return translate(isDirect ? 'order.direct' : 'log.created');
+    if (kind !== 'edited') return translate(`status.${kind}`);
+    if (oldPrice === null || newPrice === null) return translate('log.edited');
+    return translate('log.final', {
+        m_a: formatMoney(oldPrice, language, shop),
+        m_b: formatMoney(newPrice, language, shop),
+    });
+}
+
 export function OrderPage() {
     const translate = useTranslate();
     const order = useLoaderData<typeof loadOrder>();
@@ -116,15 +133,16 @@ export function OrderPage() {
                     <Lines lines={order.lines} />
                     {!isDirect && <Customer phone={order.phone} place={order.place} />}
                 </div>
-                <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                <div className="grid content-start gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
                     <Amounts {...order} />
+                    <OrderActions order={order} />
                 </div>
                 <section className="grid content-start gap-3">
                     <h2>{translate('history')}</h2>
                     <Rows>
-                        {order.history.map(({ id, by, at }) => (
-                            <HistoryItem key={id} by={by} at={at}>
-                                {translate(isDirect ? 'order.direct' : 'log.created')}
+                        {order.history.map((change) => (
+                            <HistoryItem key={change.id} by={change.by} at={change.at}>
+                                <ChangeText {...change} isDirect={isDirect} />
                             </HistoryItem>
                         ))}
                     </Rows>

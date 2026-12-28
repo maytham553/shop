@@ -32,7 +32,12 @@ export async function confirmOrder(db: Database, { lines, ...details }: NewOrder
     });
 }
 
-export async function changeState(db: Database, id: number, { version, state }: OrderStep, user: SignedInUser) {
+export async function changeState(
+    db: Database,
+    id: number,
+    { version, state }: OrderStep,
+    user: Pick<SignedInUser, 'id' | 'role'>,
+) {
     await db.transaction(async (tx) => {
         const order = await lockOrder(tx, id, version);
         const open = await openSteps(tx, order, user.role);

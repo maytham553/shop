@@ -1,5 +1,6 @@
 import type { Role } from '@shop/contracts';
-import { loadOrder, loadOrdersPage } from './orders/load.ts';
+import { loadOrder, loadOrdersPage, loadOrderToEdit } from './orders/load.ts';
+import { EditOrderPage } from './orders/edit-order-page.tsx';
 import { NewOrderPage } from './orders/new-order-page.tsx';
 import { OrderPage } from './orders/order-page.tsx';
 import { OrdersPage } from './orders/orders-page.tsx';
@@ -55,6 +56,11 @@ export function sectionsFor(role: Role): Section[] {
             pages: [
                 { path: '/orders', Component: OrdersPage, loader: ({ request }) => loadOrdersPage(request.url) },
                 { path: '/orders/:id', Component: OrderPage, loader: ({ params }) => loadOrder(params.id) },
+                {
+                    path: '/orders/:id/edit',
+                    Component: EditOrderPage,
+                    loader: ({ params }) => loadOrderToEdit(params.id),
+                },
                 { path: '/new', Component: NewOrderPage, loader: ({ request }) => loadNewOrder(request.url) },
             ],
         },
