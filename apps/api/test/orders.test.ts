@@ -374,6 +374,18 @@ describe('products for the order screen', () => {
         expect((await search(label)).variants).toMatchObject([{ id: red }]);
     });
 
+    it('gives every variant of a product that has more of them than one page', async () => {
+        productId += 1;
+        const names = (kind: string, length: number) => Array.from({ length }, (_, n) => `${kind} ${String(n + 1)}`);
+        const large = product(names('Color', 8));
+        const values = names('Size', 7).map((name) => ({ name, deleted: false }));
+        await saved(sendJson(main, 'POST', '/api/main/products', { ...large, optionName: 'Size', values }));
+
+        const labels = (await search(large.name)).variants.map(({ label }) => label);
+        expect(new Set(labels).size).toBe(56);
+        expect(labels.at(-1)).toBe('Color 8 · Size 7');
+    });
+
     it('reads chosen variants again, also deleted ones, without a wholesale price', async () => {
         await saved(sendJson(main, 'DELETE', `/api/main/products/${String(productId)}`));
         const path = `/api/products/variants?ids=${String(red)},${String(black)}`;

@@ -1,4 +1,3 @@
-import { pageSize } from '@shop/contracts';
 import { and, asc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { quantitiesOf } from '../inventory/index.ts';
@@ -16,7 +15,7 @@ export async function findSaleVariants(db: Database, typed: string) {
     if (scanned) return listSaleVariants(db, [scanned.id]);
     const productIds = found.map(({ id }) => id);
     const live = await readSaleVariants(db, and(inArray(products.id, productIds), isNull(variants.deletedAt)));
-    return productIds.flatMap((id) => live.filter(({ productId }) => productId === id)).slice(0, pageSize);
+    return productIds.flatMap((id) => live.filter(({ productId }) => productId === id));
 }
 
 async function readSaleVariants(db: Database, wanted: SQL | undefined) {
