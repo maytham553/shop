@@ -238,6 +238,12 @@
         "accent.red": "أحمر",
         "accent.orange": "برتقالي",
         "accent.purple": "بنفسجي",
-        "accent.black": "أسود"
+        "accent.black": "أسود",
+        "error.product_exists": "هذا المنتج محفوظ من قبل. افتحه من قائمة المنتجات.",
+        "error.product_changed": "عدّل شخص آخر هذا المنتج. افتحه من جديد ثم عدّل.",
+        "error.barcode_used": "يوجد باركود هنا مستعمل لمنتج أو لون آخر. غيّر أحدهما.",
+        "items.deleted.none": "لا منتجات محذوفة",
+        "item.name.used": "هذا الاسم موجود في القائمة.",
+        "item.value.name": "اسم القيمة"
     }
 }

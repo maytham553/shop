@@ -1,11 +1,14 @@
 import type { Database } from '../src/db/index.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { users } from '../src/modules/users/schema.ts';
+import type { Storage } from '../src/pictures/storage.ts';
+import { addProducts } from './products.ts';
 
-export async function addSampleData(db: Database, ownerEmail: string) {
+export async function addSampleData(db: Database, storage: Storage, ownerEmail: string) {
     await db.transaction(async (tx) => {
         await addShop(tx);
         await addUsers(tx, ownerEmail);
+        await addProducts(tx, storage);
     });
 }
 

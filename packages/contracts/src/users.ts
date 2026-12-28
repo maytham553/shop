@@ -2,8 +2,6 @@ import { z } from 'zod';
 
 const roleSchema = z.enum(['main', 'sales']);
 
-export const userIdSchema = z.object({ id: z.coerce.number<string>().pipe(z.int32().positive()) });
-
 export const userRoleSchema = z.object({ role: roleSchema });
 
 export const newUserSchema = userRoleSchema.extend({

@@ -4,19 +4,17 @@ import { createApp } from './app.ts';
 import { googleClient } from './auth/index.ts';
 import { readConfig } from './config.ts';
 import { connect, runMigrations } from './db/index.ts';
-import { localPictureRoutes, localStorage } from './pictures/local.ts';
-import { s3Storage } from './pictures/s3.ts';
+import { configuredStorage } from './pictures/configured.ts';
+import { localPictureRoutes } from './pictures/local.ts';
 import { webRoutes } from './web.ts';
 
 export const config = readConfig(process.env);
 export const db = connect(config.DATABASE_URL);
 await runMigrations(db);
 
-const storage = 'PICTURES_FOLDER' in config ? localStorage(config.PICTURES_FOLDER) : s3Storage(config);
-
 export const app = createApp({
     db,
-    storage,
+    storage: configuredStorage(config),
     google: googleClient(config.GOOGLE_CLIENT_ID, config.GOOGLE_CLIENT_SECRET, config.SITE_URL),
     siteUrl: config.SITE_URL,
     ownerEmail: config.OWNER_EMAIL,

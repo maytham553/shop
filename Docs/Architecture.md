@@ -133,7 +133,7 @@ How the hard cases are solved:
 | Staff names | From `users`, by id |
 | Ending sessions | `endAllSessions` in `users`, called by "Sign out of all devices" and by lifting a ban, in the same transaction. A ban only sets `banned_at` and keeps the sessions: the check on every request stops the person, and the session is how it can answer "Account not found." |
 
-Lock order everywhere: the order row, then the variants in ascending id. Quantities are read after the lock, in a separate statement.
+Lock order everywhere: the order row, then the product row, then the variants in ascending id. Quantities are read after the lock, in a separate statement. The product row is locked only to edit, delete or restore it, with `for no key update`, so a new row that points to the product does not wait.
 
 ## Fixed decisions
 
@@ -153,8 +153,14 @@ These are hard to change after building, so no feature decides them again.
 - Four tables: the product, its colors (optional name, with the picture), its values, and its variants (color, optional value, barcode).
 - A simple product has one color without a name. Naming it later changes neither the variant id nor its quantity.
 - Adding the first value gives it to the existing variants. Later values make new variants.
-- Deleting a color or value hides its variants with their quantities, and restoring brings them back. Adding the same deleted one again restores it.
+- Deleting a color or value hides its variants with their quantities, and restoring brings them back. Adding the same deleted one again restores it. If several have that name, the one that was live before the edit returns, or else the one deleted last. The last color cannot be deleted.
+- Two live colors, or two live values, cannot have the same name. Names are compared without outer spaces and letter case. Renaming one to the name of a deleted one keeps both ids, and the deleted one cannot return while its name is used.
 - The barcode belongs to the variant and is unique among those not deleted.
+- `variants.deleted_at` is calculated, never set by hand: a variant is live only when its product, color and value are. `matchVariants` in `catalog` does it after every change, so restoring one never shows what another still hides.
+- A product whose last value is deleted gets a variant without a value for each color. That variant hides again when a value is live.
+- An edit sends every color and value of the product, with `deleted` for each, and the `version` that was opened. If the product changed since, the answer is 409 `product_changed` and nothing is saved.
+- Every product needs a picture, and a new product gets its id from the upload of the first one. The API accepts only an id that the sequence has already given. Sending a product twice answers 409 `product_exists`, and the form says that it is already saved.
+- Barcodes are sent by variant id, so a product added with several variants gets its barcodes in the edit screen.
 
 ### Stock
 
@@ -197,7 +203,8 @@ These are hard to change after building, so no feature decides them again.
 - A loader that gets `not_found` or `invalid_input` shows "Page not found", so a wrong id in an address needs no check in the screen. The button on that page loads the admin again, which also brings the right tabs to a person whose role changed while the page was open.
 - A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. A money field goes inside a `<form>` saved by a submit button, without `noValidate`, because only that check stops an unclear amount from being saved as empty. `useSaving` runs a save and holds its state and error. After a change to the shop or the person's language, `useReload` loads both again. The store uses ordinary links.
 - A picture is uploaded when it is chosen, and the form saves its path with the other fields.
-- Long lists load 50 rows, and the rest while scrolling.
+- Long lists load 50 rows (`pageSize`), and the rest while scrolling. The newest id comes first, and `?before=<id>` gives the next rows, so nothing repeats while rows are added. `LongRows` in the admin does the loading.
+- `/api/products` is what both roles read. What belongs to the main role comes from `/api/main/products`, or is added by role in `getProduct`.
 - The store shows customers the quantity left up to 20 only, not the real number.
 - `SITE_URL` in the environment is used for CSRF, the Google return address, links and QR codes.
 

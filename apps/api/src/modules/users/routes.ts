@@ -1,4 +1,4 @@
-import { accountLanguageSchema, newUserSchema, userIdSchema, userRoleSchema } from '@shop/contracts';
+import { accountLanguageSchema, idParamSchema, newUserSchema, userRoleSchema } from '@shop/contracts';
 import { Hono } from 'hono';
 import { defineHandler } from 'hono/handler';
 import type { Database } from '../../db/index.ts';
@@ -32,31 +32,31 @@ export function mainUserRoutes(db: Database, ownerEmail: string) {
         )
         .get(
             '/:id',
-            defineHandler({ param: userIdSchema })(async (_c, { param }) => ({
+            defineHandler({ param: idParamSchema })(async (_c, { param }) => ({
                 user: await getUser(db, param.id, ownerEmail),
             })),
         )
         .put(
             '/:id/role',
-            defineHandler({ param: userIdSchema, json: userRoleSchema })(async (_c, { param, json }) => {
+            defineHandler({ param: idParamSchema, json: userRoleSchema })(async (_c, { param, json }) => {
                 await changeRole(db, param.id, json.role, ownerEmail);
             }),
         )
         .post(
             '/:id/ban',
-            defineHandler({ param: userIdSchema })(async (_c, { param }) => {
+            defineHandler({ param: idParamSchema })(async (_c, { param }) => {
                 await banUser(db, param.id, ownerEmail);
             }),
         )
         .post(
             '/:id/lift-ban',
-            defineHandler({ param: userIdSchema })(async (_c, { param }) => {
+            defineHandler({ param: idParamSchema })(async (_c, { param }) => {
                 await liftBan(db, param.id, ownerEmail);
             }),
         )
         .post(
             '/:id/sign-out',
-            defineHandler({ param: userIdSchema })(async (_c, { param }) => {
+            defineHandler({ param: idParamSchema })(async (_c, { param }) => {
                 await signOutUser(db, param.id, ownerEmail);
             }),
         );

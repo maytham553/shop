@@ -3,6 +3,7 @@ import { usePicturesUrl } from './context.tsx';
 
 const uses = {
     thumb: { sizes: '4rem', shape: 'aspect-square bg-fill size-16 flex-none rounded-md object-cover' },
+    cover: { sizes: '6rem', shape: 'aspect-square bg-fill size-24 flex-none rounded-lg object-cover' },
     list: {
         sizes: '(min-width: 64rem) 13rem, (min-width: 48rem) 33vw, 50vw',
         shape: 'aspect-square bg-fill w-full rounded-lg object-cover',

@@ -10,6 +10,9 @@ const statuses = {
     already_set_up: 409,
     currency_locked: 409,
     currency_changed: 409,
+    product_exists: 409,
+    product_changed: 409,
+    barcode_used: 409,
     user_exists: 409,
     unexpected: 500,
 } as const satisfies Record<ErrorCode, number>;

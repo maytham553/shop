@@ -4,7 +4,11 @@ import { Button } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
 import { Icon } from '../shared/icon.tsx';
 import { Picture } from '../shared/picture.tsx';
+import { PictureInput } from './picture-input.tsx';
 import { useSaving } from './saving.tsx';
+
+export const pictureDropStyle =
+    'relative grid min-h-24 place-content-center justify-items-center gap-1 rounded-md border border-dashed border-muted bg-paper p-3 font-medium text-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent';
 
 interface PictureFieldProps {
     readonly label: string;
@@ -25,29 +29,13 @@ export function PictureField({ label, hint, value, upload, onChange }: PictureFi
             <label htmlFor={id} className="font-medium">
                 {label}
             </label>
-            <div className="relative grid min-h-24 place-content-center justify-items-center gap-1 rounded-md border border-dashed border-muted bg-paper p-3 font-medium text-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
-                <input
-                    ref={(input) => {
-                        input?.setCustomValidity(uploading.busy ? translate('picture.uploading') : '');
-                    }}
+            <div className={pictureDropStyle}>
+                <PictureInput
                     id={id}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
                     aria-describedby={`${id}-note`}
-                    aria-invalid={error !== null}
-                    className="absolute inset-0 cursor-pointer opacity-0"
-                    onClick={(event) => {
-                        if (uploading.busy) event.preventDefault();
-                    }}
-                    onChange={(event) => {
-                        const input = event.currentTarget;
-                        const [file] = input.files ?? [];
-                        if (!file) return;
-                        void uploading.run(async () => {
-                            onChange(await upload(file));
-                        });
-                        input.value = '';
-                    }}
+                    uploading={uploading}
+                    upload={upload}
+                    onChange={onChange}
                 />
                 {value ? <Picture path={value} alt={label} use="logo" /> : <Icon name="image" />}
                 <span role="status">{uploading.busy ? translate('picture.uploading') : action}</span>

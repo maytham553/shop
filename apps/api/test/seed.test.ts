@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { addSampleData } from '../seed/sample-data.ts';
 import { startDatabase } from './database.ts';
-import { createTestApp, ownerEmail } from './test-app.ts';
+import { memoryStorage } from './storage.ts';
+import { createTestApp, ownerEmail, signInAs } from './test-app.ts';
 
 let database: Awaited<ReturnType<typeof startDatabase>>;
 
@@ -11,9 +12,15 @@ beforeAll(async () => {
 afterAll(() => database.stop());
 
 it('can run twice', async () => {
-    await addSampleData(database.db, ownerEmail);
-    await addSampleData(database.db, ownerEmail);
+    const storage = memoryStorage();
+    await addSampleData(database.db, storage, ownerEmail);
+    await addSampleData(database.db, storage, ownerEmail);
 
-    const response = await createTestApp(database).request('/api/public/shop');
+    const app = createTestApp(database);
+    const response = await app.request('/api/public/shop');
     expect(await response.json()).toMatchObject({ shop: { currency: 'IQD' } });
+
+    const sales = await signInAs(app, database.db, 'sales');
+    const { products } = (await (await sales.request('/api/products')).json()) as { products: unknown[] };
+    expect(products).toHaveLength(4);
 });

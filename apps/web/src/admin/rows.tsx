@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
+export const rowsStyle = 'divide-y divide-line rounded-lg bg-paper px-4 py-1 md:px-6';
+
 interface RowsProps {
     readonly children: ReactNode;
 }
 
 export function Rows({ children }: RowsProps) {
-    return <ul className="divide-y divide-line rounded-lg bg-paper px-4 py-1 md:px-6">{children}</ul>;
+    return <ul className={rowsStyle}>{children}</ul>;
 }
 
 interface RowProps {

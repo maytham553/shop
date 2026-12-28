@@ -1,5 +1,6 @@
 import { z } from 'zod';
+import { idInAddressSchema } from './ids.ts';
 
 export const pictureUploadSchema = z.object({
-    productId: z.coerce.number().int().positive().optional(),
+    productId: idInAddressSchema.optional(),
 });

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { NewUser, Role, SignedInUser } from '@shop/contracts';
-import { and, asc, eq, isNull, lt, ne, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lt, ne, or } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { sessions, users } from './schema.ts';
@@ -66,6 +66,11 @@ export async function findSignedInUser(db: Database, token: string, ownerEmail: 
         .where(eq(sessions.tokenHash, hashToken(token)));
     if (!found || found.sessions.expiresAt <= new Date()) throw new AppError('unauthenticated');
     return checkAccess(found.users, ownerEmail);
+}
+
+export async function userNames(db: Database, ids: number[]) {
+    const found = await db.select().from(users).where(inArray(users.id, ids));
+    return new Map(found.map(({ id, name, email }) => [id, name ?? email]));
 }
 
 export async function setLanguage(db: Database, userId: number, language: string) {
