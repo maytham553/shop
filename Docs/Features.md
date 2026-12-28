@@ -43,7 +43,7 @@ They are not repeated in each feature:
 | 17 | Reports | 14 | 16 | merged |
 | 18 | First run on the server | 9 | 10 to 17 | merged, still to run and measure on the real machine |
 | 19 | Launch | 16, 17, 18 | nothing | |
-| 20 | Backup button | 19 | nothing | |
+| 20 | Backup and restore | 19 | nothing | |
 
 Milestones that can be tried:
 
@@ -404,19 +404,22 @@ This run is for trying only. The shop does not open to customers before feature 
 
 - Security headers, response compression and cache times.
 - Request limits on public routes and on sign-in, by the visitor's address from the proxy we set up, never from a header anyone can write.
-- A backup and restore command in the guide that was really tried. R2 pictures are not part of it, and the guide says so.
 - The final measurement on the 2015 machine: memory and page speed.
-- The complete guide, including updating.
+- The complete guide, including updating, with one command that copies the data by hand before an update. The guide says that the shop has no automatic backup yet.
 
-**Done when:** a person who follows only the guide goes from an empty server to a first sale, a backup is really restored, and too many sign-in requests from one address are refused while another address still signs in.
+**Done when:** a person who follows only the guide goes from an empty server to a first sale, an update keeps the data, and too many sign-in requests from one address are refused while another address still signs in.
 
-### 20. Backup button
+### 20. Backup and restore
 
-**Goal:** the shop owner saves their data without commands.
+**Goal:** the shop's data survives a broken machine, and the owner saves it without commands.
 
-**Includes:** a button for the main role that downloads a copy of the data. It is designed before it is built, because the current design does not have it.
+**Includes:**
 
-**Done when:** the downloaded copy is restored by following the guide.
+- Copies made by themselves, kept outside the machine, and old copies removed.
+- Restoring in the guide, on an empty machine and on one with data. R2 pictures are not part of it, and the guide says so.
+- A button for the main role that downloads a copy of the data. It is designed before it is built, because the current design does not have it.
+
+**Done when:** a copy is really restored by following the guide, and the restored shop signs in, shows its orders and accepts a new one.
 
 ## Decided by the manager
 

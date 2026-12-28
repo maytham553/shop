@@ -114,7 +114,7 @@ How the store is rendered:
 - In production, `src/web.ts` in the API loads the built `renderStore` from `apps/web/dist/server`. In development, a plugin in `apps/web/vite.config.ts` calls the same function from its source, and every edit reloads the page. `pnpm build` makes both the browser files and the server file. `src/start.ts`, the start of production, opens the store once and stops with a message if the build is missing or too old to work.
 - The cart is drawn in the browser alone, because the server never knows it. The product view also runs there, to add to the cart and to change the color and value without loading a page. Its data is in `data-island`, so everything there is public. Each color and value is also an ordinary link to its variant, which works before the script arrives.
 - The browser keeps the price text that the server wrote, because browsers write some currencies differently.
-- A page is never cached. A file with a hash in its name, and the font, are kept forever, so a new font file needs a new name.
+- A page is never cached, in the store or the admin. A file with a hash in its name, and the font, are kept forever, so a new font file needs a new name.
 
 ## Import direction between modules
 
@@ -372,9 +372,13 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - The image holds no build of the API: Node removes the types itself when it starts. So `erasableSyntaxOnly` refuses syntax that Node cannot remove, and `packages/contracts` stays outside `node_modules`, where Node does not do it.
 - The image uses Node 26, supported until April 2029. `sharp` needs a processor with SSE4.2, and Node itself needs less. Node supports Alpine from Linux 6.12, so the guide asks for Ubuntu 26.04.
 - The image is Alpine. After many heavy pictures the API kept about 140 MB, and 530 MB on Debian, whose memory allocator returns less.
+- `src/headers.ts` puts the security headers on every answer. A page may load only from our own address, and pictures from `PICTURES_URL`. `unsafe-inline` is for styles alone: the shop's color and the `@page` rules. So a new outside address, or a script written inside a page, needs a change there.
+- `src/limits.ts` counts the requests of each visitor's address for one minute, in memory: 30 for sign-in, where one sign-in is two, and 1,200 for the rest. A file of a page is not counted, but the same file with a `?` is. Many customers can share one address of a phone network, so the limit stops a script and not a busy evening.
+- The visitor's address is read only from the header named in `ADDRESS_HEADER`. `compose.yaml` names `CF-Connecting-IP` when there is a tunnel token, because Cloudflare writes it and port 3000 is closed to others. A request without it is not counted: the health check and the store's own calls to `/api/public/`. Without a tunnel nothing is limited, because all visitors would look like one address.
 - Only `api` shares a network with `postgres`. `api` itself listens on `127.0.0.1`, and visitors come through the tunnel, where Cloudflare gives HTTPS.
 - All migrations of an update run in one transaction when `api` starts. If one fails, none stays, and the older version still opens.
 - On `SIGTERM` the API takes no new request and finishes the open ones. Docker waits 30 seconds. A sale is one transaction, so stopping never leaves half of it.
 - Pictures are processed once at upload, one after another.
-- A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). In the container, eight pictures sent together reached 720 MB. The limit of `api` in `deploy/compose.yaml` is 1 GB.
+- A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). In the container, eight pictures sent together reached 720 MB. The limits in `deploy/compose.yaml` are 1 GB for `api`, 512 MB for `postgres` and 256 MB for `cloudflared`.
+- Tried on a development Mac in a nested Docker with 2 processors and 2.5 GB without swap, which leaves 0.5 GB of the 3 GB for Ubuntu. With 50,000 orders, the heaviest pictures, the report and store pages together for 35 seconds took `api` to 511 MB and `postgres` to 145 MB. When a container is stopped by its limit, the shop comes back by itself within seconds with its data. The tunnel was not running.
 - We measure memory and page speed on the real machine before the first release.

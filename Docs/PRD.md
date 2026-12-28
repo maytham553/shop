@@ -230,7 +230,7 @@ React with Vite, Drizzle for the database, and Docker Compose to run it. The rul
 ### Because it is open source
 
 - One command runs it, and migrations run automatically on update.
-- For our shop, a backup command in the setup guide is enough. A download button comes before the first public release.
+- Our shop opens without an automatic backup. The setup guide has one command that copies the data by hand before an update. Backup and restore, with a download button, come before the first public release.
 - Store pages appear in search engines, with a sitemap and a preview when a link is shared.
 
 ### Missing information
