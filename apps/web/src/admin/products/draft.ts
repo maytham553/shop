@@ -65,9 +65,9 @@ export function changeOption<T extends ValueDraft>(options: T[], key: number, ch
     return options.map((option) => (option.key === key ? { ...option, ...change } : option));
 }
 
-export function removeOption<T extends ValueDraft>(options: T[], { key, id }: T) {
+export function toggleOption<T extends ValueDraft>(options: T[], { key, id, deleted }: T) {
     if (id === undefined) return options.filter((option) => option.key !== key);
-    return options.map((option) => (option.key === key ? { ...option, deleted: true } : option));
+    return options.map((option) => (option.key === key ? { ...option, deleted: !deleted } : option));
 }
 
 export function isRepeated(options: ValueDraft[], { key, name }: ValueDraft) {
@@ -75,13 +75,19 @@ export function isRepeated(options: ValueDraft[], { key, name }: ValueDraft) {
     return name.trim() !== '' && same.length > 1 && same[0]?.key !== key;
 }
 
-export function variantsToLabel({ colors, values }: ProductDraft, saved: ProductToEdit['variants']) {
-    const liveValues = live(values);
-    const hasSavedValue = liveValues.some(({ id }) => id !== undefined);
-    return saved.flatMap(({ id, colorId, valueId }) => {
+function takesVariantsWithoutValue(values: ValueDraft[], saved: ProductToEdit['values']) {
+    if (live(values).length === 0) return true;
+    const isNew = ({ id, name }: ValueDraft) =>
+        id === undefined && !values.some((option) => option.deleted && sameName(option.name, name));
+    return saved.every(({ deleted }) => deleted) && live(values).some(isNew);
+}
+
+export function variantsToLabel({ colors, values }: ProductDraft, saved: ProductToEdit) {
+    const showWithoutValue = takesVariantsWithoutValue(values, saved.values);
+    return saved.variants.flatMap(({ id, colorId, valueId }) => {
         const color = live(colors).find((option) => option.id === colorId);
-        const value = valueId === null ? undefined : liveValues.find((option) => option.id === valueId);
-        const isShown = valueId === null ? !hasSavedValue : value !== undefined;
+        const value = valueId === null ? undefined : live(values).find((option) => option.id === valueId);
+        const isShown = valueId === null ? showWithoutValue : value !== undefined;
         if (!color || !isShown) return [];
         return [{ id, label: [color.name, value?.name].filter(Boolean).join(' · ') }];
     });

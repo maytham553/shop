@@ -49,7 +49,7 @@ function ProductForm({ product }: ProductFormProps) {
     const [draft, setDraft] = useState(product ? draftOf(product) : emptyDraft);
     const hasOneVariant = live(draft.colors).length === 1 && live(draft.values).length <= 1;
     const newVariants = hasOneVariant ? [{ id: newVariant, label: '' }] : [];
-    const variants = product ? variantsToLabel(draft, product.variants) : newVariants;
+    const variants = product ? variantsToLabel(draft, product) : newVariants;
 
     function change(part: Partial<ProductDraft>) {
         setDraft((current) => ({ ...current, ...part }));

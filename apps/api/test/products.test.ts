@@ -203,6 +203,7 @@ describe('adding', () => {
 
     it.each([
         ['no name', () => ({ name: ' ' })],
+        ['a character the database cannot keep', () => ({ searchWords: 'a\0b' })],
         ['no picture', () => ({ colors: [{ ...color(''), picture: '' }] })],
         ['a picture of another product', () => ({ colors: [color('', lastId + 1)] })],
         ['a picture outside the products', () => ({ colors: [{ ...color(''), picture: 'shop/0123456789ab' }] })],
@@ -418,6 +419,18 @@ describe('barcode', () => {
             ),
         );
         expect(responses.map(({ status }) => status).sort((a, b) => a - b)).toEqual([204, 409]);
+    });
+
+    it('is refused when two products swap theirs at the same moment', async () => {
+        const first = await add({ barcode: 'x' });
+        lastId += 1;
+        const second = await add({ barcode: 'y' });
+        const swap = (product: EditedProduct, barcode: string) =>
+            sendChange(product, { barcodes: [{ variantId: product.variants[0]?.id, barcode }] });
+        const responses = await Promise.all([swap(first, 'y'), swap(second, 'x')]);
+        const refused = responses.filter(({ status }) => status !== 204);
+        expect(refused.length).toBeGreaterThan(0);
+        for (const response of refused) await expectProblem(response, 409, 'barcode_used');
     });
 
     it('can move between two variants in one edit', async () => {

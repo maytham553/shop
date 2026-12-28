@@ -95,8 +95,9 @@ async function saveTogether(db: Database, work: (tx: Database) => Promise<void>)
     try {
         await db.transaction(work);
     } catch (error) {
-        const { constraint } = ((error as Error).cause ?? {}) as { constraint?: string };
-        if (constraint === 'variants_live_barcode') throw new AppError('barcode_used');
+        const { constraint, code } = ((error as Error).cause ?? {}) as { constraint?: string; code?: string };
+        const crossedBarcodes = code === '40P01';
+        if (constraint === 'variants_live_barcode' || crossedBarcodes) throw new AppError('barcode_used');
         throw error;
     }
 }
@@ -125,11 +126,11 @@ function matchKnown<T extends Color | Value>(known: { id: number }[], sent: T[])
 
     const added = sent.filter(({ id }) => id === undefined);
     const deleted = sent.filter((option) => option.deleted);
-    const restored = added.map((option) => ({
+    const placed = added.map((option) => ({
         ...option,
         id: deleted.find(({ name }) => sameName(name, option.name))?.id,
     }));
-    return [...sent.filter(({ id }) => id !== undefined && !restored.some((option) => option.id === id)), ...restored];
+    return [...sent.filter(({ id }) => id !== undefined && !placed.some((option) => option.id === id)), ...placed];
 }
 
 async function saveColors(tx: Database, productId: number, sent: Color[]) {

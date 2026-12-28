@@ -1,7 +1,7 @@
 import { productLimits } from '@shop/contracts';
 import { useId, type ComponentProps } from 'react';
 import { errorText } from '../../shared/api.ts';
-import { Button } from '../../shared/button.tsx';
+import { Button, buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
 import { Picture } from '../../shared/picture.tsx';
@@ -17,7 +17,7 @@ import {
     emptyValue,
     isRepeated,
     live,
-    removeOption,
+    toggleOption,
     type ColorDraft,
     type ValueDraft,
 } from './draft.ts';
@@ -54,6 +54,27 @@ function NameInput({ option, options, onChange, ...input }: Readonly<NameInputPr
             }}
             {...input}
         />
+    );
+}
+
+interface DeleteOrRestoreProps {
+    readonly deleted: boolean;
+    readonly deleteLabel: string;
+    readonly restoreStyle: string;
+    readonly onClick: () => void;
+}
+
+function DeleteOrRestore({ deleted, deleteLabel, restoreStyle, onClick }: DeleteOrRestoreProps) {
+    const translate = useTranslate();
+    return (
+        <button
+            type="button"
+            className={deleted ? restoreStyle : buttonStyle('icon')}
+            aria-label={deleted ? undefined : deleteLabel}
+            onClick={onClick}
+        >
+            {deleted ? translate('restore') : <Icon name="trash" />}
+        </button>
     );
 }
 
@@ -115,25 +136,15 @@ function Color({ option, options, upload, onChange }: ColorProps) {
                             onChange((current) => change(current) as ColorDraft[]);
                         }}
                     />
-                    {deleted && (
-                        <Button
+                    {(deleted || !only) && (
+                        <DeleteOrRestore
+                            deleted={deleted}
+                            deleteLabel={translate('item.color.delete')}
+                            restoreStyle={buttonStyle()}
                             onClick={() => {
-                                onChange((current) => changeOption(current, key, { deleted: false }));
+                                onChange((current) => toggleOption(current, option));
                             }}
-                        >
-                            {translate('restore')}
-                        </Button>
-                    )}
-                    {!deleted && !only && (
-                        <Button
-                            kind="icon"
-                            aria-label={translate('item.color.delete')}
-                            onClick={() => {
-                                onChange((current) => removeOption(current, option));
-                            }}
-                        >
-                            <Icon name="trash" />
-                        </Button>
+                        />
                     )}
                 </div>
             )}
@@ -181,7 +192,7 @@ export function ColorsField({ options, upload, onChange }: Omit<ColorProps, 'opt
 
 function Value({ option, options, onChange }: OptionProps<ValueDraft>) {
     const translate = useTranslate();
-    const { key, id, name, deleted } = option;
+    const { id, name, deleted } = option;
     return (
         <li className="inline-flex max-w-full min-h-12 items-center rounded-md border border-edge bg-paper ps-4 font-medium">
             {id === undefined ? (
@@ -198,27 +209,14 @@ function Value({ option, options, onChange }: OptionProps<ValueDraft>) {
             ) : (
                 <bdi className={`min-w-0 wrap-anywhere ${deleted ? 'opacity-45' : ''}`}>{name}</bdi>
             )}
-            {deleted ? (
-                <button
-                    type="button"
-                    className="min-h-12 px-5 font-medium text-accent"
-                    onClick={() => {
-                        onChange((current) => changeOption(current, key, { deleted: false }));
-                    }}
-                >
-                    {translate('restore')}
-                </button>
-            ) : (
-                <Button
-                    kind="icon"
-                    aria-label={`${translate('remove')} ${name}`}
-                    onClick={() => {
-                        onChange((current) => removeOption(current, option));
-                    }}
-                >
-                    <Icon name="trash" />
-                </Button>
-            )}
+            <DeleteOrRestore
+                deleted={deleted}
+                deleteLabel={`${translate('remove')} ${name}`}
+                restoreStyle="min-h-12 px-5 font-medium text-accent"
+                onClick={() => {
+                    onChange((current) => toggleOption(current, option));
+                }}
+            />
         </li>
     );
 }

@@ -31,12 +31,13 @@ function fitTogether(options: Option[], max: number) {
     );
 }
 
+const textSchema = z
+    .string()
+    .trim()
+    .refine((text) => !text.includes('\0'));
+
 function optionalText(max: number) {
-    return z
-        .string()
-        .trim()
-        .max(max)
-        .transform((text) => text || null);
+    return textSchema.max(max).transform((text) => text || null);
 }
 
 const barcodeSchema = z
@@ -63,14 +64,14 @@ const valuesSchema = z
     .array(
         z.object({
             id: idSchema.optional(),
-            name: z.string().trim().min(1).max(productLimits.optionName),
+            name: textSchema.min(1).max(productLimits.optionName),
             deleted: z.boolean(),
         }),
     )
     .refine((values) => fitTogether(values, productLimits.values));
 
 const productSchema = z.object({
-    name: z.string().trim().min(1).max(productLimits.name),
+    name: textSchema.min(1).max(productLimits.name),
     price: z.int().nonnegative(),
     description: optionalText(productLimits.description),
     optionName: optionalText(productLimits.optionName),
