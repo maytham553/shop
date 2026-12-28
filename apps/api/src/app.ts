@@ -5,7 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 import { requireUser, signInRoutes, signOutRoutes } from './auth/index.ts';
 import type { Database } from './db/index.ts';
 import { AppError, problemResponse } from './errors.ts';
-import { catalogRoutes, mainCatalogRoutes } from './modules/catalog/index.ts';
+import { catalogRoutes, mainCatalogRoutes, publicCatalogRoutes } from './modules/catalog/index.ts';
 import { orderRoutes } from './modules/orders/index.ts';
 import { mainSettingsRoutes, publicSettingsRoutes } from './modules/settings/index.ts';
 import { accountRoutes, mainUserRoutes } from './modules/users/index.ts';
@@ -36,6 +36,7 @@ export function createApp({ db, storage, google, siteUrl, ownerEmail }: Services
     return app
         .route('/api/public/shop', publicSettingsRoutes(db, storage.url))
         .route('/api/main/settings', mainSettingsRoutes(db, storage))
+        .route('/api/public/products', publicCatalogRoutes(db))
         .route('/api/products', catalogRoutes(db))
         .route('/api/main/products', mainCatalogRoutes(db, storage))
         .route('/api/orders', orderRoutes(db))

@@ -1,0 +1,65 @@
+import { maxShownLeft, pageSize } from '@shop/contracts';
+import { desc, isNull } from 'drizzle-orm';
+import type { Database } from '../../db/index.ts';
+import { AppError } from '../../errors.ts';
+import { countLeft, findProduct, liveOptions, newestProducts } from './catalog.ts';
+import { products } from './schema.ts';
+import { findProducts, type FoundProduct } from './search.ts';
+
+export async function listPublicProducts(db: Database, before?: number) {
+    const rows = await newestProducts(db, pageSize + 1, before);
+    const page = rows.slice(0, pageSize);
+    return {
+        products: await withSoldOut(db, page),
+        next: rows.length > pageSize ? (page.at(-1)?.id ?? null) : null,
+    };
+}
+
+export async function searchPublicProducts(db: Database, typed: string) {
+    return withSoldOut(db, await findProducts(db, typed));
+}
+
+async function withSoldOut(db: Database, rows: FoundProduct[]) {
+    const left = await countLeft(
+        db,
+        rows.map(({ id }) => id),
+    );
+    return rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        price: row.price,
+        picture: row.picture,
+        ...(row.variant && { variant: row.variant }),
+        soldOut: left(row) === 0,
+    }));
+}
+
+export async function getPublicProduct(db: Database, id: number) {
+    const { name, price, description, optionName, deletedAt } = await findProduct(db, id);
+    if (deletedAt) throw new AppError('not_found');
+    const { colors, values, variants } = await liveOptions(db, id);
+    return {
+        id,
+        name,
+        price,
+        description,
+        optionName,
+        colors: colors.map((color) => ({ id: color.id, name: color.name, picture: color.picture })),
+        values: values.map((value) => ({ id: value.id, name: value.name })),
+        variants: variants.map((variant) => ({
+            id: variant.id,
+            colorId: variant.colorId,
+            valueId: variant.valueId,
+            left: Math.min(variant.quantity, maxShownLeft),
+        })),
+    };
+}
+
+export async function listProductIds(db: Database) {
+    const rows = await db
+        .select({ id: products.id })
+        .from(products)
+        .where(isNull(products.deletedAt))
+        .orderBy(desc(products.id));
+    return rows.map(({ id }) => id);
+}

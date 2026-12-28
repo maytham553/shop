@@ -4,6 +4,7 @@ export { errorCodes, type ErrorCode } from './error-codes.ts';
 export { problemSchema, type Problem } from './errors.ts';
 export { idParamSchema } from './ids.ts';
 export { accountLanguageSchema } from './languages.ts';
+export { maxShownLeft } from './max-shown-left.ts';
 export { newOrderCode } from './order-code.ts';
 export {
     goodsPrice,

@@ -1,3 +1,4 @@
 export { lockVariants } from './locks.ts';
+export { listProductIds } from './public.ts';
+export { catalogRoutes, mainCatalogRoutes, publicCatalogRoutes } from './routes.ts';
 export { listSaleVariants } from './sale.ts';
-export { catalogRoutes, mainCatalogRoutes } from './routes.ts';

@@ -105,7 +105,16 @@ These have no source. The reason is given:
 
 ### A known cost
 
-Vite describes its SSR interface as low level and meant for library authors, although many applications are built on it directly ([Vite: SSR](https://vite.dev/guide/ssr)). We accept it for two pages only. It is built with the store feature. The current foundation renders in the browser.
+Vite describes its SSR interface as low level and meant for library authors, although many applications are built on it directly ([Vite: SSR](https://vite.dev/guide/ssr)). We accept it for the store only.
+
+How the store is rendered:
+
+- `renderStore` in `apps/web/src/store/server.tsx` turns a request into a complete page. It reads its data through the `/api/public/` routes, inside the same process, so a page cannot show more than those routes answer.
+- `apps/web/store/` holds two HTML templates: `page.html` without a script, and `product.html` with the script of the product page. Vite writes the names of the built files into them.
+- In production, `src/web.ts` in the API loads the built `renderStore` from `apps/web/dist/server`. In development, a plugin in `apps/web/vite.config.ts` calls the same function from its source, and every edit reloads the page. `pnpm build` makes both the browser files and the server file. `src/start.ts`, the start of production, opens the store once and stops with a message if the build is missing or too old to work.
+- Only the product view runs in the browser, to change the color and value without loading a page. Its data is in `data-island`, so everything there is public. Each color and value is also an ordinary link to its variant, which works before the script arrives.
+- The browser keeps the price text that the server wrote, because browsers write some currencies differently.
+- A page is never cached. A file with a hash in its name, and the font, are kept forever, so a new font file needs a new name.
 
 ## Import direction between modules
 
@@ -228,7 +237,9 @@ These are hard to change after building, so no feature decides them again.
 - A picture is uploaded when it is chosen, and the form saves its path with the other fields.
 - Long lists load 50 rows (`pageSize`), and the rest while scrolling. The newest id comes first, and `?before=<id>` gives the next rows, so nothing repeats while rows are added. `LongRows` in the admin does the loading.
 - `/api/products` is what both roles read. What belongs to the main role comes from `/api/main/products`, or is added by role in `getProduct`.
-- The store shows customers the quantity left up to 20 only, not the real number.
+- The store shows customers the quantity left up to 20 only, not the real number (`maxShownLeft`). `/api/public/products` lists the products with `soldOut` and `next`, the id for the next page.
+- `/products/12?v=57` opens on that variant when it is live, even if it is sold out. Otherwise the first variant in stock opens.
+- Before the first setup the store answers 503, so search engines come back later. A health check uses `/api/public/shop`.
 - `SITE_URL` in the environment is used for CSRF, the Google return address, links and QR codes.
 
 ### Tests
