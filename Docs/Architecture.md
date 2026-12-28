@@ -243,6 +243,7 @@ These are hard to change after building, so no feature decides them again.
 - A box barcode or a label link gives the product with its `variant`, before any other match. The link is read by its end, because an Arabic keyboard changes its letters: `12?v=57` arrives as `12؟ر=57` or `12؟د=57`.
 - The camera uses the same search. `findScanned` in the admin accepts only a result with `variant`, so an unknown code never adds a product whose name looks like it.
 - A search loads 50 rows and then the next, as every list does. `?before=<id>` names the last product shown, and the database works out its place in the order again: likeness first, the id last. That product also says whether the first page matched exactly or forgave mistakes, so every page matches the same way. A product renamed between two pages may appear twice or not at all, and if it was the last one shown, others may too. A scanned product is an extra first row, and no page repeats it.
+- Measured on a development Mac in a shop with repeated words: a page takes 8 to 20 ms with 1,000 products and 50 to 135 ms with 10,000, also for a wrong word and for page 2.
 - The order form shows the products of the first page only, and says when there are more.
 - The typed text is `?q=` in the address, and typing replaces the history step.
 
