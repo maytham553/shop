@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessions, users } from '../src/modules/users/schema.ts';
@@ -75,6 +76,7 @@ describe('sign-in with Google', () => {
         const { location, cookie, response } = await signInWithGoogle({ email: 'Sales@Example.com' });
 
         expect(location).toBe('/admin/');
+        expect(response.headers.getSetCookie()).toContain('sign_in_request=; Max-Age=0; Path=/');
         expect(response.headers.getSetCookie().find((value) => value.startsWith('session='))).toMatch(
             /; Path=\/; Expires=.*; HttpOnly; Secure; SameSite=Lax$/,
         );
@@ -126,6 +128,20 @@ describe('sign-in with Google', () => {
         const result = await signInWithGoogle(claims, undefined, key);
         expect(result.location).toBe(failed);
         await expectNoSession(result);
+    });
+
+    it('logs why Google refused, without the code, the token or the email', async () => {
+        const log = vi.spyOn(console, 'error').mockReturnValue();
+        const inOneHour = Math.floor(Date.now() / 1000) + 3600;
+        await signInWithGoogle({}, undefined, strangerKey);
+        await signInWithGoogle({ iat: inOneHour, exp: inOneHour + 3600 });
+        const { cookie, state } = await startSignIn();
+        await finishSignIn({ code: 'used-code', state }, cookie);
+
+        const logged = inspect(log.mock.calls, { depth: null });
+        expect(log).toHaveBeenCalledTimes(3);
+        expect(logged).toContain('invalid_grant');
+        expect(logged).not.toMatch(/eyJ|sales@example\.com|google-1|used-code|code-\d/);
     });
 
     it('refuses an answer that this browser did not ask for', async () => {
