@@ -41,7 +41,7 @@ In the [Cloudflare dashboard](https://dash.cloudflare.com), add your domain and 
 
 Wait until the dashboard shows the domain as active. This can take a day.
 
-Then open the domain, go to **SSL/TLS > Edge Certificates**, and turn on [**Always Use HTTPS**](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/).
+**Also when your domain was on Cloudflare before:** open the domain, go to **SSL/TLS > Edge Certificates**, and turn on [**Always Use HTTPS**](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/). Without it, the shop also opens on `http://`, which is not encrypted. It works for every name of the domain. If another name must stay on `http://`, make a [redirect rule](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-admin-https/) for the shop's name only.
 
 ## 3. Make the tunnel
 
@@ -56,6 +56,8 @@ The tunnel brings visitors from Cloudflare to your machine. You do not open any 
     ```
 
 The tunnel shows as not connected until step 7. More in [Cloudflare's guide](https://developers.cloudflare.com/tunnel/get-started/).
+
+Cloudflare may add its own visitor counting, Web Analytics, to the pages. The shop blocks that script, so it counts nothing and only leaves an error in the browser's console. To turn it off for the shop, open the domain, then **Rules > Overview > Create rule > Configuration Rule**. Choose the requests whose **Hostname** equals `shop.example.com`, add the setting [**Disable Real User Monitoring (RUM)**](https://developers.cloudflare.com/rules/configuration-rules/settings/#disable-real-user-monitoring-rum), and choose **Deploy**.
 
 **Without a tunnel:** the shop listens on `127.0.0.1:3000`, which only the machine itself can reach. Your own web server must receive HTTPS and pass it there. This guide does not explain that way.
 
