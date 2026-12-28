@@ -19,6 +19,7 @@ apps/
         reports/    reports
         settings/   shop settings
       auth/         Google sign-in, the cookie and the check on every request
+      pictures/     checking and resizing pictures, and the storage they go to
       db/           connection and migrations
   web/            React with Vite: served by api itself, with no second server
     src/store/      customer screens, rendered on the server, in a small separate bundle
@@ -179,8 +180,9 @@ These are hard to change after building, so no feature decides them again.
 
 - `/api/public/` is for everyone. `/api/main/` is for the main role alone, and others get 404. Everything else under `/api` is for any signed-in user. One check and one test cover all routes.
 - Logic throws `AppError` with an error code, and `app.ts` turns it into a response. Each feature adds its own codes.
+- A route names the schema of its input in `defineHandler({ query, param, json })`. Input that does not match answers 400 `invalid_input` by itself. Do not call `.parse()` on input: its error answers 500.
 - Logic functions take a `Database`, which is the connection or a transaction. Whoever owns the operation opens the transaction.
-- `createApp` receives everything the routes need from outside in one object: the database now, then configuration and picture storage from the features that use them.
+- `createApp` receives everything the routes need from outside in one object: the database and the picture storage now, then configuration from the features that use it.
 - Any address under `/admin/` without a dot opens the admin page, so links open and refresh directly. An address with a dot is a file, and a missing one gives 404.
 - A value inside a text is written `{n}` in the language file and passed by name: `translate('left', { n: 3 })`.
 - Admin navigation and data loading use React Router. Forms use React and the `contracts` schemas. The store uses ordinary links.
@@ -244,7 +246,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - Pictures live in S3-compatible storage, not on the server's disk. We use Cloudflare R2, and any compatible service works by changing settings only.
 - We use the basic operations alone (upload and delete), because R2 does not support all of S3: [S3 API compatibility](https://developers.cloudflare.com/r2/api/s3/api/).
 - The code that knows S3 is in one file. The database stores the path without the domain, so changing the service or domain does not touch the data.
-- The id of a new product is reserved from the database when the first picture is chosen, so the folder is known before saving. Unused ids are fine.
+- The id of a new product is reserved from the `product_ids` sequence when the first picture is chosen, so the folder is known before saving. Unused ids are fine.
 - One folder per product, and one folder per picture with its versions:
 
   ```text
@@ -260,6 +262,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - We do not use Cloudflare Images for conversion: it works only with a domain on Cloudflare, and its free plan is 5,000 conversions a month, after which new sizes return an error: [Pricing](https://developers.cloudflare.com/images/pricing/).
 - The browser picks the version with `srcset` and `sizes`, based on where the picture is and the screen density, with no code from us: [MDN: Responsive images](https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images). Three sizes is the least that [web.dev](https://web.dev/articles/serve-responsive-images) recommends (3 to 5).
 - The original file is not kept. Adding a size above 1200 later means uploading the pictures again.
+- Accepted files are JPEG, PNG and WebP, up to 25 MB, 60 megapixels and 16,383 pixels on a side. The content decides, not the name.
 - Uploads go through `api`: it checks the file, resizes it and then uploads it. Storage keys never reach the browser.
 - The customer loads pictures directly from storage through the shop's domain, so they do not pass through the weak server. The `r2.dev` address is for trying things only: [Public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/).
 - A picture's folder has a random name and its content is never replaced. A new picture is a new folder, so pictures stay in the browser cache for long and an old version never appears.
