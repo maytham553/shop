@@ -31,7 +31,7 @@ export function DateTime({ at }: DateTimeProps) {
     const { timeZone } = useShop();
     return (
         <time dateTime={at} className="whitespace-nowrap tabular-nums">
-            {formatDateTime(at, timeZone, translate)}
+            <bdi>{formatDateTime(at, timeZone, translate)}</bdi>
         </time>
     );
 }
