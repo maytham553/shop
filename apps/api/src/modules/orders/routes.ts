@@ -1,9 +1,15 @@
-import { idParamSchema, newOrderSchema, orderPageSchema, orderSearchSchema } from '@shop/contracts';
+import {
+    idParamSchema,
+    newOrderSchema,
+    orderCodeParamSchema,
+    orderPageSchema,
+    orderSearchSchema,
+} from '@shop/contracts';
 import { Hono } from 'hono';
 import { defineHandler } from 'hono/handler';
 import type { Database } from '../../db/index.ts';
 import { confirmOrder } from './orders.ts';
-import { countOrders, getOrder, listOrders, searchOrders } from './reading.ts';
+import { countOrders, findByCode, getOrder, listOrders, searchOrders } from './reading.ts';
 
 export function orderRoutes(db: Database) {
     return new Hono()
@@ -25,6 +31,12 @@ export function orderRoutes(db: Database) {
             '/search',
             defineHandler({ query: orderSearchSchema })(async (_c, { query }) => ({
                 orders: await searchOrders(db, query.q),
+            })),
+        )
+        .get(
+            '/code/:code',
+            defineHandler({ param: orderCodeParamSchema })(async (_c, { param }) => ({
+                order: await findByCode(db, param.code),
             })),
         )
         .get(

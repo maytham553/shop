@@ -1,9 +1,9 @@
 import type { NewOrder } from '@shop/contracts';
-import { eq } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { listSaleVariants, lockVariants } from '../catalog/index.ts';
 import { sell } from '../inventory/index.ts';
+import { findByCode } from './reading.ts';
 import { orderHistory, orderLines, orders } from './schema.ts';
 
 export async function confirmOrder(db: Database, { lines, ...details }: NewOrder, userId: number) {
@@ -13,7 +13,11 @@ export async function confirmOrder(db: Database, { lines, ...details }: NewOrder
             .values({ ...details, state: details.kind === 'direct' ? 'paid' : 'new' })
             .onConflictDoNothing()
             .returning();
-        if (!added) return { id: await findByCode(tx, details.code), repeated: true };
+        if (!added) {
+            const saved = await findByCode(tx, details.code);
+            if (!saved) throw new Error(`No order has the code ${details.code}`);
+            return { id: saved.id, repeated: true };
+        }
 
         const orderNumber = added.id;
         const checked = await checkLines(tx, lines);
@@ -22,12 +26,6 @@ export async function confirmOrder(db: Database, { lines, ...details }: NewOrder
         await sell(tx, { orderNumber, userId, lines });
         return { id: orderNumber, repeated: false };
     });
-}
-
-async function findByCode(db: Database, code: string) {
-    const [order] = await db.select().from(orders).where(eq(orders.code, code));
-    if (!order) throw new Error(`No order has the code ${code}`);
-    return order.id;
 }
 
 async function checkLines(tx: Database, lines: NewOrder['lines']) {

@@ -24,8 +24,10 @@ export const phoneSchema = z
     .transform(plainPhone)
     .pipe(z.string().regex(/^(\+|0*)[1-9]\d{5,14}$/));
 
+export const orderCodeParamSchema = z.object({ code: z.string().regex(orderCodeShape) });
+
 const newOrderFields = {
-    code: z.string().regex(orderCodeShape),
+    ...orderCodeParamSchema.shape,
     lines: z
         .array(z.object({ variantId: idSchema, quantity: quantitySchema.positive(), price: priceSchema }))
         .min(1)
