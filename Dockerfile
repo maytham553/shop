@@ -1,16 +1,16 @@
-FROM --platform=$BUILDPLATFORM node:22-alpine AS web
+FROM --platform=$BUILDPLATFORM node:26-alpine AS web
 WORKDIR /shop
-RUN corepack enable
+RUN npm install --global corepack && corepack enable
 COPY . .
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter "@shop/web..." && pnpm build
 
-FROM node:22-alpine AS packages
+FROM node:26-alpine AS packages
 WORKDIR /shop
-RUN corepack enable
+RUN npm install --global corepack && corepack enable
 COPY . .
 RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter "@shop/api..."
 
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /shop
 COPY --from=packages /shop/node_modules ./node_modules
 COPY --from=packages /shop/packages/contracts ./packages/contracts

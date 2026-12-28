@@ -12,7 +12,7 @@ The version tag `v1.2.0` on GitHub builds and publishes the image `1.2.0`, which
 
 ## Running it for development
 
-You need Node.js 22.18 or later, pnpm and Docker.
+You need Node.js 26 or later, pnpm and Docker.
 
 ```sh
 pnpm install

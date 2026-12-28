@@ -6,7 +6,7 @@ From an empty Ubuntu machine to the first setup screen. Follow the steps in orde
 
 ## What you need
 
-- A machine that stays on, with 64-bit Ubuntu 22.04 or later and an internet connection. A machine of 2015 with 4 GB of memory is the target.
+- A machine that stays on, with 64-bit Ubuntu 26.04 or later and an internet connection. A machine of 2015 with 4 GB of memory is the target.
 - Your own domain, such as `example.com`.
 - A Google account for the owner.
 - A Cloudflare account. Its picture storage has a free monthly amount, but you must add a subscription to use it. See the [prices](https://developers.cloudflare.com/r2/pricing/).

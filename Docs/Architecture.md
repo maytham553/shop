@@ -370,6 +370,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - Docker Compose with one command: `api`, `postgres` and an optional `cloudflared`.
 - Building happens in CI. The machine downloads ready images and builds nothing.
 - The image holds no build of the API: Node removes the types itself when it starts. So `erasableSyntaxOnly` refuses syntax that Node cannot remove, and `packages/contracts` stays outside `node_modules`, where Node does not do it.
+- The image uses Node 26, supported until April 2029. `sharp` needs a processor with SSE4.2, and Node itself needs less. Node supports Alpine from Linux 6.12, so the guide asks for Ubuntu 26.04.
 - The image is Alpine. After many heavy pictures the API kept about 140 MB, and 530 MB on Debian, whose memory allocator returns less.
 - Only `api` shares a network with `postgres`. `api` itself listens on `127.0.0.1`, and visitors come through the tunnel, where Cloudflare gives HTTPS.
 - All migrations of an update run in one transaction when `api` starts. If one fails, none stays, and the older version still opens.
