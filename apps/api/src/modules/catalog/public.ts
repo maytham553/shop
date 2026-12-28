@@ -1,8 +1,9 @@
-import { maxShownLeft, pageSize } from '@shop/contracts';
+import { cartLimits, pageSize } from '@shop/contracts';
 import { desc, isNull } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { countLeft, findProduct, liveOptions, newestProducts } from './catalog.ts';
+import { listSaleVariants } from './sale.ts';
 import { products } from './schema.ts';
 import { findProducts, type FoundProduct } from './search.ts';
 
@@ -50,9 +51,21 @@ export async function getPublicProduct(db: Database, id: number) {
             id: variant.id,
             colorId: variant.colorId,
             valueId: variant.valueId,
-            left: Math.min(variant.quantity, maxShownLeft),
+            left: Math.min(variant.quantity, cartLimits.pieces),
         })),
     };
+}
+
+export async function listCartVariants(db: Database, ids: number[]) {
+    const rows = await listSaleVariants(db, ids);
+    return rows.map(({ id, name, label, price, picture, left, deleted }) => ({
+        id,
+        name,
+        label,
+        price,
+        picture,
+        left: deleted ? 0 : Math.min(left, cartLimits.pieces),
+    }));
 }
 
 export async function listProductIds(db: Database) {

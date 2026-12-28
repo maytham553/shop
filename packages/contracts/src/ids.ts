@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { maxId } from './max-id.ts';
 
-export const idSchema = z.int().positive().max(2_147_483_647);
+export const idSchema = z.int().positive().max(maxId);
 
 export const idInAddressSchema = z.coerce.number<string>().pipe(idSchema);
 

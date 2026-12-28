@@ -1,5 +1,6 @@
 import {
     batchParamSchema,
+    cartVariantsSchema,
     countsSchema,
     idParamSchema,
     newProductSchema,
@@ -20,7 +21,7 @@ import { correctWholesale } from '../inventory/index.ts';
 import { getProduct, getProductToEdit, listDeletedProducts, listProducts, withStock } from './catalog.ts';
 import { addPicture, addProduct, changeProduct, deleteProduct, restoreProduct } from './editing.ts';
 import { listHistory } from './history.ts';
-import { getPublicProduct, listPublicProducts, searchPublicProducts } from './public.ts';
+import { getPublicProduct, listCartVariants, listPublicProducts, searchPublicProducts } from './public.ts';
 import { findSaleVariants, listSaleVariants } from './sale.ts';
 import { findProducts } from './search.ts';
 import { addProductStock, correctProductCounts, getBatch } from './stock.ts';
@@ -35,6 +36,12 @@ export function publicCatalogRoutes(db: Database) {
             '/search',
             defineHandler({ query: productSearchSchema })(async (_c, { query }) => ({
                 products: await searchPublicProducts(db, query.q),
+            })),
+        )
+        .get(
+            '/variants',
+            defineHandler({ query: cartVariantsSchema })(async (_c, { query }) => ({
+                variants: await listCartVariants(db, query.ids),
             })),
         )
         .get(
