@@ -110,7 +110,7 @@ export function ProductView({ product, firstVariant }: ProductViewProps) {
                                     onOpen={() => {
                                         setOpen(variant);
                                     }}
-                                    className="w-20 p-0.75"
+                                    className={`w-20 p-0.75 ${variant.left === 0 ? 'opacity-45' : ''}`}
                                 >
                                     <Picture path={picture} alt={name ?? ''} use="option" />
                                 </Option>

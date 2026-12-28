@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { pageSize } from '@shop/contracts';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { products } from '../src/modules/catalog/schema.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { webRoutes, type StoreServer } from '../src/web.ts';
 import { startDatabase } from './database.ts';
@@ -91,6 +93,14 @@ async function readProduct(id: number) {
 
 const openProduct = (id: number, query = '') => open(`/products/${String(id)}${query}`);
 
+function variantAddress(productId: number, variant?: { id: number }) {
+    return `/products/${String(productId)}?v=${String(variant?.id)}`;
+}
+
+function optionAddresses(html: string) {
+    return [...html.matchAll(/<a href="(\/products\/\d+\?v=\d+)"/g)].map(([, address]) => address);
+}
+
 function openAddresses(html: string) {
     return [...html.matchAll(/<a href="([^"]*)"[^>]*aria-current="true"/g)].map(([, address]) => address);
 }
@@ -156,28 +166,30 @@ describe('what leaves the server', () => {
 
 describe('product page', () => {
     it('is complete before any JavaScript', async () => {
-        const id = await add({
-            colors: ['Black', 'Rose'],
-            values: ['41', '45'],
-            description: 'First line\nSecond line',
-        });
-        const html = await openProduct(id);
-        for (const text of [
-            'Watch',
-            'IQD 85,000',
-            'Black',
-            'Size',
-            '41',
-            '45',
-            'First line\nSecond line',
-            'Sold out',
-        ]) {
-            expect(html.replaceAll('\u00a0', ' ')).toContain(text);
-        }
-        for (const variant of (await readProduct(id)).variants.filter(({ left }) => left > 0)) {
-            expect(html).toContain(`href="/products/${String(id)}?v=${String(variant.id)}"`);
-        }
+        const description = 'First line\nSecond line';
+        const id = await add({ colors: ['Black', 'Rose'], values: ['41', '45'], description });
+        await stock(id, [1, 1, 1, 1]);
+        const html = (await openProduct(id)).replace(/<head>.*<\/head>/s, '').replace(/data-island="[^"]*"/, '');
+        expect(html).toMatch(/<h1[^>]*><bdi>Watch<\/bdi><\/h1>/);
+        expect(html).toMatch(/>IQD\s85,000</);
+        for (const text of ['Black', 'Size', '41', '45', description]) expect(html).toContain(`>${text}</bdi>`);
+        for (const color of ['Black', 'Rose']) expect(html).toContain(`alt="${color}"`);
         expect(html).toContain(`src="https://pictures.example/${picture(0)}/600.webp"`);
+        const [black41, black45, rose41] = (await readProduct(id)).variants;
+        expect(optionAddresses(html)).toEqual(
+            [black41, rose41, black41, black45].map((variant) => variantAddress(id, variant)),
+        );
+    });
+
+    it('keeps the value when another color is chosen, or else opens one in stock, and fades a sold-out color', async () => {
+        const id = await add({ colors: ['Black', 'Rose', 'Blue', 'Gray'], values: ['41', '45'] });
+        await stock(id, [1, 1, 1, 1, 1]);
+        const [, black45, , rose45, blue41, , , gray45] = (await readProduct(id)).variants;
+        const html = await openProduct(id, `?v=${String(black45?.id)}`);
+        const colors = [black45, rose45, blue41, gray45].map((variant) => variantAddress(id, variant));
+        expect(optionAddresses(html).slice(0, 4)).toEqual(colors);
+        const faded = [...html.matchAll(/<a href="([^"]*)"[^>]*class="[^"]* opacity-45[ "]/g)];
+        expect(faded.map(([, address]) => address)).toEqual([variantAddress(id, gray45)]);
     });
 
     it('opens the variant of a label link, even a sold-out one, and without it the first in stock', async () => {
@@ -185,10 +197,9 @@ describe('product page', () => {
         const other = await readProduct(await add());
         await stock(id, [0, 0, 5]);
         const [, soldOut, inStock] = (await readProduct(id)).variants;
-        const address = (variant?: { id: number }) => `/products/${String(id)}?v=${String(variant?.id)}`;
 
         const first = await openProduct(id);
-        expect(openAddresses(first)).toEqual([address(inStock), address(inStock)]);
+        expect(openAddresses(first)).toEqual([variantAddress(id, inStock), variantAddress(id, inStock)]);
         expect(first).not.toContain('Sold out');
 
         const label = await openProduct(id, `?v=${String(soldOut?.id)}`);
@@ -328,8 +339,11 @@ describe('the shop', () => {
     });
 
     it('shows a changed price at the next visit', async () => {
-        const response = await app.request(`/products/${String(await add())}`);
+        const id = await add();
+        const response = await app.request(`/products/${String(id)}`);
         expect(response.headers.get('cache-control')).toBe('no-cache');
+        await database.db.update(products).set({ price: 70_000 }).where(eq(products.id, id));
+        expect(await openProduct(id)).toMatch(/>IQD\s70,000</);
     });
 
     it('answers 500 with the error page when the products cannot be read', async () => {
