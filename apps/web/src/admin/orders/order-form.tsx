@@ -7,11 +7,13 @@ import { Choice } from '../../shared/choice.tsx';
 import { useLocale, useShop, useTranslate } from '../../shared/context.tsx';
 import { formatMoney, Money } from '../../shared/money.tsx';
 import { Fact, Facts } from '../../shared/facts.tsx';
+import { piecesText } from '../../shared/line-text.ts';
 import { Field, inputStyle, TextField } from '../field.tsx';
 import { MoneyField } from '../money-field.tsx';
 import { Page } from '../page.tsx';
 import { usePauseAfter } from '../pause.ts';
 import { ErrorNotice, useSaving } from '../saving.tsx';
+import { ScanButton } from '../scan/scanner.tsx';
 import { splitStyle } from '../../shared/split.ts';
 import {
     addVariant,
@@ -24,7 +26,7 @@ import {
     type DraftLine,
 } from './draft.ts';
 import { LineRows } from './line-rows.tsx';
-import { findVariants, loadVariants, type Order, type SaleVariant } from './load.ts';
+import { findScannedVariant, findVariants, loadVariants, type Order, type SaleVariant } from './load.ts';
 import { ProductSearch } from './product-search.tsx';
 
 interface CustomerFieldsProps {
@@ -141,6 +143,25 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
         return withHeldPieces(held, variant);
     }
 
+    function canAdd({ id, left }: SaleVariant) {
+        return left > piecesOf(lines, id);
+    }
+
+    function add(variant: SaleVariant) {
+        saving.clear();
+        setLines((current) => addVariant(current, variant));
+    }
+
+    const lineRows = (
+        <LineRows
+            lines={lines}
+            onChange={(variantId, quantity) => {
+                saving.clear();
+                setLines(changeQuantity(lines, variantId, quantity));
+            }}
+        />
+    );
+
     async function save() {
         try {
             if (price === null || deliveryFee === null) throw new Error('An amount is missing');
@@ -160,22 +181,30 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
             <div className={splitStyle}>
                 <div className="grid content-start gap-4">
                     {notice}
-                    <LineRows
-                        lines={lines}
-                        onChange={(variantId, quantity) => {
-                            saving.clear();
-                            setLines(changeQuantity(lines, variantId, quantity));
-                        }}
-                    />
+                    {lineRows}
                     <ProductSearch
                         autoFocus={start.lines.length === 0}
                         find={async (typed) => (await findVariants(typed)).map(asAvailable)}
-                        canAdd={({ id, left }) => left > piecesOf(lines, id)}
-                        onAdd={(variant) => {
-                            saving.clear();
-                            setLines((current) => addVariant(current, variant));
-                        }}
-                    />
+                        canAdd={canAdd}
+                        onAdd={add}
+                    >
+                        <ScanButton
+                            kind="icon"
+                            closeText="scan.search"
+                            find={async (text) => {
+                                const variant = await findScannedVariant(text);
+                                return variant && asAvailable(variant);
+                            }}
+                            onFound={(variant) => {
+                                if (!variant) return { refused: 'scan.unknown' };
+                                if (!canAdd(variant)) return { refused: 'error.not_enough_stock' };
+                                add(variant);
+                                return { added: piecesText({ ...variant, quantity: piecesOf(lines, variant.id) + 1 }) };
+                            }}
+                        >
+                            {lineRows}
+                        </ScanButton>
+                    </ProductSearch>
                 </div>
                 <form
                     className="grid content-start gap-6"

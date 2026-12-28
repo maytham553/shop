@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
 import { Money } from '../../shared/money.tsx';
@@ -15,9 +15,10 @@ interface ProductSearchProps {
     readonly find: (typed: string) => Promise<SaleVariant[]>;
     readonly canAdd: (variant: SaleVariant) => boolean;
     readonly onAdd: (variant: SaleVariant) => void;
+    readonly children: ReactNode;
 }
 
-export function ProductSearch({ autoFocus, find, canAdd, onAdd }: ProductSearchProps) {
+export function ProductSearch({ autoFocus, find, canAdd, onAdd, children }: ProductSearchProps) {
     const translate = useTranslate();
     const searching = useSaving();
     const input = useRef<HTMLInputElement>(null);
@@ -65,16 +66,21 @@ export function ProductSearch({ autoFocus, find, canAdd, onAdd }: ProductSearchP
 
     return (
         <div className="grid gap-3">
-            <SearchInput
-                ref={input}
-                autoFocus={autoFocus}
-                label={translate('order.add')}
-                value={text}
-                onType={type}
-                onSearch={() => {
-                    if (text.trim()) void searching.run(() => search(text, true));
-                }}
-            />
+            <div className="flex items-center gap-3">
+                <div className="flex-1">
+                    <SearchInput
+                        ref={input}
+                        autoFocus={autoFocus}
+                        label={translate('order.add')}
+                        value={text}
+                        onType={type}
+                        onSearch={() => {
+                            if (text.trim()) void searching.run(() => search(text, true));
+                        }}
+                    />
+                </div>
+                {children}
+            </div>
             <ErrorNotice error={searching.error} />
             {found?.length === 1 && !found.every(canAdd) && (
                 <Notice tone="warn">{translate('error.not_enough_stock')}</Notice>

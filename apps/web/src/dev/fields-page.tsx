@@ -31,7 +31,7 @@ export function FieldsPage() {
                     inputMode="tel"
                     error={translate('order.phone.need')}
                 />
-                <TextField label={translate('item.barcode')} defaultValue="6290000000017" disabled />
+                <TextField label={translate('item.barcode')} defaultValue="6290000000016" disabled />
                 <MoneyField
                     label={translate('price')}
                     hint={translate('item.price.hint')}

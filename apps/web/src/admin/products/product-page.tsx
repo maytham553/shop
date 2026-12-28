@@ -83,6 +83,10 @@ function Actions({ id, deleted }: Readonly<Pick<Product, 'id' | 'deleted'>>) {
                     <Link to={`/products/${param.id}/counts`} className={buttonStyle()}>
                         {translate('stock.fix')}
                     </Link>
+                    <Link to={`/products/${param.id}/labels`} className={buttonStyle()}>
+                        <Icon name="print" />
+                        {translate('labels')}
+                    </Link>
                     <Button
                         kind="danger"
                         disabled={saving.busy}

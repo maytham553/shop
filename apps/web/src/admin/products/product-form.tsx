@@ -149,7 +149,13 @@ function ProductForm({ product }: ProductFormProps) {
                         }}
                     />
                 </div>
-                <details open={product !== undefined} className="group">
+                <details
+                    open={product !== undefined}
+                    className="group"
+                    onInvalidCapture={(event) => {
+                        event.currentTarget.open = true;
+                    }}
+                >
                     <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
                         {translate('item.more')}
                         <Icon name="down" className="size-5.5 group-open:rotate-180" />

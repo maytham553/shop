@@ -41,6 +41,13 @@
 
     --radius-md: 0.75rem;
     --radius-lg: 1.25rem;
+
+    --animate-added: added 1s;
+    @keyframes added {
+        from {
+            border-color: #34c77b;
+        }
+    }
 }
 
 @layer base {

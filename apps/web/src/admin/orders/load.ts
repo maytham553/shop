@@ -1,6 +1,7 @@
 import { orderStates, type OrderState, type Role, type Settlement } from '@shop/contracts';
 import { redirect } from 'react-router';
 import { api, ApiError } from '../../shared/api.ts';
+import { findScanned } from '../products/load.ts';
 import { loadLocale } from '../../shared/locale.ts';
 import { loadShop } from '../../shared/shop.ts';
 
@@ -62,6 +63,13 @@ export async function loadVariants(ids: number[]) {
 
 export async function findVariants(typed: string) {
     return (await (await api.api.products.variants.search.$get({ query: { q: typed } })).json()).variants;
+}
+
+export async function findScannedVariant(text: string) {
+    const scanned = await findScanned(text);
+    if (!scanned) return null;
+    const [variant] = await loadVariants([scanned.variantId]);
+    return variant ?? null;
 }
 
 export type NewOrder = Parameters<typeof api.api.orders.$post>[0]['json'];

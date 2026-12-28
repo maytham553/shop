@@ -221,6 +221,7 @@ describe('adding', () => {
         ['a negative price', () => ({ price: -1 })],
         ['a price with a fraction', () => ({ price: 1.5 })],
         ['an id that belongs to another color', () => ({ colors: [{ ...color(''), id: 1 }] })],
+        ['our own label as a barcode', () => ({ barcode: 'https://shop.example/products/12?v=57' })],
         ['one barcode for several variants', () => ({ barcode: '1', colors: [color('Red'), color('Blue')] })],
     ])('refuses %s', async (_, wrong) => {
         await expectProblem(send('POST', '', { ...newProduct(), ...wrong() }), 400, 'invalid_input');

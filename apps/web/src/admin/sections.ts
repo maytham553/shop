@@ -41,6 +41,11 @@ const editingPages: Section['pages'] = [
     { path: '/products/deleted', Component: DeletedPage, loader: () => loadDeletedProducts() },
     { path: '/products/:id/edit', Component: EditProductPage, loader: ({ params }) => loadProductToEdit(params.id) },
     { path: '/products/:id/stock', Component: StockInPage, loader: ({ params }) => loadProduct(params.id) },
+    {
+        path: '/products/:id/labels',
+        lazy: async () => ({ Component: (await import('./products/labels-page.tsx')).LabelsPage }),
+        loader: ({ params }) => loadProduct(params.id),
+    },
     { path: '/products/:id/counts', Component: CountsPage, loader: ({ params }) => loadProduct(params.id) },
     {
         path: '/products/:id/stock/:batchId',

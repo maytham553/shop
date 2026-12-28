@@ -15,7 +15,7 @@ const samples = [
     {
         name: 'شاحن سريع 65W',
         price: 18_000,
-        barcode: '6290000000017',
+        barcode: '6290000000016',
         colors: [{ name: '', drawing: 'charger-white' }],
         stock: [{ price: 11_000, pieces: [3] }],
     },
