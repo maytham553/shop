@@ -220,6 +220,7 @@
         "settle.sum": "مجموع المحدد",
         "order.unpaid": "إرجاع إلى «تم التسليم»",
         "log.unpaid": "أُرجع إلى «تم التسليم»",
+        "amount.unclear": "المبلغ غير واضح. اكتبه هكذا: {n}",
         "accent.blue": "أزرق",
         "accent.green": "أخضر",
         "accent.red": "أحمر",

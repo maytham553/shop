@@ -220,6 +220,7 @@
         "settle.sum": "Selected total",
         "order.unpaid": "Move back to delivered",
         "log.unpaid": "Moved back to delivered",
+        "amount.unclear": "This amount is not clear. Write it like {n}.",
         "accent.blue": "Blue",
         "accent.green": "Green",
         "accent.red": "Red",

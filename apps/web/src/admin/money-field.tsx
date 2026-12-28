@@ -13,30 +13,33 @@ interface MoneyFieldProps {
 }
 
 export function MoneyField({ label, hint, error, value, onChange }: MoneyFieldProps) {
-    const { language } = useLocale();
+    const { language, translate } = useLocale();
     const shop = useShop();
     const decimals = shop.currencyDecimals;
-    const [typed, setTyped] = useState('');
-    const text = parseAmount(typed, decimals) === value ? typed : amountText(value, decimals);
+    const [typed, setTyped] = useState<string | null>(null);
+    const unclear = typed !== null && parseAmount(typed, decimals) === undefined;
+    const problem = unclear ? translate('amount.unclear', { n: (1500).toFixed(decimals) }) : '';
 
     return (
-        <Field label={label} hint={hint} error={error}>
+        <Field label={label} hint={hint} error={problem || error}>
             {(control) => (
                 <div className="relative">
                     <input
+                        ref={(input) => input?.setCustomValidity(problem)}
                         dir="ltr"
                         inputMode={decimals === 0 ? 'numeric' : 'decimal'}
                         autoComplete="off"
                         className={`${inputStyle} in-[[dir=ltr]]:pe-14 in-[[dir=rtl]]:ps-14 tabular-nums`}
-                        value={text}
+                        value={typed ?? amountText(value, decimals, true)}
+                        onFocus={() => {
+                            setTyped(typed ?? amountText(value, decimals, false));
+                        }}
                         onChange={(event) => {
-                            const amount = parseAmount(event.target.value, decimals);
-                            if (amount === undefined) return;
                             setTyped(event.target.value);
-                            onChange(amount);
+                            onChange(parseAmount(event.target.value, decimals) ?? null);
                         }}
                         onBlur={() => {
-                            setTyped(amountText(value, decimals));
+                            if (!unclear) setTyped(null);
                         }}
                         {...control}
                     />

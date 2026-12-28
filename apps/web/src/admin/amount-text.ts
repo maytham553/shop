@@ -1,27 +1,26 @@
-const decimalComma = /(?:(?<=^0),)|(?:,(?=\d{0,2}$))/;
-
 export function parseAmount(typed: string, decimals: number) {
     const text = typed
         .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) % 16))
         .replaceAll('٫', '.')
-        .replaceAll('٬', ',')
         .replace(/[\s\p{Cf}]/gu, '');
-    const commasOnlyGroup = decimals === 0 || text.includes('.');
-    const plain = (commasOnlyGroup ? text : text.replace(decimalComma, '.')).replaceAll(',', '');
+    if (text === '') return null;
 
-    const [whole = '', fraction = '', ...rest] = plain.split('.');
-    const digits = whole + fraction;
-    if (!/^\d*$/.test(digits) || fraction.length > decimals || rest.length > 0) return undefined;
+    const clear =
+        decimals === 0
+            ? /^(\d+|\d{1,3}([,٬]\d{3})+)$/
+            : new RegExp(String.raw`^(?=.*\d)\d*(,\d{0,2}|\.\d{0,${String(decimals)}})?$`);
+    if (!clear.test(text)) return undefined;
+
+    const [whole = '', fraction = ''] = decimals === 0 ? [text.replace(/\D/g, '')] : text.split(/[.,]/);
     const amount = Number(whole + fraction.padEnd(decimals, '0'));
-    if (!Number.isSafeInteger(amount)) return undefined;
-    return digits === '' ? null : amount;
+    return Number.isSafeInteger(amount) ? amount : undefined;
 }
 
-export function amountText(amount: number | null, decimals: number) {
+export function amountText(amount: number | null, decimals: number, useGrouping: boolean) {
     if (amount === null) return '';
     return (amount / 10 ** decimals).toLocaleString('en-US', {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
-        useGrouping: decimals === 0,
+        useGrouping,
     });
 }
