@@ -57,7 +57,7 @@ async function findNamed(db: Database, typed: string) {
 
 async function simpleWords(db: Database, typed: string) {
     const { rows } = await db.execute<{ simple: string }>(sql`select simple_text(${typed}) as simple`);
-    return (rows[0]?.simple ?? '').split(' ').filter(Boolean);
+    return [...new Set(rows[0]?.simple.split(' ').filter(Boolean))];
 }
 
 async function findWords(db: Database, words: string[], match: (word: string) => SQL | undefined) {
@@ -83,17 +83,33 @@ function hasText(text: string) {
     return sql`${products.searchText} like ${pattern}`;
 }
 
+function withoutArticle(word: string) {
+    return /^ال(..+)$/.exec(word)?.[1];
+}
+
 function contains(word: string) {
-    return hasText(word.length <= 2 ? ` ${word}` : word);
+    if (word.length <= 2) return or(hasText(` ${word}`), hasText(` ال${word}`));
+    const bare = withoutArticle(word);
+    return or(hasText(word), bare ? hasText(` ${bare}`) : undefined);
 }
 
 function matches(word: string) {
-    return isNumber(word) ? contains(word) : or(contains(word), sql`${word} <<% ${products.searchText}`);
+    if (isNumber(word)) return contains(word);
+    const bare = withoutArticle(word);
+    return or(contains(word), isLike(word), bare ? isLike(bare) : undefined);
+}
+
+function isLike(word: string) {
+    return sql`${word} <<% ${products.searchText}`;
 }
 
 function mayMean(word: string) {
     const unfinished = /^ا(?:ل(.?))?$/.exec(word);
     if (unfinished) return hasText(` ${unfinished[1] ?? ''}`);
+    return or(isMistyped(word), isMistyped(withoutArticle(word) ?? ''));
+}
+
+function isMistyped(word: string) {
     if (isNumber(word) || word.length < 4) return undefined;
     const wrongLetters = word.length < 8 ? 1 : 2;
     const swapped = Array.from(

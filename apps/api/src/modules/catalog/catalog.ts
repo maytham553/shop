@@ -32,7 +32,7 @@ export async function listProducts(db: Database, role: Role, before?: number) {
         .where(and(isNull(products.deletedAt), after(before)))
         .orderBy(desc(products.id))
         .limit(pageSize);
-    return addStock(db, rows, role);
+    return withStock(db, rows, role);
 }
 
 interface ListedProduct {
@@ -40,7 +40,7 @@ interface ListedProduct {
     variant?: { id: number };
 }
 
-export async function addStock<T extends ListedProduct>(db: Database, rows: T[], role: Role) {
+export async function withStock<T extends ListedProduct>(db: Database, rows: T[], role: Role) {
     const ids = rows.map(({ id }) => id);
     const left = await countLeft(db, ids);
     const wholesale = role === 'main' ? await latestPrices(db, ids) : undefined;

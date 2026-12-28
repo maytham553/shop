@@ -16,7 +16,7 @@ import type { Database } from '../../db/index.ts';
 import type { Storage } from '../../pictures/storage.ts';
 import { limitPicture } from '../../pictures/upload.ts';
 import { correctWholesale } from '../inventory/index.ts';
-import { addStock, getProduct, getProductToEdit, listDeletedProducts, listProducts } from './catalog.ts';
+import { getProduct, getProductToEdit, listDeletedProducts, listProducts, withStock } from './catalog.ts';
 import { addPicture, addProduct, changeProduct, deleteProduct, restoreProduct } from './editing.ts';
 import { listHistory } from './history.ts';
 import { findProducts } from './search.ts';
@@ -33,7 +33,7 @@ export function catalogRoutes(db: Database) {
         .get(
             '/search',
             defineHandler({ query: productSearchSchema })(async (c, { query }) => ({
-                products: await addStock(db, await findProducts(db, query.q), c.var.user.role),
+                products: await withStock(db, await findProducts(db, query.q), c.var.user.role),
             })),
         )
         .get(

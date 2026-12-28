@@ -29,6 +29,7 @@ const shelf: [name: string, searchWords?: string][] = [
     ['حقيبة لابتوب للسفر'],
     ['مستشفى ألعاب'],
     ['Apple AirPods Pro'],
+    ['مكواة الكي'],
 ];
 
 let database: Awaited<ReturnType<typeof startDatabase>>;
@@ -100,7 +101,11 @@ describe('finds a name written differently', () => {
         ['سفر', ['حقيبة لابتوب للسفر']],
         ['الماس', ['خاتم ألماس']],
         ['ماس', ['خاتم ألماس']],
-        ['ال', ['شاشة ال جي', 'آلة حاسبة']],
+        ['الألماس', ['خاتم ألماس']],
+        ['الالعاب', ['مستشفى ألعاب']],
+        ['الألبوم', ['ألبوم صور']],
+        ['مكواه كي', ['مكواة الكي']],
+        ['لاسلكيه السماعه', headphones],
         ['ساعة%', ['ساعة ذكية']],
         ['البوم', ['ألبوم صور']],
         ['آله حاسبه', ['آلة حاسبة']],
@@ -110,6 +115,7 @@ describe('finds a name written differently', () => {
         ['باوربانك', ['پاور بانك 20,000mAh']],
         ['باور 20000', ['پاور بانك 20,000mAh']],
         ['20,000', ['پاور بانك 20,000mAh']],
+        ['20.000', ['پاور بانك 20,000mAh']],
         ['air pods', ['Apple AirPods Pro']],
         ['AIRPODS', ['Apple AirPods Pro']],
     ])('%s', async (typed, found) => {
@@ -351,7 +357,8 @@ describe('in a full shop', () => {
         ['نضارة', 'نظارة شمسية'],
         ['مصبح', 'مصباح مكتب'],
         ['راوتير', 'راوتر واي فاي'],
-        ['مغناطيصي', 'شاحن لاسلكي مغناطيسي'],
+        ['مغناظيصي', 'شاحن لاسلكي مغناطيسي'],
+        ['الشاخن', 'شاحن سريع 65W'],
         ['aple', 'Apple AirPods Pro'],
     ])('forgives a small mistake: %s', async (typed, found) => {
         expect(await names(typed)).toContain(found);
@@ -423,6 +430,18 @@ describe('in a full shop', () => {
         const found = await names('الس');
         expect(found).toContain('سماعة رأس لاسلكية');
         expect(found.every((name) => /(^| )(ال)?س/.test(name))).toBe(true);
+    });
+
+    it('finds a name with and without "ال" together', async () => {
+        await add({ name: 'علبة الساعة' });
+        for (const typed of ['ساعة', 'الساعة']) {
+            expect(await names(typed)).toEqual(expect.arrayContaining(['علبة الساعة', 'ساعة ذكية']));
+        }
+    });
+
+    it('does not take "ال" from "ألوان" to find "ديوان"', async () => {
+        await add({ name: 'ديوان شعر' });
+        expect(await names('ألوان')).toEqual(['ألوان خشبية']);
     });
 
     it('accepts very long words', async () => {
