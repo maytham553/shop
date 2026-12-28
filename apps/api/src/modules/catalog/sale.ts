@@ -10,12 +10,15 @@ export async function listSaleVariants(db: Database, ids: number[]) {
 }
 
 export async function findSaleVariants(db: Database, typed: string) {
-    const found = await findProducts(db, typed);
+    const { products: found, next } = await findProducts(db, typed);
     const scanned = found[0]?.variant;
-    if (scanned) return listSaleVariants(db, [scanned.id]);
+    if (scanned) return { variants: await listSaleVariants(db, [scanned.id]), hasMore: false };
     const productIds = found.map(({ id }) => id);
     const live = await readSaleVariants(db, and(inArray(products.id, productIds), isNull(variants.deletedAt)));
-    return productIds.flatMap((id) => live.filter(({ productId }) => productId === id));
+    return {
+        variants: productIds.flatMap((id) => live.filter(({ productId }) => productId === id)),
+        hasMore: next !== null,
+    };
 }
 
 async function readSaleVariants(db: Database, wanted: SQL | undefined) {

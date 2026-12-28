@@ -7,6 +7,7 @@ import {
     pictureUploadSchema,
     productChangesSchema,
     productPageSchema,
+    productSearchPageSchema,
     productSearchSchema,
     saleVariantsSchema,
     stockInSchema,
@@ -34,9 +35,9 @@ export function publicCatalogRoutes(db: Database) {
         )
         .get(
             '/search',
-            defineHandler({ query: productSearchSchema })(async (_c, { query }) => ({
-                products: await searchPublicProducts(db, query.q),
-            })),
+            defineHandler({ query: productSearchPageSchema })(async (_c, { query }) =>
+                searchPublicProducts(db, query.q, query.before),
+            ),
         )
         .get(
             '/variants',
@@ -62,9 +63,10 @@ export function catalogRoutes(db: Database) {
         )
         .get(
             '/search',
-            defineHandler({ query: productSearchSchema })(async (c, { query }) => ({
-                products: await withStock(db, await findProducts(db, query.q), c.var.user.role),
-            })),
+            defineHandler({ query: productSearchPageSchema })(async (c, { query }) => {
+                const { products } = await findProducts(db, query.q, query.before);
+                return { products: await withStock(db, products, c.var.user.role) };
+            }),
         )
         .get(
             '/variants',
@@ -74,9 +76,7 @@ export function catalogRoutes(db: Database) {
         )
         .get(
             '/variants/search',
-            defineHandler({ query: productSearchSchema })(async (_c, { query }) => ({
-                variants: await findSaleVariants(db, query.q),
-            })),
+            defineHandler({ query: productSearchSchema })(async (_c, { query }) => findSaleVariants(db, query.q)),
         )
         .get(
             '/:id',

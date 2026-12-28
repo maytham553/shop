@@ -1,23 +1,20 @@
-import { cartLimits, pageSize } from '@shop/contracts';
+import { cartLimits } from '@shop/contracts';
 import { desc, isNull } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
-import { countLeft, findProduct, liveOptions, newestProducts } from './catalog.ts';
+import { countLeft, cutPage, findProduct, liveOptions, newestProducts, rowsToCut } from './catalog.ts';
 import { listSaleVariants } from './sale.ts';
 import { products } from './schema.ts';
 import { findProducts, type FoundProduct } from './search.ts';
 
 export async function listPublicProducts(db: Database, before?: number) {
-    const rows = await newestProducts(db, pageSize + 1, before);
-    const page = rows.slice(0, pageSize);
-    return {
-        products: await withSoldOut(db, page),
-        next: rows.length > pageSize ? (page.at(-1)?.id ?? null) : null,
-    };
+    const { page, next } = cutPage(await newestProducts(db, rowsToCut, before));
+    return { products: await withSoldOut(db, page), next };
 }
 
-export async function searchPublicProducts(db: Database, typed: string) {
-    return withSoldOut(db, await findProducts(db, typed));
+export async function searchPublicProducts(db: Database, typed: string, before?: number) {
+    const { products: found, next } = await findProducts(db, typed, before);
+    return { products: await withSoldOut(db, found), next };
 }
 
 async function withSoldOut(db: Database, rows: FoundProduct[]) {

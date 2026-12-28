@@ -12,14 +12,17 @@ async function read<T>(call: Promise<{ ok: boolean; status: number; json: () => 
     throw new Error(`The API answered ${String(response.status)}`);
 }
 
+const pageAfter = (before: string | null) => (before === null ? {} : { before });
+
 export function storeApi(callApi: CallApi) {
     const { shop, products } = hc<App>('/', {
         fetch: async (path: RequestInfo | URL) => callApi(path as string),
     }).api.public;
     return {
         shop: () => read(shop.$get()),
-        products: (before: string | null) => read(products.$get({ query: before === null ? {} : { before } })),
-        search: (q: string) => read(products.search.$get({ query: { q } })),
+        products: (before: string | null) => read(products.$get({ query: pageAfter(before) })),
+        search: (q: string, before: string | null) =>
+            read(products.search.$get({ query: { q, ...pageAfter(before) } })),
         cartVariants: (ids: string) => read(products.variants.$get({ query: { ids } })),
         product: (id: string) => read(products[':id'].$get({ param: { id } })),
     };

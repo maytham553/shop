@@ -1,4 +1,5 @@
-import { productLimits } from '@shop/contracts';
+import { pageSize, productLimits } from '@shop/contracts';
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startDatabase } from './database.ts';
 import { createTestApp, expectProblem, openShop, sendJson, signInAs } from './test-app.ts';
@@ -60,8 +61,8 @@ async function add(product: { name: string; [field: string]: unknown }) {
     return lastId;
 }
 
-async function search(typed: string, user = sales) {
-    const response = await user.request(`/api/products/search?q=${encodeURIComponent(typed)}`);
+async function search(typed: string, user = sales, next = '') {
+    const response = await user.request(`/api/products/search?q=${encodeURIComponent(typed)}${next}`);
     expect(response.status, typed).toBe(200);
     return ((await response.json()) as { products: Found[] }).products;
 }
@@ -496,5 +497,111 @@ describe('in a full shop', () => {
     it('accepts very long words', async () => {
         await add({ name: 'Long', searchWords: 'x'.repeat(400) });
         expect(await names('ﷲ'.repeat(200))).toEqual([]);
+    });
+});
+
+describe('page by page', () => {
+    async function addMany(name: string, count: number) {
+        const first = lastId + 1;
+        lastId += count;
+        await database.db.execute(sql`
+            with added as (
+                insert into products (id, name, price)
+                select id, ${name}, 1000 from generate_series(${first}::int, ${lastId}::int) id returning id
+            ), painted as (
+                insert into colors (product_id, picture) select id, 'products/1/0123456789ab' from added returning id
+            )
+            insert into variants (color_id) select id from painted`);
+        return Array.from({ length: count }, (_, index) => lastId - index);
+    }
+
+    async function pages(typed: string) {
+        const lists: number[][] = [];
+        let next = '';
+        do {
+            const list = await search(typed, sales, next);
+            lists.push(list.map(({ id }) => id));
+            next = `&before=${String(list.at(-1)?.id)}`;
+        } while ((lists.at(-1)?.length ?? 0) >= pageSize);
+        return lists;
+    }
+
+    async function publicPages(typed: string) {
+        const lists: number[][] = [];
+        let next: number | null = null;
+        do {
+            const before: string = next === null ? '' : `&before=${String(next)}`;
+            const response = await sales.request(`/api/public/products/search?q=${encodeURIComponent(typed)}${before}`);
+            const page = (await response.json()) as { products: Found[]; next: number | null };
+            lists.push(page.products.map(({ id }) => id));
+            ({ next } = page);
+        } while (next !== null);
+        return lists;
+    }
+
+    async function orderForm(typed: string) {
+        const response = await sales.request(`/api/products/variants/search?q=${encodeURIComponent(typed)}`);
+        return (await response.json()) as { variants: object[]; hasMore: boolean };
+    }
+
+    it('gives every product once when all are equally like the text', async () => {
+        const ids = await addMany('Crayon', 120);
+        for (const typed of ['crayon', 'crayom']) {
+            expect((await pages(typed)).flat(), typed).toEqual(ids);
+            expect((await publicPages(typed)).flat(), typed).toEqual(ids);
+        }
+        const { variants, hasMore } = await orderForm('crayon');
+        expect([variants.length, hasMore]).toEqual([50, true]);
+    });
+
+    it('keeps the order of the best ones over several pages', async () => {
+        const [partial, start, end, exact] = [
+            await addMany('Marblestone', 30),
+            await addMany('Marble floor', 30),
+            await addMany('Floor marble', 30),
+            await addMany('Marble', 30),
+        ];
+        expect((await pages('marble')).flat()).toEqual([...exact, ...start, ...end, ...partial]);
+    });
+
+    it('does not search more widely when the exact results end', async () => {
+        const exact = await addMany('Pencil', 50);
+        await addMany('Pencik', 3);
+        expect(await pages('pencil')).toEqual([exact, []]);
+        expect(await publicPages('pencil')).toEqual([exact]);
+        expect(await orderForm('pencil')).toMatchObject({ hasMore: false });
+    });
+
+    it.each([49, 50, 51])('puts a scanned product first and only there, with %i others', async (count) => {
+        const barcode = String(880_000 + count);
+        const older = await addMany(`Ticket ${barcode}`, 20);
+        const scanned = await add({ name: `Ticket ${barcode}`, barcode });
+        const others = [...(await addMany(`Ticket ${barcode}`, count - 20)), ...older];
+        const first = [scanned, ...others.slice(0, 50)];
+        const rest = others.slice(50);
+        expect(await publicPages(barcode)).toEqual(rest.length > 0 ? [first, rest] : [first]);
+        expect((await pages(barcode)).flat()).toEqual([scanned, ...others]);
+    });
+
+    it('does not search more widely because the only match was scanned', async () => {
+        await add({ name: 'Globex', barcode: 'globex' });
+        await add({ name: 'Globax' });
+        expect(await names('globex')).toEqual(['Globex']);
+    });
+
+    it('continues after a deleted product, with a new one in its place', async () => {
+        const ids = await addMany('Notebook', 60);
+        const first = await search('notebook');
+        const last = first.at(-1)?.id;
+        expect((await sendJson(main, 'DELETE', `/api/main/products/${String(last)}`)).status).toBe(204);
+        await add({ name: 'Notebook' });
+        const later = await add({ name: 'My notebook' });
+        const rest = await search('notebook', sales, `&before=${String(last)}`);
+        expect(rest.map(({ id }) => id)).toEqual([...ids.slice(50), later]);
+    });
+
+    it('is empty after a product that never existed', async () => {
+        expect(await search('notebook', sales, '&before=999999')).toEqual([]);
+        await expectProblem(sales.request('/api/products/search?q=a&before=x'), 400, 'invalid_input');
     });
 });

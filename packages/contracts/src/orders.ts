@@ -77,6 +77,7 @@ export const orderSearchSchema = z.object({
         .min(1)
         .max(productLimits.search)
         .transform((typed) => plainPhone(typed.replace('#', ''))),
+    before: idInAddressSchema.optional(),
 });
 
 export type NewOrder = z.infer<typeof newOrderSchema>;

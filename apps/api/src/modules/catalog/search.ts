@@ -1,7 +1,7 @@
-import { pageSize, plainCode, readLabelLink } from '@shop/contracts';
-import { and, desc, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { plainCode, readLabelLink } from '@shop/contracts';
+import { and, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
-import { listed, listVariants } from './catalog.ts';
+import { cutPage, listed, listVariants, rowsToCut } from './catalog.ts';
 import { colors, products, variants } from './schema.ts';
 
 export interface FoundProduct {
@@ -12,10 +12,15 @@ export interface FoundProduct {
     variant?: { id: number; label: string };
 }
 
-export async function findProducts(db: Database, typed: string): Promise<FoundProduct[]> {
+interface FoundPage {
+    products: FoundProduct[];
+    next: number | null;
+}
+
+export async function findProducts(db: Database, typed: string, before?: number): Promise<FoundPage> {
     const scanned = await findScanned(db, typed);
-    const named = await findNamed(db, typed);
-    return [...scanned, ...named.filter(({ id }) => scanned.every((product) => product.id !== id))];
+    const { page, next } = cutPage(await findNamed(db, typed, before, scanned?.id));
+    return { products: scanned && before === undefined ? [scanned, ...page] : page, next };
 }
 
 async function findScanned(db: Database, typed: string) {
@@ -33,21 +38,41 @@ async function findScanned(db: Database, typed: string) {
                     : eq(variants.barcode, plainCode(typed)),
             ),
         );
-    if (!found) return [];
+    if (!found) return undefined;
     const { variantId, ...product } = found;
     const known = await listVariants(db, product.id);
-    return known
-        .filter(({ id }) => id === variantId)
-        .map(({ id, label, picture }) => ({ ...product, picture, variant: { id, label } }));
+    const variant = known.find(({ id }) => id === variantId);
+    return variant && { ...product, picture: variant.picture, variant: { id: variant.id, label: variant.label } };
 }
 
-async function findNamed(db: Database, typed: string) {
+async function findNamed(db: Database, typed: string, before?: number, scannedId?: number) {
     const words = await simpleWords(db, typed);
     if (words.length === 0) return [];
     return db.transaction(async (tx) => {
         await tx.execute(sql`set local pg_trgm.strict_word_similarity_threshold = 0.6`);
-        const found = await findWords(tx, words, matches);
-        return found.length > 0 ? found : findWords(tx, words, (word) => or(matches(word), mayMean(word)));
+        const first = before === undefined ? isNull(products.deletedAt) : eq(products.id, before);
+        const [exact] = await tx
+            .select({ id: products.id })
+            .from(products)
+            .where(and(first, ...words.map(matches)))
+            .limit(1);
+        const match = exact ? matches : (word: string) => or(matches(word), mayMean(word));
+        const place = placeOf(words);
+        return tx
+            .select(listed(tx))
+            .from(products)
+            .where(
+                and(
+                    isNull(products.deletedAt),
+                    ...words.map(match),
+                    scannedId === undefined ? undefined : ne(products.id, scannedId),
+                    before === undefined
+                        ? undefined
+                        : sql`(${place}) < (select ${place} from ${products} where ${products.id} = ${before})`,
+                ),
+            )
+            .orderBy(sql`(${place}) desc`)
+            .limit(rowsToCut);
     });
 }
 
@@ -56,18 +81,11 @@ async function simpleWords(db: Database, typed: string) {
     return [...new Set(rows[0]?.simple.split(' ').filter(Boolean))];
 }
 
-async function findWords(db: Database, words: string[], match: (word: string) => SQL | undefined) {
-    return db
-        .select(listed(db))
-        .from(products)
-        .where(and(isNull(products.deletedAt), ...words.map(match)))
-        .orderBy(
-            desc(sql`${and(...words.map(contains))}`),
-            desc(sql`strict_word_similarity(${words.join(' ')}, ${products.searchText})`),
-            sql`strpos(${products.searchText}, ${words[0]})`,
-            desc(products.id),
-        )
-        .limit(pageSize);
+function placeOf(words: string[]) {
+    return sql`${and(...words.map(contains))},
+        strict_word_similarity(${words.join(' ')}, ${products.searchText}),
+        -strpos(${products.searchText}, ${words[0]}),
+        ${products.id}`;
 }
 
 function isNumber(word: string) {

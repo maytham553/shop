@@ -165,8 +165,10 @@ async function expectNothingSaved(request: () => Promise<Response>, status: numb
     expect(await rowCounts()).toEqual(before);
 }
 
-async function found(typed: string) {
-    const answer = await read<{ orders: { id: number }[] }>(`/api/orders/search?q=${encodeURIComponent(typed)}`);
+async function found(typed: string, before = '') {
+    const answer = await read<{ orders: { id: number }[] }>(
+        `/api/orders/search?q=${encodeURIComponent(typed)}${before}`,
+    );
     return answer.orders.map(({ id }) => id);
 }
 
@@ -818,6 +820,34 @@ describe('search', () => {
         const { id } = await confirm(delivery({ phone: '0234567' }));
         expect(await found('0234567')).toContain(id);
         expect(await found('0780 234 5678')).not.toContain(id);
+    });
+
+    it('gives all the orders of one phone page by page, and the order with that number once', async () => {
+        const { id: first } = await confirm(delivery());
+        const phone = `0799${String(first)}`;
+        await database.db.update(orders).set({ phone }).where(eq(orders.id, first));
+        const { rows } = await database.db.execute<{ id: number }>(sql`
+            with added as (
+                insert into orders (code, kind, state, price, phone, place)
+                select 'phone' || n, 'delivery', 'new', 1, ${phone}, 'Karrada' from generate_series(1, 120) n returning id
+            )
+            insert into order_history (order_number, user_id, kind)
+            select id, ${main.id}, 'created' from added returning order_number as id`);
+        const added = rows.map(({ id }) => id).sort((a, b) => b - a);
+
+        for (const [typed, all] of [
+            [phone, [...added, first]],
+            [String(first), [first, ...added]],
+        ] as const) {
+            const seen: number[] = [];
+            let page = await found(typed);
+            while (page.length > 0) {
+                seen.push(...page);
+                page = await found(typed, `&before=${String(page.at(-1))}`);
+            }
+            expect(seen.slice(0, all.length)).toEqual(all);
+            expect(new Set(seen).size).toBe(seen.length);
+        }
     });
 
     it('finds nothing for other text', async () => {

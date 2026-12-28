@@ -39,6 +39,7 @@ export {
     productChangesSchema,
     productLimits,
     productPageSchema,
+    productSearchPageSchema,
     productSearchSchema,
     sameName,
     saleVariantsSchema,
