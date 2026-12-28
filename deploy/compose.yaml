@@ -20,7 +20,6 @@ services:
         restart: unless-stopped
         init: true
         stop_grace_period: 30s
-        mem_limit: 1g
         environment:
             DATABASE_URL: postgres://shop:${DATABASE_PASSWORD}@postgres/shop
             SITE_URL:

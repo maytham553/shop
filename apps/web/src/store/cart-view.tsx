@@ -1,5 +1,5 @@
 import { cartLimits, goodsPrice, type Shop } from '@shop/contracts';
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Badge } from '../shared/badge.tsx';
 import { Button, buttonStyle } from '../shared/button.tsx';
 import { useLocale, useTranslate, type ShopDetails } from '../shared/context.tsx';
@@ -24,9 +24,19 @@ interface Line {
     readonly quantity: number;
 }
 
-function CartRow({ variant, saved, quantity }: Line) {
+interface CartRowProps extends Line {
+    readonly onRemove: () => void;
+}
+
+function CartRow({ variant, saved, quantity, onRemove }: CartRowProps) {
     const translate = useTranslate();
     const isSoldOut = quantity === 0;
+
+    function change(changed: number) {
+        changeQuantity(variant.id, changed);
+        if (changed === 0) onRemove();
+    }
+
     return (
         <li className="flex items-start gap-3 py-3">
             <div className={isSoldOut ? 'opacity-45' : ''}>
@@ -43,7 +53,7 @@ function CartRow({ variant, saved, quantity }: Line) {
                             <Badge tone="danger">{translate('store.out')}</Badge>
                             <Button
                                 onClick={() => {
-                                    changeQuantity(variant.id, 0);
+                                    change(0);
                                 }}
                             >
                                 {translate('remove')}
@@ -55,9 +65,7 @@ function CartRow({ variant, saved, quantity }: Line) {
                                 name={[variant.name, variant.label].filter(Boolean).join(' · ')}
                                 value={quantity}
                                 max={variant.left}
-                                onChange={(changed) => {
-                                    changeQuantity(variant.id, changed);
-                                }}
+                                onChange={change}
                             />
                             <Money amount={variant.price * quantity} className="font-semibold" />
                         </>
@@ -146,6 +154,7 @@ export function CartView({ shop, siteUrl }: Omit<CartIslandData, 'picturesUrl'>)
     const isSent = useSyncExternalStore(subscribeToCart, isCartSent);
     const [variants, setVariants] = useState<CartVariant[]>([]);
     const [hasFailed, setHasFailed] = useState(false);
+    const title = useRef<HTMLHeadingElement>(null);
 
     const missingIds = cart
         .map(({ variantId }) => variantId)
@@ -199,7 +208,9 @@ export function CartView({ shop, siteUrl }: Omit<CartIslandData, 'picturesUrl'>)
     }
     return (
         <>
-            <h1>{translate('cart.title')}</h1>
+            <h1 ref={title} tabIndex={-1}>
+                {translate('cart.title')}
+            </h1>
             {isSent && <SentNotice />}
             {cart.length === cartLimits.variants && (
                 <Notice icon="info">{translate('cart.full', { n: cartLimits.variants })}</Notice>
@@ -208,7 +219,15 @@ export function CartView({ shop, siteUrl }: Omit<CartIslandData, 'picturesUrl'>)
                 <ul>
                     {missingIds
                         ? cart.map(({ variantId }) => <LoadingRow key={variantId} />)
-                        : lines.map((line) => <CartRow key={line.variant.id} {...line} />)}
+                        : lines.map((line) => (
+                              <CartRow
+                                  key={line.variant.id}
+                                  {...line}
+                                  onRemove={() => {
+                                      title.current?.focus({ preventScroll: true });
+                                  }}
+                              />
+                          ))}
                 </ul>
                 {!missingIds && toBuy.length > 0 && <Payment shop={shop} siteUrl={siteUrl} lines={toBuy} />}
             </div>

@@ -42,8 +42,8 @@ They are not repeated in each feature:
 | 16 | Labels and scanning | 9, 11, 15 | 17 | merged |
 | 17 | Reports | 14 | 16 | merged |
 | 18 | First run on the server | 9 | 10 to 17 | merged, still to run and measure on the real machine |
-| 19 | Launch | 16, 17, 18 | nothing | |
-| 20 | Backup button | 19 | nothing | |
+| 19 | Launch | 16, 17, 18 | nothing | merged, still to try on the real machine |
+| 20 | Backup and restore | 19 | nothing | |
 
 Milestones that can be tried:
 
@@ -390,7 +390,7 @@ One example, tested by features 7, 13 and 17:
 - Ready images built in CI, a Docker Compose file for production, and an optional tunnel.
 - Automatic migrations on update, and a health check.
 - The first version of the setup guide: domain, Google app, R2 and the owner's email.
-- A first measurement of memory and picture upload on the 2015 machine.
+- A first measurement of memory and picture upload on the server machine.
 
 This run is for trying only. The shop does not open to customers before feature 19.
 
@@ -403,20 +403,29 @@ This run is for trying only. The shop does not open to customers before feature 
 **Includes:**
 
 - Security headers, response compression and cache times.
-- Request limits on public routes and on sign-in, by the visitor's address from the proxy we set up, never from a header anyone can write.
-- A backup and restore command in the guide that was really tried. R2 pictures are not part of it, and the guide says so.
-- The final measurement on the 2015 machine: memory and page speed.
-- The complete guide, including updating.
+- No limit on requests by internet address, because many people share one.
+- The final measurement on the server machine: memory and page speed.
+- The complete guide, including updating, with one command that copies the data by hand before an update. The guide says that the shop has no automatic backup yet, and how to turn on Cloudflare's protection during an attack.
 
-**Done when:** a person who follows only the guide goes from an empty server to a first sale, a backup is really restored, and too many sign-in requests from one address are refused while another address still signs in.
+The server gets only trial data first. These must be in `main` before the shop opens to real customers:
 
-### 20. Backup button
+- A settlement of any size.
+- The report and the running-low list with many records.
+- Next pages in both searches.
 
-**Goal:** the shop owner saves their data without commands.
+**Done when:** a person who follows only the guide goes from an empty server to a first sale, and an update keeps the data.
 
-**Includes:** a button for the main role that downloads a copy of the data. It is designed before it is built, because the current design does not have it.
+### 20. Backup and restore
 
-**Done when:** the downloaded copy is restored by following the guide.
+**Goal:** the shop's data survives a broken machine, and the owner saves it without commands.
+
+**Includes:**
+
+- Copies made by themselves, kept outside the machine, and old copies removed.
+- Restoring in the guide, on an empty machine and on one with data. R2 pictures are not part of it, and the guide says so.
+- A button for the main role that downloads a copy of the data. It is designed before it is built, because the current design does not have it.
+
+**Done when:** a copy is really restored by following the guide, and the restored shop signs in, shows its orders and accepts a new one.
 
 ## Decided by the manager
 

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 import { maxId } from './max-id.ts';
 
 export const idSchema = z.int().positive().max(maxId);

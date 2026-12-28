@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 import { errorCodes } from './error-codes.ts';
 
 export const problemSchema = z.object({

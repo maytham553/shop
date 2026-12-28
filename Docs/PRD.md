@@ -12,7 +12,7 @@ Simplicity comes before everything. A screen, field or option without a clear be
 
 ## Goal
 
-A simple, light, open-source project that any small business owner can rely on. Each shop runs its own copy, and our shop is the first user. It runs on a weak server, such as a 2015 machine with Ubuntu.
+A simple, light, open-source project that any small business owner can rely on. Each shop runs its own copy, and our shop is the first user. It is light by itself, so an old machine with Ubuntu is enough.
 
 It is not made for one kind of goods. The examples and designs use electronics.
 
@@ -230,7 +230,7 @@ React with Vite, Drizzle for the database, and Docker Compose to run it. The rul
 ### Because it is open source
 
 - One command runs it, and migrations run automatically on update.
-- For our shop, a backup command in the setup guide is enough. A download button comes before the first public release.
+- Our shop opens without an automatic backup. The setup guide has one command that copies the data by hand before an update. Backup and restore, with a download button, come before the first public release.
 - Store pages appear in search engines, with a sitemap and a preview when a link is shared.
 
 ### Missing information
