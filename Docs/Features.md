@@ -42,7 +42,7 @@ They are not repeated in each feature:
 | 16 | Labels and scanning | 9, 11, 15 | 17 | merged |
 | 17 | Reports | 14 | 16 | merged |
 | 18 | First run on the server | 9 | 10 to 17 | merged, still to run and measure on the real machine |
-| 19 | Launch | 16, 17, 18 | nothing | |
+| 19 | Launch | 16, 17, 18 | nothing | merged, still to try on the real machine |
 | 20 | Backup and restore | 19 | nothing | |
 
 Milestones that can be tried:
