@@ -18,6 +18,7 @@ export async function getShop(db: Database): Promise<Shop | null> {
             whatsapp: shopSettings.whatsapp,
             logo: shopSettings.logo,
             accent: shopSettings.accent,
+            deliveryFee: shopSettings.deliveryFee,
         })
         .from(shopSettings)
         .where(onlyRow);
