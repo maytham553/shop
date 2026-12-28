@@ -27,7 +27,10 @@ export async function addStock(tx: Database, productId: number, stockIn: StockIn
         .onConflictDoNothing()
         .returning();
     if (!batch) throw new AppError('stock_exists');
-    await tx.insert(entries).values(lines.map((line) => ({ ...line, batchId: batch.id, kind: 'in' as const, userId })));
+    await addEntries(
+        tx,
+        lines.map((line) => ({ ...line, batchId: batch.id, kind: 'in', userId })),
+    );
 }
 
 export async function sell(tx: Database, { orderNumber, userId, lines }: OrderLines) {
@@ -36,19 +39,19 @@ export async function sell(tx: Database, { orderNumber, userId, lines }: OrderLi
         lines.map(({ variantId }) => variantId),
     );
     const sold = lines.flatMap((line) => take(pieces, line));
-    await tx
-        .insert(entries)
-        .values(
-            sold.map((part) => ({ ...part, quantity: -part.quantity, kind: 'sale' as const, orderNumber, userId })),
-        );
+    await addEntries(
+        tx,
+        sold.map((part) => ({ ...part, quantity: -part.quantity, kind: 'sale', orderNumber, userId })),
+    );
 }
 
 export async function takeBack(tx: Database, { orderNumber, userId, lines }: OrderLines) {
     const held = await listHeldBy(tx, orderNumber);
     const returned = lines.flatMap((line) => take(held, line));
-    await tx
-        .insert(entries)
-        .values(returned.map((part) => ({ ...part, kind: 'return' as const, orderNumber, userId })));
+    await addEntries(
+        tx,
+        returned.map((part) => ({ ...part, kind: 'return', orderNumber, userId })),
+    );
 }
 
 export async function correctCounts(tx: Database, productId: number, { note, lines }: Counts, userId: number) {
@@ -74,8 +77,10 @@ export async function correctCounts(tx: Database, productId: number, { note, lin
         if (batchId === undefined) throw new AppError('stock_in_needed');
         return [{ variantId, batchId, quantity }];
     });
-    if (corrections.length === 0) return;
-    await tx.insert(entries).values(corrections.map((part) => ({ ...part, kind: 'fix' as const, note, userId })));
+    await addEntries(
+        tx,
+        corrections.map((part) => ({ ...part, kind: 'fix', note, userId })),
+    );
 }
 
 export async function correctWholesale(
@@ -96,6 +101,10 @@ export async function correctWholesale(
         await tx.insert(wholesaleChanges).values({ batchId, oldPrice: batch.price, newPrice, userId });
         await tx.update(batches).set({ price: newPrice }).where(eq(batches.id, batchId));
     });
+}
+
+async function addEntries(tx: Database, added: (typeof entries.$inferInsert)[]) {
+    if (added.length > 0) await tx.insert(entries).values(added);
 }
 
 function take(pieces: Pieces[], { variantId, quantity }: Line) {

@@ -28,7 +28,7 @@ export async function listHistory(db: Database, productId: number, role: Role, b
         ...batch,
         kind: 'in' as const,
         quantity: lines.reduce((total, { quantity }) => total + quantity, 0),
-        lines: lines.map(({ variantId, quantity }) => ({ label: labelOf(variantId), quantity })),
+        lines: lines.map(({ variantId, quantity }) => ({ variantId, label: labelOf(variantId), quantity })),
         ...(isMain && { price }),
     }));
     const moves = (await listMoves(db, [...labels.keys()], before)).map(({ variantId, ...move }) => ({

@@ -331,6 +331,12 @@ describe('selling and returning', () => {
         expect(await perBatch(watch)).toEqual([0, 1]);
         lastOrder = second;
     });
+
+    it('writes nothing for an order change without lines', async () => {
+        await sellOne();
+        await returnOne();
+        expect(await costOf(lastOrder)).toBeUndefined();
+    });
 });
 
 describe('at the same moment', () => {

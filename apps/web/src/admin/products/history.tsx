@@ -32,9 +32,9 @@ function StockIn({ productId, row }: StockInProps) {
                 </span>
             )}
             {row.lines.map(
-                ({ label, quantity }) =>
+                ({ variantId, label, quantity }) =>
                     label && (
-                        <div key={label} className="text-sm">
+                        <div key={variantId} className="text-sm">
                             <bdi>
                                 {quantity} × {label}
                             </bdi>
