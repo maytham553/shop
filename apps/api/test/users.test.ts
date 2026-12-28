@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { problemSchema } from '@shop/contracts';
-import { endAllSessions } from '../src/modules/users/index.ts';
+import { endAllSessions, signIn } from '../src/modules/users/index.ts';
 import { sessions, users } from '../src/modules/users/schema.ts';
 import { startDatabase } from './database.ts';
-import { createTestApp, signInAs } from './test-app.ts';
+import { createTestApp, ownerEmail, signInAs } from './test-app.ts';
 
 let database: Awaited<ReturnType<typeof startDatabase>>;
 let app: ReturnType<typeof createTestApp>;
@@ -51,4 +51,10 @@ it('ends every session of one person', async () => {
 it('uses a changed role at once', async () => {
     await database.db.update(users).set({ role: 'main' }).where(eq(users.id, sales.id));
     expect(await (await sales.request('/api/me')).json()).toMatchObject({ user: { role: 'main' } });
+});
+
+it('lets in one person who signs in for the first time on several devices at once', async () => {
+    const account = { googleId: 'google-1', email: 'sales@example.com', name: 'Ali' };
+    const devices = Array.from({ length: 5 }, () => signIn(database.db, account, ownerEmail));
+    expect(await Promise.all(devices)).toHaveLength(5);
 });

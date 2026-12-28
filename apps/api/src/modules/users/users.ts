@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { SignedInUser } from '@shop/contracts';
-import { and, eq, isNull, lt } from 'drizzle-orm';
+import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { sessions, users } from './schema.ts';
@@ -32,7 +32,7 @@ async function findOrLinkUser(db: Database, { googleId, email, name }: GoogleAcc
     const [linked] = await db
         .update(users)
         .set({ googleId, name })
-        .where(and(eq(users.email, email), isNull(users.googleId)))
+        .where(and(eq(users.email, email), or(isNull(users.googleId), eq(users.googleId, googleId))))
         .returning();
     return linked;
 }
