@@ -34,7 +34,7 @@ function NotFound() {
         <Page>
             <PageMessage icon="search" title={translate('missing.title')}>
                 {first && (
-                    <Link to={first.path} className={buttonStyle('primary')}>
+                    <Link to={first.path} reloadDocument className={buttonStyle('primary')}>
                         {translate(first.title)}
                     </Link>
                 )}
@@ -46,7 +46,7 @@ function NotFound() {
 function PageError() {
     const error = useRouteError();
     const { revalidate, state } = useRevalidator();
-    if (error instanceof ApiError && error.code === 'not_found') return <NotFound />;
+    if (error instanceof ApiError && ['not_found', 'invalid_input'].includes(error.code)) return <NotFound />;
     return <Page>{state === 'loading' ? <LoadingRows /> : <LoadError onRetry={() => void revalidate()} />}</Page>;
 }
 
