@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocale, useShop } from '../shared/context.tsx';
 import { currencySymbol } from '../shared/money.tsx';
-import { amountText, cleanAmountText, parseAmount } from './amount-text.ts';
+import { amountText, parseAmount } from './amount-text.ts';
 import { Field, inputStyle } from './field.tsx';
 
 interface MoneyFieldProps {
@@ -29,10 +29,10 @@ export function MoneyField({ label, hint, error, value, onChange }: MoneyFieldPr
                         className={`${inputStyle} pe-14 tabular-nums`}
                         value={text}
                         onChange={(event) => {
-                            const next = cleanAmountText(event.target.value, decimals);
-                            if (next === null) return;
-                            setTyped(next);
-                            onChange(parseAmount(next, decimals));
+                            const amount = parseAmount(event.target.value, decimals);
+                            if (amount === undefined) return;
+                            setTyped(event.target.value);
+                            onChange(amount);
                         }}
                         onBlur={() => {
                             setTyped(amountText(value, decimals));

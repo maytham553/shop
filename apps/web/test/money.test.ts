@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountText, cleanAmountText, parseAmount } from '../src/admin/amount-text.ts';
+import { amountText, parseAmount } from '../src/admin/amount-text.ts';
 import { currencySymbol, formatMoney } from '../src/shared/money.tsx';
 
 const dinar = { currency: 'IQD', currencyDecimals: 0 };
@@ -26,6 +26,14 @@ describe('showing money', () => {
     });
 });
 
+function typeKeys(keys: string, decimals: number) {
+    let field = '';
+    for (const key of keys) {
+        if (parseAmount(field + key, decimals) !== undefined) field += key;
+    }
+    return parseAmount(field, decimals);
+}
+
 describe('typing an amount', () => {
     it.each([
         ['', 0, null],
@@ -33,19 +41,24 @@ describe('typing an amount', () => {
         ['85,0000', 0, 850_000],
         ['٩٦٬٠٠٠', 0, 96_000],
         ['۹۶۰۰۰', 0, 96_000],
+        ['12.', 0, 12],
         ['.', 2, null],
         ['19.', 2, 1900],
         ['19.9', 2, 1990],
         ['19.99', 2, 1999],
         ['.5', 2, 50],
+        ['1,500', 2, 150_000],
+        ['1,500.5', 2, 150_050],
+        ['1,50', 2, 150],
         ['19,', 2, 1900],
+        ['1,234,567', 2, 123_456_700],
         ['١٩٫٩٩', 2, 1999],
         ['1.25', 3, 1250],
         ['0.005', 3, 5],
-    ])('reads "%s" with %s decimals as %s', (typed, decimals, amount) => {
-        const text = cleanAmountText(typed, decimals);
-        expect(text).not.toBeNull();
-        expect(parseAmount(text ?? '', decimals)).toBe(amount);
+        ['1,250', 3, 1_250_000],
+    ])('reads "%s" with %s decimals as %s, typed or pasted', (text, decimals, amount) => {
+        expect(parseAmount(text, decimals)).toBe(amount);
+        expect(typeKeys(text, decimals)).toBe(amount);
     });
 
     it.each([
@@ -53,10 +66,15 @@ describe('typing an amount', () => {
         ['19.999', 2],
         ['1.2.3', 2],
         ['-5', 2],
+        ['-', 2],
         ['5a', 0],
         ['99999999999999999', 0],
-    ])('refuses "%s" with %s decimals', (typed, decimals) => {
-        expect(cleanAmountText(typed, decimals)).toBeNull();
+    ])('refuses "%s" with %s decimals', (text, decimals) => {
+        expect(parseAmount(text, decimals)).toBeUndefined();
+    });
+
+    it('does not read the digits after a refused point as more dinars', () => {
+        expect(typeKeys('12.5', 0)).toBe(12);
     });
 
     it.each([
@@ -66,5 +84,6 @@ describe('typing an amount', () => {
         [5, 3, '0.005'],
     ])('writes %s with %s decimals as "%s"', (amount, decimals, text) => {
         expect(amountText(amount, decimals)).toBe(text);
+        expect(parseAmount(text, decimals)).toBe(amount);
     });
 });
