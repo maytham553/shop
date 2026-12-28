@@ -409,7 +409,6 @@ This run is for trying only. The shop does not open to customers before feature 
 
 The server gets only trial data first. These must be in `main` before the shop opens to real customers:
 
-- A settlement of any size.
 - The report and the running-low list with many records.
 
 **Done when:** a person who follows only the guide goes from an empty server to a first sale, and an update keeps the data.
