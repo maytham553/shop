@@ -39,7 +39,7 @@ They are not repeated in each feature:
 | 13 | Following an order | 12 | nothing | merged |
 | 14 | Delivery company settlement | 13 | 15 | merged |
 | 15 | Invoice | 13 | 14 | merged |
-| 16 | Labels and scanning | 9, 11, 15 | 17 | |
+| 16 | Labels and scanning | 9, 11, 15 | 17 | merged |
 | 17 | Reports | 14 | 16 | merged |
 | 18 | First run on the server | 9 | 10 to 17 | merged, still to run and measure on the real machine |
 | 19 | Launch | 16, 17, 18 | nothing | |
