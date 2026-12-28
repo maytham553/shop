@@ -17,7 +17,7 @@ function Heading({ order, shop }: Readonly<Pick<Invoice, 'order' | 'shop'>>) {
     const isReceipt = shop.invoicePaper === 'receipt';
     return (
         <header className={isReceipt ? 'grid justify-items-center gap-3 text-center' : 'flex justify-between gap-4'}>
-            <div className="grid content-start gap-1">
+            <div className={`grid content-start gap-1 ${isReceipt ? 'justify-items-center' : 'justify-items-start'}`}>
                 {shop.logo ? (
                     <Picture path={shop.logo} alt={shop.name} use="logo" />
                 ) : (
