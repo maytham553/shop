@@ -63,6 +63,15 @@
     button {
         @apply cursor-pointer disabled:cursor-default;
     }
+    /* The letters ج ع ي go lower than the font says, and a field cuts what is below its line. */
+    input,
+    select,
+    textarea {
+        line-height: 1.75;
+    }
+    ::placeholder {
+        overflow: visible;
+    }
     :focus-visible {
         outline: 3px solid var(--color-accent);
         outline-offset: 2px;

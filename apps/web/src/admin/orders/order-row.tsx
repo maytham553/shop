@@ -20,7 +20,7 @@ export function OrderRow({ order, amount, before, searched = false }: OrderRowPr
         searched || !place ? (
             <bdi dir="ltr">{phone}</bdi>
         ) : (
-            <span className="line-clamp-2">
+            <span className="line-clamp-2 pb-0.5">
                 <bdi>{place}</bdi>
             </span>
         );

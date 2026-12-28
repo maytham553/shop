@@ -1,7 +1,7 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 
 export const inputStyle =
-    'min-h-12 w-full rounded-md border border-edge bg-paper px-3 py-2.5 leading-normal text-page-start placeholder:text-muted aria-invalid:border-danger disabled:border-line disabled:bg-fill disabled:text-muted';
+    'min-h-12 w-full rounded-md border border-edge bg-paper px-3 py-2 text-page-start placeholder:text-muted aria-invalid:border-danger disabled:border-line disabled:bg-fill disabled:text-muted';
 
 interface FieldTexts {
     readonly label: string;
