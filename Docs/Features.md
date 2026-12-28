@@ -411,7 +411,6 @@ The server gets only trial data first. These must be in `main` before the shop o
 
 - A settlement of any size.
 - The report and the running-low list with many records.
-- Next pages in both searches.
 
 **Done when:** a person who follows only the guide goes from an empty server to a first sale, and an update keeps the data.
 
