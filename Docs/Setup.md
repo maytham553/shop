@@ -91,7 +91,7 @@ Google can take from five minutes to a few hours to accept a new address.
 
 ## 6. Write the settings
 
-On the machine, make a folder and download the two files of the shop:
+On the machine, make a folder and download the two files of the shop. **Run this once only.** Running it again replaces `.env` and loses what you wrote in it:
 
 ```sh
 mkdir ~/shop
@@ -163,6 +163,14 @@ After every change in `.env`, start again with `sudo docker compose up -d --wait
 
 ## Updating
 
+First print the version you have now, such as `1.2.0`, and write it down:
+
+```sh
+sudo docker inspect shop-api-1 --format '{{ index .Config.Labels "org.opencontainers.image.version" }}'
+```
+
+Then update:
+
 ```sh
 cd ~/shop
 sudo docker compose pull
@@ -171,13 +179,17 @@ sudo docker compose up -d --wait
 
 The shop closes for a moment, finishes the requests that are open, and changes its database by itself if the new version needs it.
 
-If the last command ends with an error, read the log of `api`. A change to the database is made completely or not at all, so nothing is lost. To open the shop again with the version you had, add its number to `.env` and start again. The numbers are on the [releases page](https://github.com/owner/shop/releases):
+If the last command ends with an error, see which part it names, and read its log as in "When something is wrong".
+
+Go back to the version you had only if the log of `api` says `Failed query`. The change to the database then failed. Such a change is made completely or not at all, so nothing is lost. Add the number you wrote down to `.env`, and start again:
 
 ```sh
 VERSION=1.2.0
 ```
 
-Remove that line when a corrected version is out. Do this only when an update fails. Do not go back to an older version after an update has worked.
+Remove that line when a corrected version is out.
+
+In every other case do not go back, because the database may already be changed, and an older version could write wrong data in it. Correct the reason, or ask for help on the [project's page](https://github.com/owner/shop/issues).
 
 Old versions stay on the disk. This removes them and does not touch your data:
 
