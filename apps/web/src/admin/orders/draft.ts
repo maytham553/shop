@@ -28,10 +28,16 @@ export function linkLines(asked: CartLine[], variants: SaleVariant[]) {
     return lines.length === asked.length ? lines : null;
 }
 
+export function piecesOf(lines: DraftLine[], variantId: number) {
+    const line = lines.find(({ variant }) => variant.id === variantId);
+    return line && canSell(line) ? line.quantity : 0;
+}
+
 export function addVariant(lines: DraftLine[], variant: SaleVariant) {
-    const line = lines.find((known) => known.variant.id === variant.id);
-    if (!line) return variant.left > 0 ? [...lines, { variant, quantity: 1, asked: 0, oldPrice: null }] : lines;
-    const quantity = Math.max(line.quantity, Math.min(line.quantity + 1, variant.left));
+    const isKnown = lines.some((line) => line.variant.id === variant.id);
+    if (!isKnown) return variant.left > 0 ? [...lines, { variant, quantity: 1, asked: 0, oldPrice: null }] : lines;
+    const pieces = piecesOf(lines, variant.id);
+    const quantity = Math.max(pieces, Math.min(pieces + 1, variant.left));
     return refreshLines(changeQuantity(lines, variant.id, quantity), [variant]);
 }
 

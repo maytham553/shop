@@ -14,7 +14,7 @@ import { MoneyField } from '../money-field.tsx';
 import { Page } from '../page.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
 import { splitStyle } from '../../shared/split.ts';
-import { addVariant, changeQuantity, linesToSend, priceAfter, refreshLines } from './draft.ts';
+import { addVariant, changeQuantity, linesToSend, piecesOf, priceAfter, refreshLines } from './draft.ts';
 import { LineRows } from './line-rows.tsx';
 import { confirmOrder, loadVariants, type NewOrder } from './load.ts';
 import { ProductSearch } from './product-search.tsx';
@@ -146,9 +146,7 @@ function NewOrderForm({ start }: Readonly<{ start: NewOrderStart }>) {
                     />
                     <ProductSearch
                         autoFocus={start.lines.length === 0}
-                        canAdd={({ id, left }) =>
-                            left > (lines.find(({ variant }) => variant.id === id)?.quantity ?? 0)
-                        }
+                        canAdd={({ id, left }) => left > piecesOf(lines, id)}
                         onAdd={(variant) => {
                             saving.clear();
                             setLines((current) => addVariant(current, variant));

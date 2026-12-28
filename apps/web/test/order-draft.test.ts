@@ -5,6 +5,7 @@ import {
     changeQuantity,
     linesToSend,
     linkLines,
+    piecesOf,
     priceAfter,
     refreshLines,
     type DraftLine,
@@ -61,6 +62,12 @@ it('keeps the discount when a line sells out, and when it is then removed', () =
     const refreshed = refreshLines(lines, [watch, { ...cable, left: 0 }]);
     expect(priceOf(refreshed)).toBe(80);
     expect(priceOf(changeQuantity(refreshed, 2, 0))).toBe(80);
+});
+
+it('starts from one piece when a sold-out product is back and is added again', () => {
+    const lines = linkLines([{ variantId: 1, quantity: 2 }], [{ ...watch, left: 0 }]) ?? [];
+    expect(piecesOf(lines, 1)).toBe(0);
+    expect(linesToSend(addVariant(lines, { ...watch, left: 5 }))).toMatchObject([{ quantity: 1 }]);
 });
 
 it('refuses a whole link with a product that the shop never had', () => {
