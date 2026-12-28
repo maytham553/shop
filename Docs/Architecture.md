@@ -238,7 +238,7 @@ These are hard to change after building, so no feature decides them again.
 - A picture is uploaded when it is chosen, and the form saves its path with the other fields.
 - Long lists load 50 rows (`pageSize`), and the rest while scrolling. The newest id comes first, and `?before=<id>` gives the next rows, so nothing repeats while rows are added. `LongRows` in the admin does the loading.
 - `/api/products` is what both roles read. What belongs to the main role comes from `/api/main/products`, or is added by role in `getProduct`.
-- The store shows customers the quantity left up to 20 only, not the real number (`maxShownLeft`). `/api/public/products` lists the products with `soldOut` and `next`, the id for the next page.
+- The store shows customers the quantity left up to 20 only, not the real number (`cartLimits.pieces`). `/api/public/products` lists the products with `soldOut` and `next`, the id for the next page.
 - `/products/12?v=57` opens on that variant when it is live, even if it is sold out. Otherwise the first variant in stock opens.
 - Before the first setup the store answers 503, so search engines come back later. A health check uses `/api/public/shop`.
 - The cart lives in two texts in `localStorage`: `cart` (`57x2,61x1`) and `cart-sent`, the last link opened in WhatsApp. The link reader checks both, so a broken value is an empty cart. `src/store/cart.ts` is the only file that touches them.
