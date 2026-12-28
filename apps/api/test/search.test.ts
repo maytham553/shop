@@ -129,6 +129,7 @@ it('puts exact matches before partial ones, and similar ones last', async () => 
     await add({ name: 'Zebrafish' });
     await add({ name: 'Cover', searchWords: 'zebra' });
     expect(await names('zebra')).toEqual(['Zebra', 'Cover', 'Zebrafish']);
+    expect(await names('zebraf')).toEqual(['Zebrafish', 'Cover', 'Zebra']);
 });
 
 it('refuses a text it cannot search', async () => {
@@ -384,7 +385,6 @@ describe('in a full shop', () => {
         'عباية',
         'حجاب',
         'كمامة',
-        'دواء',
         'مسبح',
         'خيمة',
         'بندقية',
@@ -442,6 +442,18 @@ describe('in a full shop', () => {
     it('does not take "ال" from "ألوان" to find "ديوان"', async () => {
         await add({ name: 'ديوان شعر' });
         expect(await names('ألوان')).toEqual(['ألوان خشبية']);
+    });
+
+    it.each([
+        ['تيشيرت', 'تي شيرت رجالي'],
+        ['wifi', 'Router Wi-Fi'],
+    ])('finds two words typed as one: %s', async (typed, name) => {
+        await add({ name });
+        expect(await names(typed)).toEqual([name]);
+    });
+
+    it('does not cut "ماء" to the start of "ماوس"', async () => {
+        expect(await names('ماء')).toEqual(['قنينة ماء رياضية', 'غلاية ماء كهربائية']);
     });
 
     it('accepts very long words', async () => {

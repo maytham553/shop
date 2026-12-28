@@ -111,13 +111,14 @@ function mayMean(word: string) {
 
 function isMistyped(word: string) {
     if (isNumber(word) || word.length < 4) return undefined;
+    const pattern = `%${word}%`;
     const wrongLetters = word.length < 8 ? 1 : 2;
     const swapped = Array.from(
         word.slice(1),
         (letter, at) => word.slice(0, at) + letter + word.charAt(at) + word.slice(at + 2),
     );
-    return sql`exists (
+    return sql`(replace(${products.searchText}, ' ', '') like ${pattern} or exists (
         select from unnest(string_to_array(${products.searchText}, ' ')) saved
         where saved in ${swapped} or levenshtein_less_equal(left(saved, 255), ${word.slice(0, 255)}, ${wrongLetters}) <= ${wrongLetters}
-    )`;
+    ))`;
 }
