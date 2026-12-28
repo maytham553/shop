@@ -244,7 +244,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 ## Pictures
 
 - Pictures live in S3-compatible storage, not on the server's disk. We use Cloudflare R2, and any compatible service works by changing settings only.
-- We use the basic operations alone (upload and delete), because R2 does not support all of S3: [S3 API compatibility](https://developers.cloudflare.com/r2/api/s3/api/).
+- We only upload. No picture is deleted, because restoring needs the old ones. Any other S3 operation needs a check first, because R2 does not support all of S3: [S3 API compatibility](https://developers.cloudflare.com/r2/api/s3/api/).
 - The code that knows S3 is in one file. The database stores the path without the domain, so changing the service or domain does not touch the data.
 - The id of a new product is reserved from the `product_ids` sequence when the first picture is chosen, so the folder is known before saving. Unused ids are fine.
 - One folder per product, and one folder per picture with its versions:
