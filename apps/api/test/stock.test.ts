@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addSampleData } from '../seed/sample-data.ts';
 import type { Database } from '../src/db/index.ts';
 import { lockVariants } from '../src/modules/catalog/index.ts';
+import { variants } from '../src/modules/catalog/schema.ts';
 import { orderCosts, sell, takeBack } from '../src/modules/inventory/index.ts';
 import { entries } from '../src/modules/inventory/schema.ts';
 import { startDatabase } from './database.ts';
@@ -264,6 +265,18 @@ describe('stock-in', () => {
         const watch = await addOne();
         await expectProblem(sendStock(1000, [[watch, 1]], wrong(watch)), 400, 'invalid_input');
         expect(await history()).toEqual([]);
+    });
+
+    it('refuses a color that is deleted while the stock-in waits', async () => {
+        const watch = await addOne();
+        const { saving } = await database.db.transaction(async (tx) => {
+            await lockVariants(tx, [watch]);
+            const waiting = sendStock(1000, [[watch, 1]]);
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            await tx.update(variants).set({ deletedAt: new Date() }).where(eq(variants.id, watch));
+            return { saving: waiting };
+        });
+        await expectProblem(saving, 409, 'product_changed');
     });
 
     it('refuses a deleted color and an unknown product', async () => {
@@ -528,6 +541,27 @@ describe('history', () => {
             { kind: 'in', quantity: 4, price: 2500 },
             { kind: 'in', quantity: 3, price: 1000, lines: both, by: 'سارة' },
         ]);
+    });
+
+    it('keeps a sale from two batches whole at the end of a page', async () => {
+        const watch = await addOne();
+        await stockIn(1000, [watch, 1]);
+        await stockIn(2000, [watch, 1]);
+        await sellOne([watch, 2]);
+        for (let index = 0; index < 49; index += 1) await stockIn(3000, [watch, 1]);
+
+        const first = await history();
+        expect(first).toHaveLength(50);
+        expect(first.at(-1)).toMatchObject({ kind: 'sale', quantity: -2 });
+        expect(await history(first.at(-1)?.id)).toMatchObject([{ kind: 'in' }, { kind: 'in' }]);
+    });
+
+    it('keeps two changes to one order apart', async () => {
+        const watch = await addOne();
+        await stockIn(1000, [watch, 5]);
+        await sellOne([watch, 1]);
+        await sellOne([watch, 2]);
+        expect((await history()).map(({ quantity }) => quantity)).toEqual([-2, -1, 5]);
     });
 
     it('reaches an old stock-in page by page while rows are added, and corrects its price', async () => {

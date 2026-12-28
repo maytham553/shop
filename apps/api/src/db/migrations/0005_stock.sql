@@ -1,8 +1,8 @@
 CREATE SEQUENCE "public"."history_ids" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1;--> statement-breakpoint
 CREATE TABLE "batches" (
 	"id" integer PRIMARY KEY DEFAULT nextval('history_ids') NOT NULL,
-	"user_id" integer NOT NULL,
 	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"user_id" integer NOT NULL,
 	"code" uuid NOT NULL,
 	"product_id" integer NOT NULL,
 	"price" bigint NOT NULL,
@@ -12,8 +12,8 @@ CREATE TABLE "batches" (
 --> statement-breakpoint
 CREATE TABLE "entries" (
 	"id" integer PRIMARY KEY DEFAULT nextval('history_ids') NOT NULL,
-	"user_id" integer NOT NULL,
 	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"user_id" integer NOT NULL,
 	"batch_id" integer NOT NULL,
 	"variant_id" integer NOT NULL,
 	"kind" text NOT NULL,
@@ -24,8 +24,8 @@ CREATE TABLE "entries" (
 --> statement-breakpoint
 CREATE TABLE "wholesale_changes" (
 	"id" integer PRIMARY KEY DEFAULT nextval('history_ids') NOT NULL,
-	"user_id" integer NOT NULL,
 	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"user_id" integer NOT NULL,
 	"batch_id" integer NOT NULL,
 	"old_price" bigint NOT NULL,
 	"new_price" bigint NOT NULL

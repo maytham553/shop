@@ -1,5 +1,5 @@
 {
-  "id": "fb372910-42c7-415b-983f-b6183d1c9669",
+  "id": "a25ce993-f114-45f7-b296-5e643f760ce5",
   "prevId": "66a493de-034d-437e-bdac-11a4ccdcf3dd",
   "version": "7",
   "dialect": "postgresql",
@@ -177,18 +177,18 @@
           "notNull": true,
           "default": "nextval('history_ids')"
         },
-        "user_id": {
-          "name": "user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "at": {
           "name": "at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
         },
         "product_id": {
           "name": "product_id",
@@ -466,18 +466,18 @@
           "notNull": true,
           "default": "nextval('history_ids')"
         },
-        "user_id": {
-          "name": "user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "at": {
           "name": "at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
         },
         "code": {
           "name": "code",
@@ -586,18 +586,18 @@
           "notNull": true,
           "default": "nextval('history_ids')"
         },
-        "user_id": {
-          "name": "user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "at": {
           "name": "at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
         },
         "batch_id": {
           "name": "batch_id",
@@ -753,18 +753,18 @@
           "notNull": true,
           "default": "nextval('history_ids')"
         },
-        "user_id": {
-          "name": "user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "at": {
           "name": "at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
         },
         "batch_id": {
           "name": "batch_id",

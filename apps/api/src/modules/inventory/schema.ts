@@ -1,11 +1,16 @@
 import type { EntryKind } from '@shop/contracts';
 import { bigint, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
-import { historyColumns, products, variants } from '../catalog/schema.ts';
+import { historyColumns } from '../../db/history.ts';
+import { products, variants } from '../catalog/schema.ts';
+import { users } from '../users/schema.ts';
 
 export const batches = pgTable(
     'batches',
     {
         ...historyColumns(),
+        userId: integer('user_id')
+            .notNull()
+            .references(() => users.id),
         code: uuid().notNull().unique(),
         productId: integer('product_id')
             .notNull()
@@ -20,6 +25,9 @@ export const entries = pgTable(
     'entries',
     {
         ...historyColumns(),
+        userId: integer('user_id')
+            .notNull()
+            .references(() => users.id),
         batchId: integer('batch_id')
             .notNull()
             .references(() => batches.id),
@@ -42,6 +50,9 @@ export const wholesaleChanges = pgTable(
     'wholesale_changes',
     {
         ...historyColumns(),
+        userId: integer('user_id')
+            .notNull()
+            .references(() => users.id),
         batchId: integer('batch_id')
             .notNull()
             .references(() => batches.id),

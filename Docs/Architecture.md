@@ -109,7 +109,7 @@ Vite describes its SSR interface as low level and meant for library authors, alt
 
 ## Import direction between modules
 
-Nothing is imported against this direction, not even a type. The only exception: a `schema.ts` may import another module's `schema.ts` in any direction, for `.references()` only and never for a query. `inventory/schema.ts` also takes `historyColumns` from `catalog/schema.ts`, so that all history rows share one id sequence. The table is repeated in `.dependency-cruiser.cjs`, which checks it:
+Nothing is imported against this direction, not even a type. The only exception: a `schema.ts` may import another module's `schema.ts` in any direction, for `.references()` only and never for a query. The table is repeated in `.dependency-cruiser.cjs`, which checks it:
 
 ```text
 settings, users, inventory   import no module
@@ -125,7 +125,7 @@ How the hard cases are solved:
 | --- | --- |
 | Product list with stock left and wholesale price | `catalog` reads its products, asks `inventory` about the variant ids and returns one response |
 | Stock-in and corrections | The routes are in `catalog`: it checks that the variants belong to the product and locks them, then calls `inventory` |
-| Product history | `catalog` merges price changes with stock-ins, entries and wholesale corrections from `inventory`. All of them take their id from the `history_ids` sequence, so the newest has the highest id and `?before=<id>` works as in every list. The order number is stored in the entry |
+| Product history | `catalog` merges price changes with stock-ins, entries and wholesale corrections from `inventory`. All of them take their id from the `history_ids` sequence in `src/db/history.ts`, so the newest has the highest id and `?before=<id>` works as in every list. The order number is stored in the entry |
 | Search | One function in `catalog`, with two different responses for customers and staff |
 | Currency lock | Adding a product calls `lockCurrency(tx, currency)` in its own transaction, with the currency its price was typed in, so the product form sends that currency. A price typed before a currency change is refused with `currency_changed`. `settings` never asks about products |
 | Confirming an order | `catalog` locks the variants and returns price and name, then `inventory` deducts, in one transaction opened by `orders`. `lockVariants` in `catalog` takes the locks |
