@@ -97,8 +97,8 @@
         "set.mylang": "Admin language",
         "status.new": "New",
         "status.out": "Out for delivery",
-        "status.done": "Delivered",
-        "status.off": "Cancelled",
+        "status.delivered": "Delivered",
+        "status.cancelled": "Cancelled",
         "orders.search": "Order number or phone",
         "orders.none": "No order with this number",
         "orders.back": "All orders",
@@ -251,6 +251,11 @@
         "error.stock_in_needed": "This product has no stock entry yet. Use \"Add stock\" first.",
         "error.not_enough_stock": "There are not enough pieces in stock.",
         "item.hide.title": "Hide pieces in stock?",
-        "qty.unclear": "Write a whole number, such as {n}."
+        "qty.unclear": "Write a whole number, such as {n}.",
+        "orders.none.here": "No orders here",
+        "order.phone.wrong": "Write the full phone number, such as 0770 000 0000.",
+        "order.final.high": "This cannot be more than the goods price, {m}.",
+        "error.product_deleted": "A product here was deleted from the shop. Remove it, then confirm again.",
+        "error.price_changed": "A price has changed since you opened this page. Check the new total, then confirm again."
     }
 }

@@ -97,8 +97,8 @@
         "set.mylang": "لغة الإدارة",
         "status.new": "جديد",
         "status.out": "خارج للتوصيل",
-        "status.done": "تم التسليم",
-        "status.off": "ملغي",
+        "status.delivered": "تم التسليم",
+        "status.cancelled": "ملغي",
         "orders.search": "رقم الطلب أو الهاتف",
         "orders.none": "لا يوجد طلب بهذا الرقم",
         "orders.back": "كل الطلبات",
@@ -251,6 +251,11 @@
         "error.stock_in_needed": "لا يوجد إدخال لهذا المنتج بعد. ابدأ بـ«إدخال بضاعة».",
         "error.not_enough_stock": "القطع المتبقية لا تكفي.",
         "item.hide.title": "إخفاء قطع متبقية؟",
-        "qty.unclear": "اكتب عدداً صحيحاً، مثل {n}."
+        "qty.unclear": "اكتب عدداً صحيحاً، مثل {n}.",
+        "orders.none.here": "لا توجد طلبات هنا",
+        "order.phone.wrong": "اكتب رقم الهاتف كاملاً، مثل ⁦0770 000 0000⁩.",
+        "order.final.high": "لا يمكن أن يزيد على سعر البضاعة، {m}.",
+        "error.product_deleted": "أحد المنتجات هنا حُذف من المحل. أزِله ثم أكّد من جديد.",
+        "error.price_changed": "تغيّر أحد الأسعار منذ فتح الصفحة. راجع المجموع الجديد ثم أكّد من جديد."
     }
 }
