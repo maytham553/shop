@@ -109,7 +109,7 @@ Vite describes its SSR interface as low level and meant for library authors, alt
 
 ## Import direction between modules
 
-Nothing is imported against this direction, not even a type. The only exception: a `schema.ts` may import another module's `schema.ts` in any direction, for `.references()` only and never for a query. The table is repeated in `.dependency-cruiser.cjs`, which checks it:
+Nothing is imported against this direction, not even a type. The only exception: a `schema.ts` may import another module's `schema.ts` in any direction, for `.references()` only and never for a query. `inventory/schema.ts` also takes `historyColumns` from `catalog/schema.ts`, so that all history rows share one id sequence. The table is repeated in `.dependency-cruiser.cjs`, which checks it:
 
 ```text
 settings, users, inventory   import no module
@@ -125,10 +125,10 @@ How the hard cases are solved:
 | --- | --- |
 | Product list with stock left and wholesale price | `catalog` reads its products, asks `inventory` about the variant ids and returns one response |
 | Stock-in and corrections | The routes are in `catalog`: it checks that the variants belong to the product and locks them, then calls `inventory` |
-| Product history | `catalog` merges price changes with entries from `inventory`. The order number is stored in the entry |
+| Product history | `catalog` merges price changes with stock-ins, entries and wholesale corrections from `inventory`. All of them take their id from the `history_ids` sequence, so the newest has the highest id and `?before=<id>` works as in every list. The order number is stored in the entry |
 | Search | One function in `catalog`, with two different responses for customers and staff |
 | Currency lock | Adding a product calls `lockCurrency(tx, currency)` in its own transaction, with the currency its price was typed in, so the product form sends that currency. A price typed before a currency change is refused with `currency_changed`. `settings` never asks about products |
-| Confirming an order | `catalog` locks the variants and returns price and name, then `inventory` deducts, in one transaction opened by `orders` |
+| Confirming an order | `catalog` locks the variants and returns price and name, then `inventory` deducts, in one transaction opened by `orders`. `lockVariants` in `catalog` takes the locks |
 | Order profit | `orders` asks `inventory` for the cost of the orders |
 | Staff names | From `users`, by id |
 | Ending sessions | `endAllSessions` in `users`, called by "Sign out of all devices" and by lifting a ban, in the same transaction. A ban only sets `banned_at` and keeps the sessions: the check on every request stops the person, and the session is how it can answer "Account not found." |
@@ -167,6 +167,12 @@ These are hard to change after building, so no feature decides them again.
 - Batch: product, wholesale price per piece, note. One stock-in for several variants is one batch.
 - Entry: batch, variant, kind, signed quantity, order number. Insert only. The quantity is calculated, never stored in a column.
 - Correcting a wholesale price changes the batch price alone, and the old one is kept in its own table.
+- `inventory` does not lock variants. Whoever calls `addStock`, `sell`, `takeBack` or `correctCounts` first locks the variants in the same transaction, and `inventory` then reads the quantities. A stock-in and a count correction lock all variants of the product, not the product row, and do not change its `version`.
+- Orders use three functions. `sell(tx, { orderNumber, userId, lines })` takes from the oldest batches, or throws `not_enough_stock` and writes nothing. `takeBack` receives the same and returns to the batches the order took from. It throws the same error for more than the order still holds. `orderCosts(db, orderNumbers)` gives the cost of each order at today's corrected prices, and leaves out an order without entries.
+- A stock-in carries a `code` made when its screen opens. The same code again answers 409 `stock_exists`.
+- A count correction sends the recorded number the person saw beside the counted one. If the recorded one is no longer true, the answer is 409 `count_changed` and nothing is saved.
+- An edit that would hide variants with pieces answers 409 `pieces_hidden`, and the form asks. Sending it again with `hidePieces` saves it.
+- The limits are 100,000 pieces in one line and 10,000,000,000 smallest units in one price, so the cost of a line stays far below the largest safe whole number.
 - Oldest first, by batch time then id. A partial return starts from the last batch taken from.
 - An upward count correction is attached to the variant's latest batch, or else the product's latest batch. If there is no batch it is refused, and a stock-in is required.
 
