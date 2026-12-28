@@ -1,5 +1,14 @@
+import { goodsPrice } from '@shop/contracts';
 import { expect, it } from 'vitest';
-import { addVariant, canSell, changeQuantity, linkLines, priceAfter, refreshLines } from '../src/admin/orders/draft.ts';
+import {
+    addVariant,
+    changeQuantity,
+    linesToSend,
+    linkLines,
+    priceAfter,
+    refreshLines,
+    type DraftLine,
+} from '../src/admin/orders/draft.ts';
 
 const watch = {
     id: 1,
@@ -40,11 +49,18 @@ it('keeps the lines of a link that cannot be sold until the person removes them'
     const asked = [1, 2, 3].map((variantId) => ({ variantId, quantity: 2 }));
     const variants = [watch, { ...watch, id: 2, left: 0 }, { ...watch, id: 3, deleted: true }];
     const lines = changeQuantity(linkLines(asked, variants) ?? [], 1, 1);
-    expect(lines.map(({ variant }) => [variant.id, canSell(variant)])).toEqual([
-        [1, true],
-        [2, false],
-        [3, false],
-    ]);
+    expect(lines).toHaveLength(3);
+    expect(linesToSend(lines)).toEqual([{ variantId: 1, quantity: 1, price: 100 }]);
+});
+
+it('keeps the discount when a line sells out, and when it is then removed', () => {
+    const cable = { ...watch, id: 2, price: 30 };
+    const priceOf = (lines: DraftLine[]) => priceAfter(goodsPrice(linesToSend(lines)), 20);
+    const lines = addVariant(addVariant([], watch), cable);
+    expect(priceOf(lines)).toBe(110);
+    const refreshed = refreshLines(lines, [watch, { ...cable, left: 0 }]);
+    expect(priceOf(refreshed)).toBe(80);
+    expect(priceOf(changeQuantity(refreshed, 2, 0))).toBe(80);
 });
 
 it('refuses a whole link with a product that the shop never had', () => {

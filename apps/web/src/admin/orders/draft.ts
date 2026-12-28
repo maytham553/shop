@@ -8,15 +8,21 @@ export interface DraftLine {
     oldPrice: number | null;
 }
 
-export function canSell({ deleted, left }: SaleVariant) {
-    return !deleted && left > 0;
+export function canSell({ variant }: DraftLine) {
+    return !variant.deleted && variant.left > 0;
+}
+
+export function linesToSend(lines: DraftLine[]) {
+    return lines
+        .filter(canSell)
+        .map(({ variant, quantity }) => ({ variantId: variant.id, quantity, price: variant.price }));
 }
 
 export function linkLines(asked: CartLine[], variants: SaleVariant[]) {
     const lines = asked.flatMap(({ variantId, quantity }): DraftLine[] => {
         const variant = variants.find(({ id }) => id === variantId);
         if (!variant) return [];
-        const available = canSell(variant) ? Math.min(quantity, variant.left) : quantity;
+        const available = variant.left > 0 ? Math.min(quantity, variant.left) : quantity;
         return [{ variant, quantity: available, asked: quantity, oldPrice: null }];
     });
     return lines.length === asked.length ? lines : null;

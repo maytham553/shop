@@ -14,7 +14,7 @@ import { MoneyField } from '../money-field.tsx';
 import { Page } from '../page.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
 import { splitStyle } from '../../shared/split.ts';
-import { addVariant, canSell, changeQuantity, priceAfter, refreshLines } from './draft.ts';
+import { addVariant, changeQuantity, linesToSend, priceAfter, refreshLines } from './draft.ts';
 import { LineRows } from './line-rows.tsx';
 import { confirmOrder, loadVariants, type NewOrder } from './load.ts';
 import { ProductSearch } from './product-search.tsx';
@@ -101,9 +101,7 @@ function NewOrderForm({ start }: Readonly<{ start: NewOrderStart }>) {
     const [fee, setFee] = useState<number | null>(start.deliveryFee);
     const [justChanged, setJustChanged] = useState(false);
 
-    const sent = lines
-        .filter(({ variant }) => canSell(variant))
-        .map(({ variant, quantity }) => ({ variantId: variant.id, quantity, price: variant.price }));
+    const sent = linesToSend(lines);
     const goods = goodsPrice(sent);
     const price = priceAfter(goods, discount);
     const isDirect = kind === 'direct';

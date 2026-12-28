@@ -39,7 +39,7 @@ function LineRow({ line, onChange }: LineRowProps) {
     const { variant, quantity } = line;
     return (
         <li className="flex items-start gap-3 py-3">
-            <div className={canSell(variant) ? '' : 'opacity-45'}>
+            <div className={canSell(line) ? '' : 'opacity-45'}>
                 <Picture path={variant.picture} alt="" use="thumb" />
             </div>
             <div className="grid min-w-0 flex-1 gap-0.5">
@@ -48,7 +48,7 @@ function LineRow({ line, onChange }: LineRowProps) {
                     <Problem {...line} />
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
-                    {canSell(variant) ? (
+                    {canSell(line) ? (
                         <>
                             <Stepper
                                 name={[variant.name, variant.label].filter(Boolean).join(' · ')}
