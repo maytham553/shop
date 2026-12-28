@@ -1,0 +1,337 @@
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { pageSize } from '@shop/contracts';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { shopSettings } from '../src/modules/settings/schema.ts';
+import { webRoutes, type StoreServer } from '../src/web.ts';
+import { startDatabase } from './database.ts';
+import { createTestApp, openShop, sendJson, signInAs, siteUrl } from './test-app.ts';
+
+interface PublicProduct {
+    colors: { id: number }[];
+    variants: { id: number; colorId: number; valueId: number | null; left: number }[];
+}
+
+const web = new URL('../../web/', import.meta.url);
+const secrets = { wholesale: 77_123, searchWords: 'hiddenword', barcode: '6299999999999', pieces: 4321 };
+
+let database: Awaited<ReturnType<typeof startDatabase>>;
+let app: ReturnType<typeof createTestApp>;
+let main: Awaited<ReturnType<typeof signInAs>>;
+let lastId = 0;
+
+beforeAll(async () => {
+    database = await startDatabase();
+    await openShop(database.db);
+    app = createTestApp(database);
+    app.route(
+        '/',
+        webRoutes({
+            db: database.db,
+            siteUrl,
+            callApi: (path) => app.request(path),
+            folder: fileURLToPath(web),
+            loadStore: () => import(new URL('src/store/server.tsx', web).pathname) as Promise<StoreServer>,
+        }),
+    );
+    main = await signInAs(app, database.db, 'main');
+});
+afterAll(() => database.stop());
+beforeEach(() => database.db.update(shopSettings).set({ language: 'en', currency: 'IQD', currencyDecimals: 0 }));
+
+async function add(changes: { colors?: string[]; values?: string[]; [field: string]: unknown } = {}) {
+    lastId += 1;
+    const { colors = [''], values = [], ...fields } = changes;
+    const response = await sendJson(main, 'POST', '/api/main/products', {
+        id: lastId,
+        currency: 'IQD',
+        name: 'Watch',
+        price: 85_000,
+        description: '',
+        optionName: values.length > 0 ? 'Size' : '',
+        searchWords: secrets.searchWords,
+        barcode: '',
+        colors: colors.map((name, index) => ({ name, picture: picture(index), deleted: false })),
+        values: values.map((name) => ({ name, deleted: false })),
+        ...fields,
+    });
+    expect(response.status).toBe(204);
+    return lastId;
+}
+
+function picture(index: number) {
+    return `products/${String(lastId)}/${String(index).padStart(12, '0')}`;
+}
+
+async function stock(id: number, pieces: number[]) {
+    const { variants } = await readProduct(id);
+    const lines = variants
+        .map((variant, index) => ({ variantId: variant.id, quantity: pieces[index] ?? 0 }))
+        .filter(({ quantity }) => quantity > 0);
+    const body = { code: randomUUID(), price: secrets.wholesale, note: 'secret note', lines };
+    expect((await sendJson(main, 'POST', `/api/main/products/${String(id)}/stock`, body)).status).toBe(204);
+}
+
+async function open(path: string, status = 200) {
+    const response = await app.request(path);
+    expect(response.status, path).toBe(status);
+    return response.text();
+}
+
+async function readProduct(id: number) {
+    const text = await open(`/api/public/products/${String(id)}`);
+    return (JSON.parse(text) as { product: PublicProduct }).product;
+}
+
+const openProduct = (id: number, query = '') => open(`/products/${String(id)}${query}`);
+
+function openAddresses(html: string) {
+    return [...html.matchAll(/<a href="([^"]*)"[^>]*aria-current="true"/g)].map(([, address]) => address);
+}
+
+function structuredData(html: string) {
+    const [, json = ''] = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html) ?? [];
+    return JSON.parse(json) as { name: string; description?: string; offers: Record<string, string> };
+}
+
+describe('what leaves the server', () => {
+    it('holds no wholesale price, search words, barcode, note or real quantity', async () => {
+        const id = await add({ name: 'Private', barcode: secrets.barcode });
+        await stock(id, [secrets.pieces]);
+        const addresses = [
+            '/',
+            '/?q=Private',
+            `/?q=${secrets.searchWords}`,
+            `/products/${String(id)}`,
+            '/api/public/products',
+            '/api/public/products/search?q=Private',
+            `/api/public/products/${String(id)}`,
+        ];
+        for (const address of addresses) {
+            const text = (await open(address)).replaceAll(/<input[^>]*>|<title>.*?<\/title>/g, '');
+            expect(text, address).toContain('Private');
+            for (const secret of [...Object.values(secrets), 'wholesale', 'barcode', 'searchWords', 'secret note']) {
+                expect(text, address).not.toContain(String(secret));
+            }
+        }
+    });
+
+    it('has exactly the agreed fields', async () => {
+        const id = await add({ colors: ['Black'], values: ['41'], description: 'Long life' });
+        await stock(id, [secrets.pieces]);
+        const product = await readProduct(id);
+        const [variant] = product.variants;
+        const [color] = product.colors;
+        expect(product).toEqual({
+            id,
+            name: 'Watch',
+            price: 85_000,
+            description: 'Long life',
+            optionName: 'Size',
+            colors: [{ id: color?.id, name: 'Black', picture: picture(0) }],
+            values: [{ id: variant?.valueId, name: '41' }],
+            variants: [{ id: variant?.id, colorId: color?.id, valueId: variant?.valueId, left: 20 }],
+        });
+        const { products } = JSON.parse(await open('/api/public/products')) as { products: unknown[] };
+        expect(products[0]).toEqual({ id, name: 'Watch', price: 85_000, picture: picture(0), soldOut: false });
+    });
+
+    it.each([
+        [0, 0],
+        [3, 3],
+        [20, 20],
+        [21, 20],
+    ])('shows %i pieces as %i', async (pieces, left) => {
+        const id = await add();
+        if (pieces > 0) await stock(id, [pieces]);
+        expect((await readProduct(id)).variants).toMatchObject([{ left }]);
+    });
+});
+
+describe('product page', () => {
+    it('is complete before any JavaScript', async () => {
+        const id = await add({
+            colors: ['Black', 'Rose'],
+            values: ['41', '45'],
+            description: 'First line\nSecond line',
+        });
+        const html = await openProduct(id);
+        for (const text of [
+            'Watch',
+            'IQD 85,000',
+            'Black',
+            'Size',
+            '41',
+            '45',
+            'First line\nSecond line',
+            'Sold out',
+        ]) {
+            expect(html.replaceAll('\u00a0', ' ')).toContain(text);
+        }
+        for (const variant of (await readProduct(id)).variants.filter(({ left }) => left > 0)) {
+            expect(html).toContain(`href="/products/${String(id)}?v=${String(variant.id)}"`);
+        }
+        expect(html).toContain(`src="https://pictures.example/${picture(0)}/600.webp"`);
+    });
+
+    it('opens the variant of a label link, even a sold-out one, and without it the first in stock', async () => {
+        const id = await add({ colors: ['Black', 'Rose'], values: ['41', '45'] });
+        const other = await readProduct(await add());
+        await stock(id, [0, 0, 5]);
+        const [, soldOut, inStock] = (await readProduct(id)).variants;
+        const address = (variant?: { id: number }) => `/products/${String(id)}?v=${String(variant?.id)}`;
+
+        const first = await openProduct(id);
+        expect(openAddresses(first)).toEqual([address(inStock), address(inStock)]);
+        expect(first).not.toContain('Sold out');
+
+        const label = await openProduct(id, `?v=${String(soldOut?.id)}`);
+        expect(label).toContain('Sold out');
+        expect(label).toMatch(/aria-disabled="true" aria-current="true"[^>]*><bdi>45</);
+
+        for (const wrong of [other.variants[0]?.id, 999_999, 'x', '']) {
+            expect(openAddresses(await openProduct(id, `?v=${String(wrong)}`))).toEqual(openAddresses(first));
+        }
+        expect(label).toContain(`<link rel="canonical" href="${siteUrl}/products/${String(id)}"/>`);
+    });
+
+    it('keeps a name and description inside the page', async () => {
+        const text = `</script><script>alert(1)</script><!--head--><!--body--> "quoted" 'single' $& $\` &lt;`;
+        const id = await add({ name: text, description: text });
+        for (const html of [await openProduct(id), await open('/')]) {
+            expect(html).not.toContain('<script>alert');
+            expect(html).not.toContain('</script><script');
+            expect(html.match(/<\/html>/g)).toHaveLength(1);
+        }
+        const html = await openProduct(id);
+        expect(structuredData(html)).toMatchObject({ name: text, description: text });
+        const island = /data-island="([^"]*)"/.exec(html)?.[1] ?? '';
+        const unescaped = island
+            .replaceAll('&quot;', '"')
+            .replaceAll('&#x27;', "'")
+            .replaceAll('&lt;', '<')
+            .replaceAll('&gt;', '>')
+            .replaceAll('&amp;', '&');
+        expect(JSON.parse(unescaped)).toMatchObject({ product: { name: text, description: text } });
+    });
+
+    it.each([
+        ['IQD', 0, '85000'],
+        ['USD', 2, '850.00'],
+        ['KWD', 3, '85.000'],
+    ])('tells search engines the price in %s with %i decimals', async (currency, currencyDecimals, price) => {
+        const id = await add();
+        await database.db.update(shopSettings).set({ currency, currencyDecimals });
+        const offer = { price, priceCurrency: currency };
+        expect(structuredData(await openProduct(id)).offers).toMatchObject({
+            ...offer,
+            availability: 'https://schema.org/OutOfStock',
+        });
+        await stock(id, [1]);
+        expect(structuredData(await openProduct(id)).offers).toMatchObject({
+            ...offer,
+            availability: 'https://schema.org/InStock',
+        });
+    });
+
+    it('describes itself when its link is shared', async () => {
+        const html = await openProduct(await add({ name: 'Speaker', description: 'Loud' }));
+        expect(html).toContain('<title>Speaker · Example</title>');
+        expect(html).toContain('<meta name="description" content="Loud"/>');
+        expect(html).toContain('<meta property="og:title" content="Speaker"/>');
+        expect(html).toContain(`<meta property="og:image" content="https://pictures.example/${picture(0)}/600.webp"/>`);
+    });
+
+    it('answers 404 for a deleted, missing or wrong product', async () => {
+        const id = String(await add());
+        expect((await sendJson(main, 'DELETE', `/api/main/products/${id}`)).status).toBe(204);
+        for (const wrong of [id, '999999', 'abc', '1.5e3']) {
+            const response = await app.request(`/products/${wrong}`);
+            expect(response.status, wrong).toBe(404);
+        }
+        expect(await open(`/products/${id}`, 404)).toContain('This product is no longer available');
+        expect(await open('/')).not.toContain(`href="/products/${id}"`);
+    });
+});
+
+describe('products page', () => {
+    it('needs no JavaScript, and its search is a form', async () => {
+        await add({ name: 'Loudspeaker' });
+        const html = await open('/?q=loudspeaker');
+        expect(html).toContain('Loudspeaker');
+        expect(html).not.toContain('Watch');
+        expect(html).toContain('name="q" value="loudspeaker"');
+        expect(html).toContain('content="noindex"');
+        for (const page of [html, await open('/')]) expect(page).not.toContain('<script');
+    });
+
+    it('says when nothing is found, and shows every product for an empty search', async () => {
+        const none = await open('/?q=%22%3E%3Cscript%3Exyz');
+        expect(none).toContain('No results');
+        expect(none).not.toContain('"><script>');
+        expect(await open('/?q=+')).toContain('Loudspeaker');
+    });
+
+    it('leads to every product through ordinary links', async () => {
+        while (lastId < pageSize * 2 + 1) await add();
+        const hidden = new Set(await deletedIds());
+        const seen: number[] = [];
+        let next: string | undefined = '/';
+        while (next) {
+            const html = await open(next);
+            seen.push(...[...html.matchAll(/href="\/products\/(\d+)"/g)].map(([, id]) => Number(id)));
+            next = /href="(\/\?before=\d+)"/.exec(html)?.[1];
+        }
+        const all = Array.from({ length: lastId }, (_, index) => lastId - index).filter((id) => !hidden.has(id));
+        expect(seen).toEqual(all);
+
+        const sitemap = await open('/sitemap.xml');
+        expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, address]) => address)).toEqual([
+            `${siteUrl}/`,
+            ...all.map((id) => `${siteUrl}/products/${String(id)}`),
+        ]);
+        expect(await open('/robots.txt')).toContain(`Disallow: /admin/\n\nSitemap: ${siteUrl}/sitemap.xml`);
+    });
+});
+
+async function deletedIds() {
+    const response = await main.request('/api/main/products/deleted');
+    return ((await response.json()) as { products: { id: number }[] }).products.map(({ id }) => id);
+}
+
+describe('the shop', () => {
+    it('has its language, direction and color in the first HTML', async () => {
+        await database.db.update(shopSettings).set({ language: 'ar', accent: 'green' });
+        expect(await open('/')).toContain('<html lang="ar" dir="rtl" style="--color-accent: #0b6b57">');
+    });
+
+    it('shows a changed price at the next visit', async () => {
+        const response = await app.request(`/products/${String(await add())}`);
+        expect(response.headers.get('cache-control')).toBe('no-cache');
+    });
+
+    it('answers 500 with the error page when the products cannot be read', async () => {
+        vi.spyOn(console, 'error').mockReturnValue();
+        const broken = webRoutes({
+            db: database.db,
+            siteUrl,
+            callApi: (path) => (path.includes('products') ? new Response(null, { status: 500 }) : app.request(path)),
+            folder: fileURLToPath(web),
+            loadStore: () => import(new URL('src/store/server.tsx', web).pathname) as Promise<StoreServer>,
+        });
+        const response = await broken.request('/?q=watch');
+        expect(response.status).toBe(500);
+        const html = await response.text();
+        expect(html).toContain('Example');
+        expect(html).toContain('Could not connect');
+        expect(html).toContain('href="/?q=watch"');
+    });
+
+    it('is closed before the first setup, and search engines do not save that page', async () => {
+        await database.db.delete(shopSettings);
+        const html = await open('/', 503);
+        expect(html).toContain('The shop is not open yet');
+        expect(html).toContain('content="noindex"');
+        expect(html).not.toContain('Watch');
+    });
+});

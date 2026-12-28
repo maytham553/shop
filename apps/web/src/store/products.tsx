@@ -1,0 +1,70 @@
+import { Badge } from '../shared/badge.tsx';
+import { buttonStyle } from '../shared/button.tsx';
+import { useTranslate } from '../shared/context.tsx';
+import { Money } from '../shared/money.tsx';
+import { PageMessage } from '../shared/page-message.tsx';
+import { Picture } from '../shared/picture.tsx';
+import { productAddress } from './addresses.ts';
+import type { ListedProduct } from './api.ts';
+
+const firstOnScreen = 4;
+
+interface TileProps {
+    readonly product: ListedProduct;
+    readonly eager: boolean;
+}
+
+function Tile({ product: { id, name, price, picture, soldOut, variant }, eager }: TileProps) {
+    const translate = useTranslate();
+    return (
+        <li>
+            <a href={productAddress(id, variant?.id)} className="grid content-start justify-items-start gap-1">
+                <div className={`mb-1.5 w-full ${soldOut ? 'opacity-45' : ''}`}>
+                    <Picture path={picture} alt="" use="list" eager={eager} />
+                </div>
+                <bdi className="text-[0.9375rem] leading-[1.45] wrap-anywhere text-muted">{name}</bdi>
+                {variant?.label && <bdi className="text-sm wrap-anywhere text-muted">{variant.label}</bdi>}
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Money amount={price} className={`text-[1.0625rem] font-semibold ${soldOut ? 'text-muted' : ''}`} />
+                    {soldOut && <Badge tone="danger">{translate('store.out')}</Badge>}
+                </span>
+            </a>
+        </li>
+    );
+}
+
+interface ProductsProps {
+    readonly products: ListedProduct[];
+    readonly next: number | null;
+    readonly searched: string;
+}
+
+export function Products({ products, next, searched }: ProductsProps) {
+    const translate = useTranslate();
+    if (products.length === 0) {
+        if (!searched) {
+            return <PageMessage icon="shop" title={translate('store.empty')} body={translate('store.empty.body')} />;
+        }
+        return (
+            <PageMessage icon="search" title={translate('store.none')} body={translate('store.none.body')}>
+                <a href="/" className={buttonStyle()}>
+                    {translate('store.all')}
+                </a>
+            </PageMessage>
+        );
+    }
+    return (
+        <>
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-5">
+                {products.map((product, index) => (
+                    <Tile key={product.id} product={product} eager={index < firstOnScreen} />
+                ))}
+            </ul>
+            {next !== null && (
+                <a href={`/?before=${String(next)}`} className={`mt-4 self-center ${buttonStyle()}`}>
+                    {translate('store.more')}
+                </a>
+            )}
+        </>
+    );
+}

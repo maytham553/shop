@@ -1,23 +1,9 @@
-import { PicturesUrlContext } from '../shared/context.tsx';
-import { browserLanguage, loadLocale } from '../shared/locale.ts';
-import { LoadError } from '../shared/page-message.tsx';
-import { loadShop } from '../shared/shop.ts';
-import { start } from '../shared/start.tsx';
-import { Store } from './store.tsx';
+import { hydrateRoot } from 'react-dom/client';
+import { loadLocale } from '../shared/locale.ts';
+import { ProductIsland, type ProductIslandData } from './product-island.tsx';
 
-const details = await loadShop().catch(() => null);
-
-start(
-    await loadLocale(details?.shop?.language ?? browserLanguage()),
-    details ? (
-        <PicturesUrlContext value={details.picturesUrl}>
-            <Store shop={details.shop} />
-        </PicturesUrlContext>
-    ) : (
-        <LoadError
-            onRetry={() => {
-                location.reload();
-            }}
-        />
-    ),
-);
+const island = document.getElementById('product');
+if (!island?.dataset.island) throw new Error('#product is missing');
+const data = JSON.parse(island.dataset.island) as ProductIslandData;
+const locale = await loadLocale(document.documentElement.lang);
+hydrateRoot(island, <ProductIsland locale={locale} data={data} />);
