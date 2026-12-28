@@ -148,7 +148,7 @@ Supported for stock-in, invoices and more.
 
 ### Reports
 
-One page: day and month, sales per staff member, and what is running low. More can be added later.
+One page: today, this month and last month, sales per staff member, and what is running low. More can be added later.
 
 ### Building rules
 
