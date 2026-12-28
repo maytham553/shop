@@ -1,4 +1,4 @@
-import { orderStates, type OrderState } from '@shop/contracts';
+import { orderStates, type OrderState, type Role, type Settlement } from '@shop/contracts';
 import { redirect } from 'react-router';
 import { api, ApiError } from '../../shared/api.ts';
 import { loadLocale } from '../../shared/locale.ts';
@@ -13,17 +13,30 @@ async function searchOrders(typed: string) {
     return (await (await api.api.orders.search.$get({ query: { q: typed } })).json()).orders;
 }
 
+async function loadOwed() {
+    return (await (await api.api.main.orders.owed.$get()).json()).orders;
+}
+
+export async function moveOrders(state: Settlement['state'], orders: Settlement['orders']) {
+    return (await (await api.api.main.orders.state.$post({ json: { state, orders } })).json()).orders;
+}
+
 async function loadCounts() {
     return (await (await api.api.orders.counts.$get()).json()).counts;
 }
 
-export async function loadOrdersPage(address: string) {
+export async function loadOrdersPage(address: string, role: Role) {
     const { searchParams } = new URL(address);
     const typed = searchParams.get('q')?.trim() ?? '';
     const state = orderStates.find((known) => known === searchParams.get('state')) ?? 'new';
-    if (typed) return { typed, state, orders: await searchOrders(typed), counts: {} };
-    const [orders, counts] = await Promise.all([loadOrders(state), loadCounts()]);
-    return { typed, state, orders, counts };
+    if (typed) return { typed, state, orders: await searchOrders(typed), owed: null, counts: {} };
+    const settles = role === 'main' && state === 'delivered';
+    const [orders, owed, counts] = await Promise.all([
+        settles ? [] : loadOrders(state),
+        settles ? loadOwed() : null,
+        loadCounts(),
+    ]);
+    return { typed, state, orders, owed, counts };
 }
 
 export async function loadOrder(id = '') {
@@ -68,6 +81,7 @@ export async function changeState({ id, version }: Order, state: OrderState) {
 }
 
 export type ListedOrder = Awaited<ReturnType<typeof loadOrders>>[number];
+export type OwedOrder = Awaited<ReturnType<typeof loadOwed>>[number];
 export type Order = Awaited<ReturnType<typeof loadOrder>>;
 export type Invoice = Awaited<ReturnType<typeof loadInvoice>>;
 export type EditedOrder = Exclude<Awaited<ReturnType<typeof loadOrderToEdit>>, Response>;

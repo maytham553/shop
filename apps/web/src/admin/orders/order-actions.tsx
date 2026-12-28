@@ -41,7 +41,18 @@ export function OrderActions({ order }: OrderActionsProps) {
                     {translate('order.to.out')}
                 </Button>
             )}
-            {steps.includes('delivered') && (
+            {steps.includes('paid') && (
+                <Button kind="primary" disabled={disabled} onClick={() => void saving.run(() => change('paid'))}>
+                    {translate('status.paid')}
+                </Button>
+            )}
+            {state === 'paid' && steps.includes('delivered') && (
+                <Button disabled={disabled} onClick={() => void saving.run(() => change('delivered'))}>
+                    <Icon name="undo" />
+                    {translate('order.unpaid')}
+                </Button>
+            )}
+            {state === 'out' && steps.includes('delivered') && (
                 <Button kind="primary" disabled={disabled} onClick={() => void saving.run(() => change('delivered'))}>
                     {translate('order.to.done')}
                 </Button>

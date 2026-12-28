@@ -402,7 +402,8 @@ describe('the steps of an order', () => {
         expect(await open(id, sales)).toMatchObject({ steps: ['delivered', 'cancelled'], editable: false });
         await saved(step(id, 'delivered'));
         const order = await open(id);
-        expect(order).toMatchObject({ state: 'delivered', steps: ['cancelled'], profit: 400 });
+        expect(order).toMatchObject({ state: 'delivered', steps: ['paid', 'cancelled'], profit: 400 });
+        expect(await open(id, sales)).toMatchObject({ steps: ['cancelled'] });
         expect(order.history).toMatchObject([
             { kind: 'delivered', by: 'sales@example.com' },
             { kind: 'out', by: 'main@example.com' },
@@ -411,16 +412,16 @@ describe('the steps of an order', () => {
     });
 
     it.each([
-        ['new', ['new', 'delivered', 'paid']],
-        ['out', ['new', 'out', 'paid']],
-        ['delivered', ['new', 'out', 'delivered', 'paid']],
-        ['paid', ['new', 'out', 'delivered', 'paid']],
-        ['cancelled', ['new', 'out', 'delivered', 'paid', 'cancelled']],
-    ] as const)('refuse every other move from %s, to both roles', async (from, refused) => {
+        ['new', ['new', 'delivered', 'paid'], []],
+        ['out', ['new', 'out', 'paid'], []],
+        ['delivered', ['new', 'out', 'delivered'], ['paid']],
+        ['paid', ['new', 'out', 'paid'], ['delivered']],
+        ['cancelled', ['new', 'out', 'delivered', 'paid', 'cancelled'], []],
+    ] as const)('refuse every other move from %s', async (from, refused, mainOnly) => {
         const { id } = await confirm(delivery());
         await database.db.update(orders).set({ state: from }).where(eq(orders.id, id));
-        for (const to of refused) {
-            await expectNothingSaved(() => step(id, to, main), 409, 'step_refused');
+        for (const to of refused) await expectNothingSaved(() => step(id, to, main), 409, 'step_refused');
+        for (const to of [...refused, ...mainOnly]) {
             await expectNothingSaved(() => step(id, to, sales), 409, 'step_refused');
         }
         expect(await open(id)).toMatchObject({ state: from, version: 1 });
@@ -504,9 +505,143 @@ describe('the period for cancelling a paid order', () => {
         await paidAgo(id, 30 * day);
         expect(await open(id)).toMatchObject({ steps: ['out', 'cancelled'] });
         await database.db.update(orders).set({ state: 'paid' }).where(eq(orders.id, id));
-        expect(await open(id)).toMatchObject({ steps: [] });
-        await database.db.insert(orderHistory).values({ orderNumber: id, userId: main.id, kind: 'paid' });
-        expect(await open(id)).toMatchObject({ steps: ['cancelled'] });
+        expect(await open(id)).toMatchObject({ steps: ['delivered'] });
+        await saved(step(id, 'delivered', main));
+        await saved(step(id, 'paid', main));
+        expect(await open(id)).toMatchObject({ steps: ['delivered', 'cancelled'] });
+    });
+});
+
+describe('settling with the delivery company', () => {
+    interface Seen {
+        id: number;
+        version: number;
+    }
+
+    const owed = async () => (await read<{ orders: (Seen & { price: number })[] }>('/api/main/orders/owed')).orders;
+    const move = (state: string, seen: object[], user = main) =>
+        sendJson(user, 'POST', '/api/main/orders/state', { state, orders: seen });
+    const moved = async (state: string, seen: object[]) =>
+        ((await (await saved(move(state, seen))).json()) as { orders: Seen[] }).orders;
+
+    async function deliver(price = 1000) {
+        const { id } = await confirm(delivery({ price }));
+        await saved(step(id, 'out'));
+        await saved(step(id, 'delivered'));
+        const found = (await owed()).find((order) => order.id === id);
+        if (!found) throw new Error('A delivered order is missing from what the company owes');
+        return found;
+    }
+
+    beforeEach(async () => {
+        await database.db.update(orders).set({ state: 'cancelled' }).where(eq(orders.state, 'delivered'));
+    });
+
+    it('lists every delivered order with its goods price after discount', async () => {
+        const first = await deliver(900);
+        const second = await deliver();
+        await confirm(direct());
+        await confirm(delivery());
+        expect(await owed()).toMatchObject([
+            { id: second.id, price: 1000, place: 'Karrada' },
+            { id: first.id, price: 900 },
+        ]);
+    });
+
+    it('lists and moves 1,000 orders at once', async () => {
+        await database.db.execute(sql`
+            with added as (
+                insert into orders (code, kind, state, price)
+                select 'owed' || n, 'delivery', 'delivered', 1 from generate_series(1, 1000) n returning id
+            )
+            insert into order_history (order_number, user_id, kind) select id, ${main.id}, 'created' from added`);
+        const all = await owed();
+        expect(all).toHaveLength(1000);
+        await moved('delivered', await moved('paid', all));
+        await moved('paid', await owed());
+        expect(await owed()).toEqual([]);
+    });
+
+    it('moves the chosen orders alone, and undo brings them back', async () => {
+        const [first, second, unpaid] = [await deliver(), await deliver(), await deliver()];
+        const paid = await moved('paid', [second, first]);
+        expect((await owed()).map(({ id }) => id)).toEqual([unpaid.id]);
+        expect(await open(first.id)).toMatchObject({
+            state: 'paid',
+            history: [{ kind: 'paid', by: 'main@example.com' }, {}, {}, {}],
+        });
+
+        await moved('delivered', paid);
+        expect((await owed()).map(({ id }) => id)).toEqual([unpaid.id, second.id, first.id]);
+        const { history } = await open(first.id);
+        expect(history.map(({ kind }) => kind)).toEqual(['unpaid', 'paid', 'delivered', 'out', 'created']);
+    });
+
+    it.each([
+        ['cancelled', ['cancelled']],
+        ['paid', ['paid']],
+        ['paid and returned', ['paid', 'delivered']],
+    ])('moves nothing when one order was %s after the page was read', async (_, changes) => {
+        const [first, changed] = [await deliver(), await deliver()];
+        for (const state of changes) await saved(step(changed.id, state, main));
+        await expectNothingSaved(() => move('paid', [first, changed]), 409, 'order_changed');
+        expect(await open(first.id)).toMatchObject({ state: 'delivered', version: first.version });
+    });
+
+    it('undoes nothing when one order was cancelled after it was paid', async () => {
+        const [first, second] = [await deliver(), await deliver()];
+        const paid = await moved('paid', [first, second]);
+        await saved(step(second.id, 'cancelled'));
+        await expectNothingSaved(() => move('delivered', paid), 409, 'order_changed');
+        expect(await open(first.id)).toMatchObject({ state: 'paid' });
+    });
+
+    it('happens once when several people settle the same list together', async () => {
+        const seen = [await deliver(), await deliver(), await deliver()];
+        const answers = await Promise.all(
+            Array.from({ length: 8 }, (_, index) => move('paid', index % 2 ? seen : seen.toReversed())),
+        );
+        expect(answers.map(({ status }) => status).sort((a, b) => a - b)).toEqual([200, ...Array<number>(7).fill(409)]);
+        for (const { id } of seen) expect((await open(id)).history).toHaveLength(4);
+    });
+
+    it('and cancelling at the same moment leave one of them done', async () => {
+        for (let round = 0; round < 10; round += 1) {
+            const [first, second] = [await deliver(), await deliver()];
+            const paying = () => move('paid', [first, second]);
+            const cancelling = () => step(second.id, 'cancelled', sales, second.version);
+            const requests = round % 2 ? [paying(), cancelling()] : [cancelling(), paying()];
+            const done = (await Promise.all(requests)).filter(({ status }) => status < 300);
+            expect(done).toHaveLength(1);
+            const states = [(await open(first.id)).state, (await open(second.id)).state];
+            expect([['paid', 'paid'].join(), ['delivered', 'cancelled'].join()]).toContain(states.join());
+            await stockIn(600, [black, 2]);
+        }
+    });
+
+    it('never returns a direct sale', async () => {
+        const { id } = await confirm(direct());
+        await expectNothingSaved(() => move('delivered', [{ id, version: 1 }]), 409, 'step_refused');
+        await expectNothingSaved(() => step(id, 'delivered', main), 409, 'step_refused');
+    });
+
+    it('does not exist for sales', async () => {
+        const seen = await deliver();
+        await expectProblem(sales.request('/api/main/orders/owed'), 404, 'not_found');
+        await expectNothingSaved(() => move('paid', [seen], sales), 404, 'not_found');
+        const listed = await read<{ orders: object[] }>('/api/orders?state=delivered', sales);
+        expect(listed.orders).toMatchObject([{ id: seen.id, total: 1250 }]);
+        expect(listed.orders[0]).not.toHaveProperty('price');
+    });
+
+    it.each([
+        ['no orders', 'paid', []],
+        ['the same order twice', 'paid', [1, 1]],
+        ['more orders than the list holds', 'paid', Array.from({ length: 1001 }, (_, n) => n + 1)],
+        ['another state', 'cancelled', [1]],
+    ])('refuses %s', async (_, state, ids) => {
+        const seen = ids.map((id) => ({ id, version: 1 }));
+        await expectNothingSaved(() => move(state, seen), 400, 'invalid_input');
     });
 });
 
