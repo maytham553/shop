@@ -1,4 +1,4 @@
-import { orderStates, type OrderState, type Role, type Settlement } from '@shop/contracts';
+import { orderStates, type OrderState, type Role } from '@shop/contracts';
 import { redirect } from 'react-router';
 import { api, ApiError } from '../../shared/api.ts';
 import { findScanned } from '../products/load.ts';
@@ -14,12 +14,31 @@ async function searchOrders(typed: string) {
     return (await (await api.api.orders.search.$get({ query: { q: typed } })).json()).orders;
 }
 
-async function loadOwed() {
-    return (await (await api.api.main.orders.owed.$get()).json()).orders;
+// Id and price. Kept outside the screen, so opening an order and coming back does not select the unpaid ones again.
+let keptUnselected: ReadonlyMap<number, number> = new Map();
+
+export function getUnselected() {
+    return keptUnselected;
 }
 
-export async function moveOrders(state: Settlement['state'], orders: Settlement['orders']) {
-    return (await (await api.api.main.orders.state.$post({ json: { state, orders } })).json()).orders;
+export function keepUnselected(unselected: ReadonlyMap<number, number>) {
+    keptUnselected = unselected;
+}
+
+async function loadOwed() {
+    const asked = [...keptUnselected.keys()];
+    const response = await api.api.main.orders.owed.$post({ json: { excluded: asked } });
+    const { excluded, ...owed } = await response.json();
+    const found = new Set(excluded);
+    return { ...owed, gone: new Set(asked.filter((id) => !found.has(id))) };
+}
+
+export async function payOwed(proof: string, excluded: number[]) {
+    return (await api.api.main.orders.payments.$post({ json: { proof, excluded } })).json();
+}
+
+export async function undoPayment(id: number) {
+    await api.api.main.orders.payments[':id'].undo.$post({ param: { id: String(id) } });
 }
 
 async function loadCounts() {
@@ -32,11 +51,7 @@ export async function loadOrdersPage(address: string, role: Role) {
     const state = orderStates.find((known) => known === searchParams.get('state')) ?? 'new';
     if (typed) return { typed, state, orders: await searchOrders(typed), owed: null, counts: {} };
     const settles = role === 'main' && state === 'delivered';
-    const [orders, owed, counts] = await Promise.all([
-        settles ? [] : loadOrders(state),
-        settles ? loadOwed() : null,
-        loadCounts(),
-    ]);
+    const [orders, owed, counts] = await Promise.all([loadOrders(state), settles ? loadOwed() : null, loadCounts()]);
     return { typed, state, orders, owed, counts };
 }
 
@@ -89,7 +104,7 @@ export async function changeState({ id, version }: Order, state: OrderState) {
 }
 
 export type ListedOrder = Awaited<ReturnType<typeof loadOrders>>[number];
-export type OwedOrder = Awaited<ReturnType<typeof loadOwed>>[number];
+export type Owed = Awaited<ReturnType<typeof loadOwed>>;
 export type Order = Awaited<ReturnType<typeof loadOrder>>;
 export type Invoice = Awaited<ReturnType<typeof loadInvoice>>;
 export type EditedOrder = Exclude<Awaited<ReturnType<typeof loadOrderToEdit>>, Response>;

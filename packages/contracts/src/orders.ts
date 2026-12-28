@@ -8,7 +8,7 @@ import { productLimits } from './products.ts';
 import { eachVariantOnce, quantitySchema } from './stock.ts';
 import { optionalText, textSchema } from './texts.ts';
 
-export const orderLimits = { place: 500, settled: 1000 } as const;
+export const orderLimits = { place: 500 } as const;
 
 export const orderStates = ['new', 'out', 'delivered', 'paid', 'cancelled'] as const;
 
@@ -56,16 +56,9 @@ export const orderEditSchema = z.object({ version: z.int(), ...deliveryFields })
 
 export const orderStepSchema = z.object({ version: z.int(), state: z.enum(orderStates) });
 
-const seenOrderSchema = z.object({ id: idSchema, version: z.int() });
+export const owedSchema = z.object({ excluded: z.array(idSchema).max(10_000) });
 
-export const settlementSchema = z.object({
-    state: z.enum(['paid', 'delivered']),
-    orders: z
-        .array(seenOrderSchema)
-        .min(1)
-        .max(orderLimits.settled)
-        .refine((seen) => new Set(seen.map(({ id }) => id)).size === seen.length),
-});
+export const paymentSchema = z.object({ proof: z.string(), ...owedSchema.shape });
 
 export const orderPageSchema = z.object({
     state: z.enum(orderStates),
@@ -82,8 +75,7 @@ export const orderSearchSchema = z.object({
 export type NewOrder = z.infer<typeof newOrderSchema>;
 export type OrderEdit = z.infer<typeof orderEditSchema>;
 export type OrderStep = z.infer<typeof orderStepSchema>;
-export type SeenOrder = z.infer<typeof seenOrderSchema>;
-export type Settlement = z.infer<typeof settlementSchema>;
+export type Payment = z.infer<typeof paymentSchema>;
 export type OrderKind = NewOrder['kind'];
 export type OrderState = (typeof orderStates)[number];
 export type OrderChange = 'created' | 'edited' | 'unpaid' | OrderState;

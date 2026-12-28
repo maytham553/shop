@@ -6,13 +6,14 @@ import {
     orderPageSchema,
     orderSearchSchema,
     orderStepSchema,
-    settlementSchema,
+    owedSchema,
+    paymentSchema,
 } from '@shop/contracts';
 import { Hono } from 'hono';
 import { defineHandler } from 'hono/handler';
 import type { Database } from '../../db/index.ts';
-import { changeState, confirmOrder, editOrder, settleOrders } from './orders.ts';
-import { countOrders, findByCode, getOrder, listOrders, listOwed, searchOrders } from './reading.ts';
+import { changeState, confirmOrder, editOrder, payOwed, undoPayment } from './orders.ts';
+import { countOrders, findByCode, getOrder, listOrders, readOwed, searchOrders } from './reading.ts';
 
 export function orderRoutes(db: Database) {
     return new Hono()
@@ -64,14 +65,18 @@ export function orderRoutes(db: Database) {
 
 export function mainOrderRoutes(db: Database) {
     return new Hono()
-        .get(
+        .post(
             '/owed',
-            defineHandler(async () => ({ orders: await listOwed(db) })),
+            defineHandler({ json: owedSchema })(async (_c, { json }) => readOwed(db, json.excluded)),
         )
         .post(
-            '/state',
-            defineHandler({ json: settlementSchema })(async (c, { json }) => ({
-                orders: await settleOrders(db, json, c.var.user),
-            })),
+            '/payments',
+            defineHandler({ json: paymentSchema })(async (c, { json }) => payOwed(db, json, c.var.user)),
+        )
+        .post(
+            '/payments/:id/undo',
+            defineHandler({ param: idParamSchema })(async (c, { param }) => {
+                await undoPayment(db, param.id, c.var.user);
+            }),
         );
 }

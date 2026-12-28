@@ -1,5 +1,5 @@
-import { goodsPrice, orderLimits, pageSize, type OrderState, type Role } from '@shop/contracts';
-import { and, asc, count, desc, eq, gt, gte, lt, ne, or, sql, sum, type SQL } from 'drizzle-orm';
+import { goodsPrice, pageSize, type OrderState, type Role } from '@shop/contracts';
+import { and, asc, count, desc, eq, gt, gte, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { listSaleVariants } from '../catalog/index.ts';
@@ -41,25 +41,26 @@ const listedColumns = {
     state: orders.state,
     phone: orders.phone,
     place: orders.place,
+    price: orders.price,
     at: orderHistory.at,
 };
 
-export async function listOwed(db: Database) {
-    return db
-        .select({ ...listedColumns, version: orders.version, price: orders.price })
-        .from(orders)
-        .innerJoin(orderHistory, isCreated)
-        .where(eq(orders.state, 'delivered'))
-        .orderBy(desc(orders.id))
-        .limit(orderLimits.settled);
-}
-
-export async function amountOwed(db: Database) {
+export async function readOwed(db: Database, excluded: number[] = []) {
     const [owed] = await db
-        .select({ amount: sum(orders.price).mapWith(Number) })
+        .select({
+            count: count(),
+            amount: sql`coalesce(sum(${orders.price}), 0)`.mapWith(Number),
+            proof: sql<string>`md5(coalesce(string_agg(${orders.id} || ':' || ${orders.version}, ',' order by ${orders.id}), ''))`,
+            excluded: sql<number[]>`coalesce(array_agg(${orders.id}) filter (where ${isOneOf(excluded)}), '{}')`,
+        })
         .from(orders)
         .where(eq(orders.state, 'delivered'));
-    return owed?.amount ?? 0;
+    if (!owed) throw new Error('A count always gives one row');
+    return owed;
+}
+
+export function isOneOf(ids: number[]) {
+    return sql`${orders.id} = any(${sql.param(ids)}::int[])`;
 }
 
 export async function listSales(db: Database, since: Date) {

@@ -1,7 +1,7 @@
 import type { Database } from '../../db/index.ts';
 import { listSaleVariants } from '../catalog/index.ts';
 import { listLosses, listLowVariants } from '../inventory/index.ts';
-import { amountOwed, listSales } from '../orders/index.ts';
+import { listSales, readOwed } from '../orders/index.ts';
 import { getPeriodStarts } from '../settings/index.ts';
 import { userNames } from '../users/index.ts';
 
@@ -19,7 +19,7 @@ export async function getReport(db: Database) {
                 today: summarize(sales.today, losses.today),
                 month: summarize(sales.month, losses.month),
                 lastMonth: summarize(sales.lastMonth, losses.lastMonth),
-                owed: await amountOwed(tx),
+                owed: (await readOwed(tx)).amount,
                 staff: await listStaff(tx, sales),
                 low: await listLow(tx),
             };
