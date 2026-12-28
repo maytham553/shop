@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { newOrderCode } from '@shop/contracts';
-import { count, eq, sql } from 'drizzle-orm';
+import { asc, count, eq, inArray, sql, sum } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { lockVariants } from '../src/modules/catalog/index.ts';
 import { variants } from '../src/modules/catalog/schema.ts';
@@ -13,8 +13,10 @@ type User = Awaited<ReturnType<typeof signInAs>>;
 
 interface Order {
     id: number;
-    lines: { name: string; label: string; price: number; quantity: number; picture: string }[];
-    history: { by: string; at: string }[];
+    version: number;
+    state: string;
+    lines: { variantId: number; name: string; label: string; price: number; quantity: number; picture: string }[];
+    history: { kind: string; by: string; at: string }[];
 }
 
 let database: Awaited<ReturnType<typeof startDatabase>>;
@@ -115,14 +117,51 @@ async function open(id: number, user = main) {
     return (await read<{ order: Order }>(`/api/orders/${String(id)}`, user)).order;
 }
 
+async function step(id: number, state: string, user = sales, version?: number) {
+    const seen = version ?? (await open(id)).version;
+    return sendJson(user, 'POST', `/api/orders/${String(id)}/state`, { version: seen, state });
+}
+
+async function change(id: number, changes: object, version?: number) {
+    const seen = version ?? (await open(id)).version;
+    const sent = { phone: '0770 000 0000', place: 'Karrada', deliveryFee: 250, version: seen, ...changes };
+    return sendJson(sales, 'PUT', `/api/orders/${String(id)}`, sent);
+}
+
+async function batchCounts() {
+    const rows = await database.db
+        .select({ batchId: entries.batchId, variantId: entries.variantId, left: sum(entries.quantity).mapWith(Number) })
+        .from(entries)
+        .where(inArray(entries.variantId, [black, red]))
+        .groupBy(entries.batchId, entries.variantId)
+        .orderBy(asc(entries.batchId), asc(entries.variantId));
+    return rows.map((row) => row.left);
+}
+
+async function setCancelDays(cancelDays: number) {
+    const { settings } = await read<{ settings: object }>('/api/main/settings');
+    await saved(sendJson(main, 'PUT', '/api/main/settings', { ...settings, cancelDays }));
+}
+
+async function paidAgo(id: number, seconds: number) {
+    await database.db
+        .update(orderHistory)
+        .set({ at: sql`now() - make_interval(secs => ${seconds})` })
+        .where(eq(orderHistory.orderNumber, id));
+}
+
 async function rowCounts() {
     const tables = [orders, orderLines, orderHistory, entries];
     return Promise.all(tables.map(async (table) => (await database.db.select({ n: count() }).from(table))[0]?.n));
 }
 
 async function expectNoTrace(order: object, status: number, code: string) {
+    await expectNothingSaved(() => send(order), status, code);
+}
+
+async function expectNothingSaved(request: () => Promise<Response>, status: number, code: string) {
     const before = await rowCounts();
-    await expectProblem(send(order), status, code);
+    await expectProblem(request(), status, code);
     expect(await rowCounts()).toEqual(before);
 }
 
@@ -352,6 +391,269 @@ describe('the list', () => {
         expect((await page('new')).orders[0]).toMatchObject({ id: first, place: 'Karrada', total: 1250 });
         expect(await read('/api/orders/counts')).toMatchObject({ counts: { out: 60 } });
         await expectProblem(main.request('/api/orders?state=lost'), 400, 'invalid_input');
+    });
+});
+
+describe('the steps of an order', () => {
+    it('go from new to delivered, each with its person and time', async () => {
+        const { id } = await confirm(delivery());
+        expect(await open(id, sales)).toMatchObject({ state: 'new', steps: ['out', 'cancelled'], editable: true });
+        await saved(step(id, 'out', main));
+        expect(await open(id, sales)).toMatchObject({ steps: ['delivered', 'cancelled'], editable: false });
+        await saved(step(id, 'delivered'));
+        const order = await open(id);
+        expect(order).toMatchObject({ state: 'delivered', steps: ['cancelled'], profit: 400 });
+        expect(order.history).toMatchObject([
+            { kind: 'delivered', by: 'sales@example.com' },
+            { kind: 'out', by: 'main@example.com' },
+            { kind: 'created', by: 'sales@example.com' },
+        ]);
+    });
+
+    it.each([
+        ['new', ['new', 'delivered', 'paid']],
+        ['out', ['new', 'out', 'paid']],
+        ['delivered', ['new', 'out', 'delivered', 'paid']],
+        ['paid', ['new', 'out', 'delivered', 'paid']],
+        ['cancelled', ['new', 'out', 'delivered', 'paid', 'cancelled']],
+    ] as const)('refuse every other move from %s, to both roles', async (from, refused) => {
+        const { id } = await confirm(delivery());
+        await database.db.update(orders).set({ state: from }).where(eq(orders.id, id));
+        for (const to of refused) {
+            await expectNothingSaved(() => step(id, to, main), 409, 'step_refused');
+            await expectNothingSaved(() => step(id, to, sales), 409, 'step_refused');
+        }
+        expect(await open(id)).toMatchObject({ state: from, version: 1 });
+    });
+
+    it('are refused from an old page, for an unknown order and for an unknown state', async () => {
+        const { id } = await confirm(delivery());
+        await saved(step(id, 'out', main, 1));
+        await expectNothingSaved(() => step(id, 'cancelled', sales, 1), 409, 'order_changed');
+        await expectNothingSaved(() => step(id, 'lost'), 400, 'invalid_input');
+        await expectNothingSaved(() => step(999, 'out', sales, 1), 404, 'not_found');
+        expect(await left()).toEqual([4, 5]);
+    });
+
+    it('happen once when several people press together', async () => {
+        const { id } = await confirm(delivery());
+        const answers = await Promise.all([1, 2, 3, 4].map(() => step(id, 'out', main, 1)));
+        expect(answers.map(({ status }) => status).sort((a, b) => a - b)).toEqual([204, 409, 409, 409]);
+        expect((await open(id)).history).toHaveLength(2);
+    });
+});
+
+describe('cancelling', () => {
+    it.each(['new', 'out', 'delivered'] as const)('returns the goods of an order that is %s', async (state) => {
+        await stockIn(700, [black, 5]);
+        const { id } = await confirm(delivery({ lines: [line(black, 7), line(red)], price: 8000 }));
+        expect(await batchCounts()).toEqual([0, 4, 3]);
+        await database.db.update(orders).set({ state }).where(eq(orders.id, id));
+        await saved(step(id, 'cancelled'));
+        expect(await batchCounts()).toEqual([5, 5, 5]);
+        const order = await open(id);
+        expect(order).toMatchObject({ state: 'cancelled', steps: [], editable: false, total: 8250 });
+        expect(order.history[0]).toMatchObject({ kind: 'cancelled', by: 'sales@example.com' });
+        expect(order).not.toHaveProperty('profit');
+    });
+
+    it('returns the goods once when it is pressed many times', async () => {
+        const { id } = await confirm(direct({ lines: [line(black, 2)], price: 2000 }));
+        const answers = await Promise.all([1, 2, 3, 4].map(() => step(id, 'cancelled', sales, 1)));
+        expect(answers.filter(({ status }) => status === 204)).toHaveLength(1);
+        await expectNothingSaved(() => step(id, 'cancelled'), 409, 'step_refused');
+        expect(await left()).toEqual([5, 5]);
+    });
+
+    it('returns the pieces of a deleted product', async () => {
+        const { id } = await confirm(delivery());
+        await saved(sendJson(main, 'DELETE', `/api/main/products/${String(productId)}`));
+        await saved(step(id, 'cancelled'));
+        expect(await batchCounts()).toEqual([5, 5]);
+    });
+});
+
+describe('the period for cancelling a paid order', () => {
+    const day = 24 * 60 * 60;
+
+    it('ends after its days of 24 hours, for both roles', async () => {
+        const { id } = await confirm(direct());
+        await paidAgo(id, 3 * day + 1);
+        expect(await open(id)).toMatchObject({ steps: [] });
+        await expectNothingSaved(() => step(id, 'cancelled', main), 409, 'step_refused');
+        await expectNothingSaved(() => step(id, 'cancelled', sales), 409, 'step_refused');
+        await paidAgo(id, 3 * day - 60);
+        expect(await open(id)).toMatchObject({ steps: ['cancelled'] });
+        await saved(step(id, 'cancelled'));
+    });
+
+    it('follows the settings at once, and zero blocks it', async () => {
+        const { id } = await confirm(direct());
+        await setCancelDays(0);
+        expect(await open(id)).toMatchObject({ steps: [] });
+        await expectNothingSaved(() => step(id, 'cancelled'), 409, 'step_refused');
+        await paidAgo(id, 5 * day);
+        await setCancelDays(6);
+        expect(await open(id)).toMatchObject({ steps: ['cancelled'] });
+        await setCancelDays(3);
+        await expectNothingSaved(() => step(id, 'cancelled'), 409, 'step_refused');
+    });
+
+    it('counts from the last payment of a delivery, and not before it is paid', async () => {
+        const { id } = await confirm(delivery());
+        await paidAgo(id, 30 * day);
+        expect(await open(id)).toMatchObject({ steps: ['out', 'cancelled'] });
+        await database.db.update(orders).set({ state: 'paid' }).where(eq(orders.id, id));
+        expect(await open(id)).toMatchObject({ steps: [] });
+        await database.db.insert(orderHistory).values({ orderNumber: id, userId: main.id, kind: 'paid' });
+        expect(await open(id)).toMatchObject({ steps: ['cancelled'] });
+    });
+});
+
+describe('editing', () => {
+    it('keeps every batch right after several edits and a cancel', async () => {
+        await stockIn(700, [black, 5]);
+        const { id } = await confirm(delivery({ lines: [line(black, 7)], price: 7000 }));
+        const edits: [lines: object[], batches: number[], cost: number][] = [
+            [[line(black, 6)], [0, 5, 4], 3700],
+            [[line(black, 3)], [2, 5, 5], 1800],
+            [[line(black, 8), line(red)], [0, 4, 2], 5700],
+            [[line(red, 2)], [5, 3, 5], 1200],
+        ];
+        for (const [lines, batches, cost] of edits) {
+            await saved(change(id, { lines, price: 2000 }));
+            expect(await batchCounts()).toEqual(batches);
+            expect(await open(id)).toMatchObject({ cost, profit: 2000 - cost });
+        }
+        await saved(step(id, 'cancelled'));
+        expect(await batchCounts()).toEqual([5, 5, 5]);
+    });
+
+    it('keeps the price and name of an old line, and gives an added one those of today', async () => {
+        const { id } = await confirm(delivery());
+        await edit({ name: 'Other', price: 1500 });
+        await expectNothingSaved(
+            () => change(id, { lines: [line(black, 2, 1500)], price: 3000 }),
+            409,
+            'price_changed',
+        );
+        await expectNothingSaved(
+            () => change(id, { lines: [line(black), line(red)], price: 2000 }),
+            409,
+            'price_changed',
+        );
+        await saved(change(id, { lines: [line(black, 2), line(red, 1, 1500)], price: 3500 }));
+        expect((await open(id)).lines).toMatchObject([
+            { name: `Watch ${String(productId)}`, price: 1000, quantity: 2 },
+            { name: 'Other', price: 1500, quantity: 1 },
+        ]);
+    });
+
+    it('treats a line that was removed and saved as a new one', async () => {
+        const { id } = await confirm(delivery({ lines: [line(black), line(red)], price: 2000 }));
+        await saved(change(id, { lines: [line(red)], price: 1000 }));
+        expect((await open(id)).lines).toMatchObject([{ variantId: red }]);
+        await edit({ price: 1500 });
+        await expectNothingSaved(
+            () => change(id, { lines: [line(black), line(red)], price: 2000 }),
+            409,
+            'price_changed',
+        );
+        await saved(change(id, { lines: [line(red), line(black, 1, 1500)], price: 2500 }));
+        expect(await open(id)).toMatchObject({ goods: 2500, lines: [{ price: 1500 }, { price: 1000 }] });
+        expect(await left()).toEqual([4, 4]);
+    });
+
+    it('lets a deleted product stay or go down, but not up', async () => {
+        const { id } = await confirm(delivery({ lines: [line(black, 2)], price: 2000 }));
+        await saved(sendJson(main, 'DELETE', `/api/main/products/${String(productId)}`));
+        await expectNothingSaved(() => change(id, { lines: [line(black, 3)], price: 3000 }), 409, 'product_deleted');
+        await expectNothingSaved(
+            () => change(id, { lines: [line(black, 2), line(red)], price: 3000 }),
+            409,
+            'product_deleted',
+        );
+        await saved(change(id, { lines: [line(black, 2)], price: 1900 }));
+        await saved(change(id, { lines: [line(black)], price: 1000 }));
+        expect(await batchCounts()).toEqual([4, 5]);
+    });
+
+    it('sells up to the last piece, and refuses more with no trace', async () => {
+        const { id } = await confirm(delivery({ lines: [line(black, 4)], price: 4000 }));
+        await expectNothingSaved(
+            () => change(id, { lines: [line(black, 6), line(red)], price: 7000 }),
+            409,
+            'not_enough_stock',
+        );
+        expect(await open(id)).toMatchObject({ version: 1, lines: [{ quantity: 4 }] });
+        await saved(change(id, { lines: [line(black, 5)], price: 5000 }));
+        expect(await left()).toEqual([0, 5]);
+    });
+
+    it('changes the details alone without touching the stock', async () => {
+        const { id } = await confirm(delivery());
+        const before = await database.db.$count(entries);
+        const details = { phone: '0780 111 2222', place: '', deliveryFee: 500 };
+        await saved(change(id, { ...details, lines: [line(black)], price: 1000 }));
+        expect(await database.db.$count(entries)).toBe(before);
+        const order = await open(id);
+        expect(order).toMatchObject({ phone: '07801112222', place: null, deliveryFee: 500, total: 1500 });
+        expect(order.history[0]).toMatchObject({ kind: 'edited', by: 'sales@example.com', oldPrice: null });
+        await saved(change(id, { ...details, lines: [line(black)], price: 900 }));
+        expect((await open(id)).history[0]).toMatchObject({ kind: 'edited', oldPrice: 1000, newPrice: 900 });
+    });
+
+    it('is for new orders only, and never from an old page', async () => {
+        const { id } = await confirm(delivery());
+        const same = { lines: [line(black)], price: 1000 };
+        await saved(change(id, same, 1));
+        await expectNothingSaved(() => change(id, same, 1), 409, 'order_changed');
+        await saved(step(id, 'out'));
+        await expectNothingSaved(() => change(id, same), 409, 'step_refused');
+        const { id: sale } = await confirm(direct());
+        await expectNothingSaved(() => change(sale, same), 409, 'step_refused');
+    });
+
+    it.each([
+        ['no lines', () => ({ lines: [], price: 0 })],
+        ['a price above the goods', () => ({ lines: [line(black)], price: 1001 })],
+        ['no phone', () => ({ lines: [line(black)], price: 1000, phone: '' })],
+        ['an unknown variant', () => ({ lines: [line(2_000_000_000)], price: 1000 })],
+    ])('refuses %s', async (_, changes) => {
+        const { id } = await confirm(delivery());
+        await expectNothingSaved(() => change(id, changes()), 400, 'invalid_input');
+    });
+
+    it('and cancelling at the same moment leave every batch right, whoever wins', async () => {
+        await stockIn(700, [black, 5]);
+        for (let round = 0; round < 10; round += 1) {
+            const { id } = await confirm(delivery({ lines: [line(black, 7)], price: 7000 }));
+            const editing = () => change(id, { lines: [line(black, 2), line(red, 3)], price: 5000 }, 1);
+            const cancelling = () => step(id, 'cancelled', main, 1);
+            const requests = round % 2 ? [editing(), cancelling()] : [cancelling(), editing()];
+            const statuses = (await Promise.all(requests)).map(({ status }) => status);
+            expect(statuses.toSorted((a, b) => a - b)).toEqual([204, 409]);
+            const { state, version } = await open(id);
+            expect(version).toBe(2);
+            if (state === 'new') {
+                expect(await batchCounts()).toEqual([3, 2, 5]);
+                await saved(step(id, 'cancelled'));
+            }
+            expect(await batchCounts()).toEqual([5, 5, 5]);
+        }
+    });
+
+    it('of two orders with the same products in the opposite order does not deadlock', async () => {
+        await stockIn(700, [black, 15], [red, 15]);
+        const made = await Promise.all(Array.from({ length: 10 }, () => confirm(delivery())));
+        const answers = await Promise.all(
+            made.map(({ id }, index) => {
+                const lines = [line(black, 2), line(red, 2)];
+                return change(id, { lines: index % 2 ? lines : lines.toReversed(), price: 4000 }, 1);
+            }),
+        );
+        expect(answers.map(({ status }) => status)).toEqual(Array(10).fill(204));
+        expect(await left()).toEqual([0, 0]);
     });
 });
 

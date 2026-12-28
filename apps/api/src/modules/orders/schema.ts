@@ -9,6 +9,7 @@ export const orders = pgTable(
     {
         id: integer().primaryKey().generatedAlwaysAsIdentity({ startWith: 1001 }),
         code: text().notNull().unique(),
+        version: integer().notNull().default(1),
         kind: text().$type<OrderKind>().notNull(),
         state: text().$type<OrderState>().notNull(),
         phone: text(),
@@ -48,6 +49,8 @@ export const orderHistory = pgTable(
             .notNull()
             .references(() => orders.id),
         kind: text().$type<OrderChange>().notNull(),
+        oldPrice: bigint('old_price', { mode: 'number' }),
+        newPrice: bigint('new_price', { mode: 'number' }),
     },
     (table) => [index().on(table.orderNumber, table.id)],
 );

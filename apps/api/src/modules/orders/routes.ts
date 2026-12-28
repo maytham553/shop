@@ -2,13 +2,15 @@ import {
     idParamSchema,
     newOrderSchema,
     orderCodeParamSchema,
+    orderEditSchema,
     orderPageSchema,
     orderSearchSchema,
+    orderStepSchema,
 } from '@shop/contracts';
 import { Hono } from 'hono';
 import { defineHandler } from 'hono/handler';
 import type { Database } from '../../db/index.ts';
-import { confirmOrder } from './orders.ts';
+import { changeState, confirmOrder, editOrder } from './orders.ts';
 import { countOrders, findByCode, getOrder, listOrders, searchOrders } from './reading.ts';
 
 export function orderRoutes(db: Database) {
@@ -44,5 +46,17 @@ export function orderRoutes(db: Database) {
             defineHandler({ param: idParamSchema })(async (c, { param }) => ({
                 order: await getOrder(db, param.id, c.var.user.role),
             })),
+        )
+        .put(
+            '/:id',
+            defineHandler({ param: idParamSchema, json: orderEditSchema })(async (c, { param, json }) => {
+                await editOrder(db, param.id, json, c.var.user.id);
+            }),
+        )
+        .post(
+            '/:id/state',
+            defineHandler({ param: idParamSchema, json: orderStepSchema })(async (c, { param, json }) => {
+                await changeState(db, param.id, json, c.var.user);
+            }),
         );
 }
