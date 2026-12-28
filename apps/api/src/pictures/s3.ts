@@ -1,5 +1,5 @@
 import { AwsClient } from 'aws4fetch';
-import { pictureHeaders, type Storage } from './storage.ts';
+import type { Storage } from './storage.ts';
 
 interface S3Settings {
     S3_ENDPOINT: string;
@@ -24,7 +24,10 @@ export function s3Storage(settings: S3Settings): Storage {
             const response = await client.fetch(`${settings.S3_ENDPOINT}/${settings.S3_BUCKET}/${path}`, {
                 method: 'PUT',
                 body: content,
-                headers: pictureHeaders,
+                headers: {
+                    'content-type': 'image/webp',
+                    'cache-control': 'public, max-age=31536000, immutable',
+                },
                 signal: AbortSignal.timeout(60_000),
             });
             if (!response.ok) {

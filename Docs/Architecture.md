@@ -275,4 +275,5 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - Docker Compose with one command: `api`, `postgres` and an optional `cloudflared`.
 - Building happens in CI. The machine downloads ready images and builds nothing.
 - Pictures are processed once at upload, one after another.
+- A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). Any memory limit on the container must allow for that.
 - We measure memory and page speed on the real machine before the first release.

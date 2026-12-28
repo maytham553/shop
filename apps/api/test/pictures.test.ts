@@ -32,14 +32,14 @@ describe('memory', () => {
         ['jpeg', 200],
         ['webp', 400],
     ] as const)(
-        'saves two 48 megapixel %s pictures sent together within %i MB',
+        'saves four 48 megapixel %s pictures sent together within %i MB',
         async (format, limit) => {
             const file = join(folder, `phone.${format}`);
             await drawPhonePicture().toFormat(format, { effort: 0 }).toFile(file);
 
             const { stdout } = await promisify(execFile)(process.execPath, [saveInNewProcess, file]);
             const { saved, megabytes } = JSON.parse(stdout) as { saved: number; megabytes: number };
-            expect(saved).toBe(6);
+            expect(saved).toBe(12);
             expect(megabytes).toBeLessThan(limit);
         },
         30_000,
