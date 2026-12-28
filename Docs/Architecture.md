@@ -153,12 +153,13 @@ These are hard to change after building, so no feature decides them again.
 - Four tables: the product, its colors (optional name, with the picture), its values, and its variants (color, optional value, barcode).
 - A simple product has one color without a name. Naming it later changes neither the variant id nor its quantity.
 - Adding the first value gives it to the existing variants. Later values make new variants.
-- Deleting a color or value hides its variants with their quantities, and restoring brings them back. Adding the same deleted one again restores it.
+- Deleting a color or value hides its variants with their quantities, and restoring brings them back. Adding the same deleted one again restores it. The last color cannot be deleted.
+- Two live colors, or two live values, cannot have the same name. Names are compared without outer spaces and letter case. Renaming one to the name of a deleted one keeps both ids, and the deleted one cannot return while its name is used.
 - The barcode belongs to the variant and is unique among those not deleted.
 - `variants.deleted_at` is calculated, never set by hand: a variant is live only when its product, color and value are. `matchVariants` in `catalog` does it after every change, so restoring one never shows what another still hides.
 - A product whose last value is deleted gets a variant without a value for each color. That variant hides again when a value is live.
 - An edit sends every color and value of the product, with `deleted` for each, and the `version` that was opened. If the product changed since, the answer is 409 `product_changed` and nothing is saved.
-- A new product gets its id from its first picture. Sending it twice answers 409 `product_exists`.
+- Every product needs a picture, and a new product gets its id from the upload of the first one. The API accepts only an id that the sequence has already given. Sending a product twice answers 409 `product_exists`, and the form says that it is already saved.
 - Barcodes are sent by variant id, so a product added with several variants gets its barcodes in the edit screen.
 
 ### Stock

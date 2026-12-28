@@ -21,9 +21,17 @@ async function reserveProductId(db: Database) {
     return Number(rows[0]?.id);
 }
 
+async function isReserved(tx: Database, id: number) {
+    const { rows } = await tx.execute<{ reserved: boolean }>(
+        sql`select is_called and last_value >= ${id} as reserved from ${sql.identifier(productIds.seqName ?? '')}`,
+    );
+    return rows[0]?.reserved === true;
+}
+
 export async function addProduct(db: Database, product: NewProduct) {
     const { id, currency, barcode, colors: newColors, values, ...details } = product;
     await saveTogether(db, async (tx) => {
+        if (!(await isReserved(tx, id))) throw new AppError('invalid_input');
         const added = await tx
             .insert(products)
             .values({ id, ...details })

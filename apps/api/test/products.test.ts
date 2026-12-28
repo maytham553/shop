@@ -1,5 +1,5 @@
 import { problemSchema } from '@shop/contracts';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { colors, optionValues, products, variants } from '../src/modules/catalog/schema.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
@@ -54,6 +54,7 @@ beforeAll(async () => {
         timeZone: 'Asia/Baghdad',
         whatsapp: '9647700000000',
     });
+    await database.db.execute(sql`select setval('product_ids', 1000)`);
 });
 afterAll(() => database.stop());
 beforeEach(() => {
@@ -142,6 +143,20 @@ function mark<T extends { name: string | null; deleted: boolean }>(
     return options.map((option) => (option.name === name ? { ...option, deleted } : option));
 }
 
+async function addWithHalfDeleted() {
+    const product = await add({
+        optionName: 'Size',
+        colors: [color('Black'), color('Red')],
+        values: [value('41'), value('45')],
+    });
+    const before = await liveVariants();
+    const less = await change(product, {
+        colors: mark(product.colors, 'Red', true),
+        values: mark(product.values, '45', true),
+    });
+    return { before, less };
+}
+
 async function read(path: string, user = main) {
     const response = await user.request(path);
     expect(response.status).toBe(200);
@@ -212,6 +227,7 @@ describe('adding', () => {
         ['the same color twice', () => ({ colors: [color('Red'), color(' red')] })],
         ['the same value twice', () => ({ optionName: 'Size', values: [value('41'), value('41 ')] })],
         ['values without the name of the option', () => ({ values: [value('41')] })],
+        ['an id that was never given', () => ({ id: 999_999, colors: [color('', 999_999)] })],
         ['too many colors', () => ({ colors: Array.from({ length: 21 }, (__, n) => color(String(n))) })],
         ['a negative price', () => ({ price: -1 })],
         ['a price with a fraction', () => ({ price: 1.5 })],
@@ -313,18 +329,27 @@ describe('variant ids', () => {
     });
 });
 
+describe('renaming to the name of a deleted one', () => {
+    it('keeps both ids, and the deleted one cannot return while the name is used', async () => {
+        const { before, less } = await addWithHalfDeleted();
+        const renamed = await change(less, {
+            colors: less.colors.map((c) => ({ ...c, name: 'Red' })),
+            values: less.values.map((v) => ({ ...v, name: '45' })),
+        });
+        expect(await liveVariants()).toEqual({ 'Red 45': before['Black 41'] });
+
+        for (const back of [
+            { colors: mark(renamed.colors, 'Red', false) },
+            { values: mark(renamed.values, '45', false) },
+        ]) {
+            await expectProblem(sendChange(renamed, back), 400, 'invalid_input');
+        }
+    });
+});
+
 describe('layers of deleting', () => {
     it('does not bring back a variant that another layer still hides', async () => {
-        const product = await add({
-            optionName: 'Size',
-            colors: [color('Black'), color('Red')],
-            values: [value('41'), value('45')],
-        });
-        const before = await liveVariants();
-        const less = await change(product, {
-            colors: mark(product.colors, 'Red', true),
-            values: mark(product.values, '45', true),
-        });
+        const { before, less } = await addWithHalfDeleted();
         expect(Object.keys(await liveVariants())).toEqual(['Black 41']);
 
         const redBack = await change(less, { colors: mark(less.colors, 'Red', false) });
