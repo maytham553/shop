@@ -10,7 +10,7 @@ let database: Awaited<ReturnType<typeof startDatabase>>;
 
 beforeAll(async () => {
     database = await startDatabase();
-}, 60_000);
+});
 afterAll(() => database.stop());
 beforeEach(() => database.db.delete(shopSettings));
 

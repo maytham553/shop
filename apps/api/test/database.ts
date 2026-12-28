@@ -1,15 +1,17 @@
-import { PostgreSqlContainer } from '@testcontainers/postgresql';
+import { randomUUID } from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import { inject } from 'vitest';
 import { connect, runMigrations } from '../src/db/index.ts';
 
 export async function startDatabase() {
-    const container = await new PostgreSqlContainer('postgres:18-alpine').start();
-    const db = connect(container.getConnectionUri());
+    const url = new URL(inject('databaseServer'));
+    const name = `test_${randomUUID()}`;
+    const server = connect(url.href);
+    await server.execute(sql`create database ${sql.identifier(name)}`);
+    await server.$client.end();
+
+    url.pathname = name;
+    const db = connect(url.href);
     await runMigrations(db);
-    return {
-        db,
-        async stop() {
-            await db.$client.end();
-            await container.stop();
-        },
-    };
+    return { db, stop: () => db.$client.end() };
 }
