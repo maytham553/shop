@@ -370,7 +370,7 @@ describe('the shop', () => {
         const html = await response.text();
         expect(html).toContain('Example');
         expect(html).toContain('Could not connect');
-        expect(html).toContain('href="/?q=watch"');
+        expect(html).toContain(`href="${siteUrl}/?q=watch"`);
     });
 
     it('has an error page that needs neither the database nor the settings', async () => {
@@ -381,6 +381,9 @@ describe('the shop', () => {
         const html = await response.text();
         expect(html).toContain('<html lang="ar" dir="rtl">');
         expect(html).toContain('تعذّر الاتصال');
+
+        const crafted = await (await broken.request('http://localhost//other-site/')).text();
+        expect(crafted).toContain(`href="${siteUrl}//other-site/"`);
     });
 
     it('is closed before the first setup, and search engines do not save that page', async () => {

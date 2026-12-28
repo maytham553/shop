@@ -46,7 +46,7 @@ export const renderStore: RenderStore = async (request, { siteUrl, callApi, read
         }
     } catch (error) {
         console.error(error);
-        page = failedPage(url, locale, shop);
+        page = failedPage(url, siteUrl, locale, shop);
     }
 
     const template = await readTemplate(page.isInteractive ? 'product' : 'page');
@@ -187,10 +187,10 @@ function closedPage({ translate }: Locale): Page {
     };
 }
 
-function failedPage(url: URL, { translate }: Locale, shop: Shop | null): Page {
+function failedPage(url: URL, siteUrl: string, { translate }: Locale, shop: Shop | null): Page {
     const message = (
         <PageMessage icon="offline" title={translate('error.title')} body={translate('error.body')}>
-            <a href={url.pathname + url.search} className={buttonStyle('primary')}>
+            <a href={siteUrl + url.pathname + url.search} className={buttonStyle('primary')}>
                 {translate('retry')}
             </a>
         </PageMessage>
