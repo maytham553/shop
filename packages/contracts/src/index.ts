@@ -1,2 +1,4 @@
-export { errorCodes, problemSchema, type ErrorCode, type Problem } from './errors.ts';
+export { accentColors, type AccentColor } from './accent.ts';
+export { errorCodes, type ErrorCode } from './error-codes.ts';
+export { problemSchema, type Problem } from './errors.ts';
 export { languageCodeSchema, shopSchema, type Shop } from './shop.ts';

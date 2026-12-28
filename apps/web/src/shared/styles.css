@@ -1,1 +1,75 @@
 @import 'tailwindcss';
+
+@font-face {
+    font-family: 'Readex Pro';
+    src: url('/fonts/readex-pro.woff2') format('woff2');
+    font-weight: 400 600;
+    font-display: swap;
+}
+
+@theme {
+    --color-*: initial;
+    --color-accent: #1746c7;
+    --color-on-accent: #ffffff;
+    --color-ink: #14161a;
+    --color-muted: #575d68;
+    --color-line: #eceef1;
+    --color-edge: #cdd2d9;
+    --color-fill: #f1f2f5;
+    --color-paper: #ffffff;
+    --color-ground: #f4f5f7;
+    --color-page: var(--color-paper);
+    --color-ok: #0d6339;
+    --color-warn: #7d4400;
+    --color-danger: #b3261e;
+    --color-accent-soft: color-mix(in oklab, var(--color-accent) 9%, white);
+    --color-ok-soft: #e3f3ea;
+    --color-warn-soft: #fdf0dc;
+    --color-danger-soft: #fce9e7;
+
+    --font-sans: 'Readex Pro', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+    --text-sm: 0.875rem;
+    --text-sm--line-height: 1.55;
+    --text-base: 1rem;
+    --text-base--line-height: 1.55;
+    --text-lg: 1.125rem;
+    --text-lg--line-height: 1.4;
+    --text-xl: 1.5rem;
+    --text-xl--line-height: 1.3;
+    --text-2xl: 2rem;
+    --text-2xl--line-height: 1.2;
+
+    --radius-md: 0.75rem;
+    --radius-lg: 1.25rem;
+}
+
+@layer base {
+    body {
+        @apply bg-page text-base text-ink;
+    }
+    h1 {
+        @apply text-xl font-semibold;
+    }
+    h2 {
+        @apply text-lg font-semibold;
+    }
+    button {
+        @apply cursor-pointer disabled:cursor-default;
+    }
+    :focus-visible {
+        outline: 3px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+}
+
+.admin {
+    --color-page: var(--color-ground);
+    --color-fill: #e9ebef;
+}
+
+@utility text-page-start {
+    text-align: left;
+    [dir='rtl'] & {
+        text-align: right;
+    }
+}

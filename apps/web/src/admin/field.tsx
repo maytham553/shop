@@ -1,0 +1,48 @@
+import { useId, type ComponentProps, type ReactNode } from 'react';
+
+export const inputStyle =
+    'min-h-12 w-full rounded-md border border-edge bg-paper px-3 py-2.5 leading-normal text-page-start placeholder:text-muted aria-invalid:border-danger disabled:border-line disabled:bg-fill disabled:text-muted';
+
+interface FieldTexts {
+    readonly label: string;
+    readonly hint?: string | undefined;
+    readonly error?: string | undefined;
+}
+
+interface ControlProps {
+    id: string;
+    'aria-describedby': string | undefined;
+    'aria-invalid': boolean;
+}
+
+interface FieldProps extends FieldTexts {
+    readonly children: (control: ControlProps) => ReactNode;
+}
+
+export function Field({ label, hint, error, children }: FieldProps) {
+    const id = useId();
+    const note = error ?? hint;
+    return (
+        <div className="grid gap-1.5">
+            <label id={`${id}-label`} htmlFor={id} className="font-medium">
+                {label}
+            </label>
+            {children({ id, 'aria-describedby': note && `${id}-note`, 'aria-invalid': error !== undefined })}
+            {note && (
+                <p id={`${id}-note`} className={`text-sm ${error ? 'font-semibold text-danger' : 'text-muted'}`}>
+                    {note}
+                </p>
+            )}
+        </div>
+    );
+}
+
+interface TextFieldProps extends FieldTexts, Omit<ComponentProps<'input'>, 'className' | 'id'> {}
+
+export function TextField({ label, hint, error, ...input }: Readonly<TextFieldProps>) {
+    return (
+        <Field label={label} hint={hint} error={error}>
+            {(control) => <input dir="auto" className={inputStyle} {...input} {...control} />}
+        </Field>
+    );
+}
