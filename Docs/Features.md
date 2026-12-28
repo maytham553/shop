@@ -35,7 +35,7 @@ They are not repeated in each feature:
 | 9 | Store | 8 | 11 | merged |
 | 10 | Cart and WhatsApp | 9 | 11 | merged |
 | 11 | Creating orders | 8 | 9, 10 | merged |
-| 12 | Opening a WhatsApp order | 10, 11 | nothing | |
+| 12 | Opening a WhatsApp order | 10, 11 | nothing | merged |
 | 13 | Following an order | 12 | nothing | |
 | 14 | Delivery company settlement | 13 | 15 | |
 | 15 | Invoice | 13 | 14 | |
