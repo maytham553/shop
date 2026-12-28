@@ -50,6 +50,20 @@
       "when": 1798466743392,
       "tag": "0006_history-ids",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798468482627,
+      "tag": "0007_simple-text",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798468527136,
+      "tag": "0008_search-text",
+      "breakpoints": true
     }
   ]
 }

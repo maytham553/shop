@@ -1,9 +1,10 @@
 import { problemSchema, type Role } from '@shop/contracts';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { expect } from 'vitest';
 import { createApp, type App } from '../src/app.ts';
 import { googleClient } from '../src/auth/index.ts';
 import type { Database } from '../src/db/index.ts';
+import { shopSettings } from '../src/modules/settings/schema.ts';
 import { startSession } from '../src/modules/users/index.ts';
 import { users } from '../src/modules/users/schema.ts';
 import { memoryStorage } from './storage.ts';
@@ -41,6 +42,19 @@ export async function signInAs(app: App, db: Database, role: Role | 'owner') {
             return app.request(path, { ...init, headers });
         },
     };
+}
+
+export async function openShop(db: Database) {
+    await db.insert(shopSettings).values({
+        id: 1,
+        name: 'Example',
+        language: 'ar',
+        currency: 'IQD',
+        currencyDecimals: 0,
+        timeZone: 'Asia/Baghdad',
+        whatsapp: '9647700000000',
+    });
+    await db.execute(sql`select setval('product_ids', 1000)`);
 }
 
 export async function sendJson(

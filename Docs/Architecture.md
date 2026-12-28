@@ -126,7 +126,7 @@ How the hard cases are solved:
 | Product list with stock left and wholesale price | `catalog` reads its products, asks `inventory` about the variant ids and returns one response |
 | Stock-in and corrections | The routes are in `catalog`: it checks that the variants belong to the product and locks them, then calls `inventory` |
 | Product history | `catalog` merges price changes with stock-ins, entries and wholesale corrections from `inventory`. All of them take their id from the `history_ids` sequence in `src/db/history.ts`, so the newest has the highest id and `?before=<id>` works as in every list. The order number is stored in the entry |
-| Search | One function in `catalog`, with two different responses for customers and staff |
+| Search | One function in `catalog`, `findProducts`, for customers and staff. Staff details are added after it |
 | Currency lock | Adding a product calls `lockCurrency(tx, currency)` in its own transaction, with the currency its price was typed in, so the product form sends that currency. A price typed before a currency change is refused with `currency_changed`. `settings` never asks about products |
 | Confirming an order | `catalog` locks the variants and returns price and name, then `inventory` deducts, in one transaction opened by `orders`. `lockVariants` in `catalog` takes the locks |
 | Order profit | `orders` asks `inventory` for the cost of the orders |
@@ -190,6 +190,15 @@ These are hard to change after building, so no feature decides them again.
 - Money is `bigint` and quantity is `integer`.
 - The time zone is stored by name (`Asia/Baghdad`), and day limits are calculated in PostgreSQL.
 - Emails are lowercase. The name comes from Google at first sign-in, and the email is shown until then.
+
+### Search
+
+- One rule makes a text simple, the database function `simple_text`: small letters, one form of each Arabic letter (Persian پ چ گ ڤ become ب ج ك ف), digits 0-9 without a thousands comma or dot, no diacritics, tatweel, signs or hamza on a letter, and a space between a number and its letters (65W is `65 w`). It fills `products.search_text`, a generated column, and is used on the typed text. Changing the function later needs a migration that calculates the column again, because PostgreSQL does not do it for old rows. The function uses only built-in functions, so a backup can be restored.
+- Every typed word must match the name or the search words, in any order. Colors and values are not searched. A word of one or two letters matches only the start of a word. A typed word is read in every form it may have: as it is, without "ال" or "لل" at its start, and, from five letters, with "ة" in place of "ات" at its end ("سماعات" is also "سماعة"). These other forms are looked for only at the start of a saved word. The saved text keeps its letters, because "ألوان" and "الساعة" start the same way. Other plurals need search words.
+- A word that is nearly the same counts as a match (`strict_word_similarity` 0.6). Only when nothing is found is a mistake forgiven, so it never adds other products to a good result: in a word of four letters or more, two swapped letters, one wrong letter (two from eight letters), or two words typed as one. Numbers are never forgiven. Two words typed as one are found only from the start of a saved word. An unfinished "ا", "ال" or "الس" is also understood only then.
+- `findProducts(db, typed)` in `catalog` is the one search function. It returns only what a customer may see. `withStock` adds the quantity and, for the main role, the wholesale price.
+- A box barcode or a label link gives the product with its `variant`, before any other match. The link is read by its end, because an Arabic keyboard changes its letters: `12?v=57` arrives as `12؟ر=57` or `12؟د=57`.
+- A search answers with the best 50 and has no next page. The typed text is `?q=` in the address, and typing replaces the history step.
 
 ### API and interface
 

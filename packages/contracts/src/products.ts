@@ -13,6 +13,7 @@ export const productLimits = {
     colorName: 40,
     colors: 20,
     values: 20,
+    search: 200,
 } as const;
 
 interface Option {
@@ -33,10 +34,11 @@ function fitTogether(options: Option[], max: number) {
     );
 }
 
-const barcodeSchema = z
-    .string()
-    .transform((typed) => latinDigits(typed).replace(/[\s\p{C}]/gu, ''))
-    .pipe(optionalText(productLimits.barcode));
+export function plainCode(typed: string) {
+    return latinDigits(typed).replace(/[\s\p{C}]/gu, '');
+}
+
+const barcodeSchema = z.string().transform(plainCode).pipe(optionalText(productLimits.barcode));
 
 const colorsSchema = z
     .array(
@@ -90,6 +92,8 @@ export const productChangesSchema = productSchema
     .refine(namesItsOption);
 
 export const productPageSchema = z.object({ before: idInAddressSchema.optional() });
+
+export const productSearchSchema = z.object({ q: textSchema.min(1).max(productLimits.search) });
 
 export type NewProduct = z.infer<typeof newProductSchema>;
 export type ProductChanges = z.infer<typeof productChangesSchema>;
