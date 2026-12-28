@@ -4,8 +4,12 @@ services:
         environment:
             POSTGRES_USER: shop
             POSTGRES_PASSWORD: shop
-            POSTGRES_DB: shop
-        ports: ['127.0.0.1:5450:5432']
+            POSTGRES_DB: ${COMPOSE_PROJECT_NAME}
+        ports: ['127.0.0.1:${DATABASE_PORT:?run pnpm worktree:prepare}:5432']
         volumes: ['postgres:/var/lib/postgresql']
+        healthcheck:
+            test: pg_isready -h 127.0.0.1 -U shop
+            interval: 1s
+            retries: 60
 volumes:
     postgres:

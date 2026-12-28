@@ -10,21 +10,29 @@ You need Node.js 22.18 or later, pnpm and Docker.
 
 ```sh
 pnpm install
-cp .env.example .env
-docker compose -f compose.dev.yaml up -d
+pnpm worktree:prepare
 pnpm dev
 ```
 
-The store is at `http://localhost:5173` and the admin at `http://localhost:5173/admin/`.
+`pnpm worktree:prepare` writes `.env` with free ports and starts a PostgreSQL container for this folder alone, so several git worktrees can run together. Running it again changes nothing. It keeps the other lines of `.env`, so a copied `.env` is safe.
+
+`pnpm dev` prints the address of the store. The admin is at `/admin/` under the same address.
+
+Before deleting a worktree, run this inside it to delete its database:
+
+```sh
+docker compose -f compose.dev.yaml down --volumes
+```
 
 ## Commands
 
 - `pnpm check`: every check. It runs before each push and on each PR, and Docker must be running.
+- `pnpm seed`: adds sample data. Running it again changes nothing.
 - `pnpm fix`: fixes formatting and whatever can be fixed automatically.
 
 ## Adding a language
 
-Copy `packages/locales/en.json` to a file named after the language code, such as `fr.json`, translate the texts, and change `name` and `dir`. Nothing else is needed.
+Copy `packages/locales/en.json` to a file named after the language code, such as `fr.json`, translate the texts, and change `name` and `dir`. Keep the names in braces, such as `{n}`, as they are. Nothing else is needed.
 
 ## Files
 
