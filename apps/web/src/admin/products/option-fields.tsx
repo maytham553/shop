@@ -197,7 +197,7 @@ function Value({ option, options, onChange }: OptionProps<ValueDraft>) {
     const translate = useTranslate();
     const { id, name, deleted } = option;
     return (
-        <li className="inline-flex max-w-full min-h-12 items-center rounded-md border border-edge bg-paper ps-4 font-medium">
+        <li className="inline-flex max-w-full min-h-12 items-center rounded-md border border-edge bg-paper ps-4 font-medium has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent">
             <NameInput
                 option={option}
                 options={options}
@@ -206,7 +206,7 @@ function Value({ option, options, onChange }: OptionProps<ValueDraft>) {
                 size={Math.max(name.length, 6)}
                 required
                 autoFocus={id === undefined}
-                className="min-w-0 self-stretch text-page-start disabled:opacity-45 aria-invalid:text-danger"
+                className="min-w-0 self-stretch text-page-start outline-none disabled:opacity-45 aria-invalid:text-danger"
                 onChange={onChange}
             />
             <DeleteOrRestore
