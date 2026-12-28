@@ -46,7 +46,7 @@ function NotFound() {
 function PageError() {
     const error = useRouteError();
     const { revalidate, state } = useRevalidator();
-    if (error instanceof ApiError && error.code === 'not_found') return <NotFound />;
+    if (error instanceof ApiError && ['not_found', 'invalid_input'].includes(error.code)) return <NotFound />;
     return <Page>{state === 'loading' ? <LoadingRows /> : <LoadError onRetry={() => void revalidate()} />}</Page>;
 }
 

@@ -14,10 +14,12 @@ const icons = {
     orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
     plus: 'M12 5v14M5 12h14',
     search: 'M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0M20 20l-4-4',
+    trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+    undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3',
     shop: 'M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 20v-5h4v5',
 };
 
-const directional: IconName[] = ['back', 'go'];
+const directional: IconName[] = ['back', 'go', 'undo'];
 
 export type IconName = keyof typeof icons;
 
