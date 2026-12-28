@@ -1,6 +1,5 @@
 import { orderStates, type OrderState } from '@shop/contracts';
 import { api } from '../../shared/api.ts';
-import { loadShop } from '../../shared/shop.ts';
 
 export async function loadOrders(state: OrderState, before?: number) {
     const query = { state, ...(before !== undefined && { before: String(before) }) };
@@ -26,11 +25,6 @@ export async function loadOrdersPage(address: string) {
 
 export async function loadOrder(id = '') {
     return (await (await api.api.orders[':id'].$get({ param: { id } })).json()).order;
-}
-
-export async function loadNewOrder() {
-    const { shop } = await loadShop();
-    return { deliveryFee: shop?.deliveryFee ?? 0 };
 }
 
 export async function loadVariants(ids: number[]) {

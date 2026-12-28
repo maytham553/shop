@@ -1,8 +1,9 @@
 import type { Role } from '@shop/contracts';
-import { loadNewOrder, loadOrder, loadOrdersPage } from './orders/load.ts';
+import { loadOrder, loadOrdersPage } from './orders/load.ts';
 import { NewOrderPage } from './orders/new-order-page.tsx';
 import { OrderPage } from './orders/order-page.tsx';
 import { OrdersPage } from './orders/orders-page.tsx';
+import { loadNewOrder } from './orders/start.ts';
 import type { Section } from './page.tsx';
 import { DeletedPage } from './products/deleted-page.tsx';
 import { CountsPage } from './products/counts-page.tsx';
@@ -54,7 +55,7 @@ export function sectionsFor(role: Role): Section[] {
             pages: [
                 { path: '/orders', Component: OrdersPage, loader: ({ request }) => loadOrdersPage(request.url) },
                 { path: '/orders/:id', Component: OrderPage, loader: ({ params }) => loadOrder(params.id) },
-                { path: '/new', Component: NewOrderPage, loader: loadNewOrder },
+                { path: '/new', Component: NewOrderPage, loader: ({ request }) => loadNewOrder(request.url) },
             ],
         },
         {

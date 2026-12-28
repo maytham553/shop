@@ -1,14 +1,30 @@
+import type { CartLine } from '@shop/contracts';
 import type { SaleVariant } from './load.ts';
 
 export interface DraftLine {
     variant: SaleVariant;
     quantity: number;
+    asked: number;
     oldPrice: number | null;
+}
+
+export function canSell({ deleted, left }: SaleVariant) {
+    return !deleted && left > 0;
+}
+
+export function linkLines(asked: CartLine[], variants: SaleVariant[]) {
+    const lines = asked.flatMap(({ variantId, quantity }): DraftLine[] => {
+        const variant = variants.find(({ id }) => id === variantId);
+        if (!variant) return [];
+        const available = canSell(variant) ? Math.min(quantity, variant.left) : quantity;
+        return [{ variant, quantity: available, asked: quantity, oldPrice: null }];
+    });
+    return lines.length === asked.length ? lines : null;
 }
 
 export function addVariant(lines: DraftLine[], variant: SaleVariant) {
     const line = lines.find((known) => known.variant.id === variant.id);
-    if (!line) return variant.left > 0 ? [...lines, { variant, quantity: 1, oldPrice: null }] : lines;
+    if (!line) return variant.left > 0 ? [...lines, { variant, quantity: 1, asked: 0, oldPrice: null }] : lines;
     const quantity = Math.max(line.quantity, Math.min(line.quantity + 1, variant.left));
     return refreshLines(changeQuantity(lines, variant.id, quantity), [variant]);
 }

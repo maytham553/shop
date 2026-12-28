@@ -1,22 +1,25 @@
-import { goodsPrice, newOrderCode, orderLimits, phoneSchema, type OrderKind } from '@shop/contracts';
+import { goodsPrice, orderLimits, phoneSchema, type OrderKind } from '@shop/contracts';
 import { useState } from 'react';
-import { useLoaderData, useNavigate } from 'react-router';
+import { useLoaderData, useLocation, useNavigate } from 'react-router';
 import { ActionBar } from '../../shared/action-bar.tsx';
 import { ApiError } from '../../shared/api.ts';
 import { Button } from '../../shared/button.tsx';
 import { Choice } from '../../shared/choice.tsx';
 import { useLocale, useShop, useTranslate } from '../../shared/context.tsx';
 import { formatMoney, Money } from '../../shared/money.tsx';
+import { Notice } from '../../shared/notice.tsx';
 import { Fact, Facts } from '../../shared/facts.tsx';
 import { Field, inputStyle, TextField } from '../field.tsx';
 import { MoneyField } from '../money-field.tsx';
 import { Page } from '../page.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
 import { splitStyle } from '../../shared/split.ts';
-import { addVariant, changeQuantity, priceAfter, refreshLines, type DraftLine } from './draft.ts';
+import { addVariant, canSell, changeQuantity, priceAfter, refreshLines } from './draft.ts';
 import { LineRows } from './line-rows.tsx';
-import { confirmOrder, loadVariants, type loadNewOrder, type NewOrder } from './load.ts';
+import { confirmOrder, loadVariants, type NewOrder } from './load.ts';
 import { ProductSearch } from './product-search.tsx';
+import type { loadNewOrder, NewOrderStart } from './start.ts';
+import { UsedLink } from './used-link.tsx';
 
 interface CustomerFieldsProps {
     readonly phone: string;
@@ -86,20 +89,21 @@ function PriceField({ disabled, goods, price, onChange }: PriceFieldProps) {
 const changedCodes = ['not_enough_stock', 'product_deleted', 'price_changed'];
 const readingPause = 1000;
 
-export function NewOrderPage() {
+function NewOrderForm({ start }: Readonly<{ start: NewOrderStart }>) {
     const translate = useTranslate();
     const navigate = useNavigate();
-    const { deliveryFee } = useLoaderData<typeof loadNewOrder>();
     const saving = useSaving();
-    const [code] = useState(newOrderCode);
-    const [lines, setLines] = useState<DraftLine[]>([]);
-    const [kind, setKind] = useState<OrderKind>('direct');
+    const [code] = useState(start.code);
+    const [lines, setLines] = useState(start.lines);
+    const [kind, setKind] = useState<OrderKind>(start.link === 'none' ? 'direct' : 'delivery');
     const [customer, setCustomer] = useState({ phone: '', place: '' });
     const [discount, setDiscount] = useState<number | null>(0);
-    const [fee, setFee] = useState<number | null>(deliveryFee);
+    const [fee, setFee] = useState<number | null>(start.deliveryFee);
     const [justChanged, setJustChanged] = useState(false);
 
-    const sent = lines.map(({ variant, quantity }) => ({ variantId: variant.id, quantity, price: variant.price }));
+    const sent = lines
+        .filter(({ variant }) => canSell(variant))
+        .map(({ variant, quantity }) => ({ variantId: variant.id, quantity, price: variant.price }));
     const goods = goodsPrice(sent);
     const price = priceAfter(goods, discount);
     const isDirect = kind === 'direct';
@@ -133,6 +137,8 @@ export function NewOrderPage() {
         <Page title={translate('order.new')} back="/orders">
             <div className={splitStyle}>
                 <div className="grid content-start gap-4">
+                    {start.link === 'short' && <Notice tone="warn">{translate('order.link.out')}</Notice>}
+                    {start.link === 'broken' && <Notice tone="danger">{translate('order.link.broken')}</Notice>}
                     <LineRows
                         lines={lines}
                         onChange={(variantId, quantity) => {
@@ -141,6 +147,7 @@ export function NewOrderPage() {
                         }}
                     />
                     <ProductSearch
+                        autoFocus={start.lines.length === 0}
                         canAdd={({ id, left }) =>
                             left > (lines.find(({ variant }) => variant.id === id)?.quantity ?? 0)
                         }
@@ -157,15 +164,17 @@ export function NewOrderPage() {
                         void saving.run(save);
                     }}
                 >
-                    <Choice
-                        label={translate('order.kind')}
-                        options={[
-                            { value: 'direct', label: translate('order.direct') },
-                            { value: 'delivery', label: translate('delivery') },
-                        ]}
-                        value={kind}
-                        onChange={setKind}
-                    />
+                    {start.link === 'none' && (
+                        <Choice
+                            label={translate('order.kind')}
+                            options={[
+                                { value: 'direct', label: translate('order.direct') },
+                                { value: 'delivery', label: translate('delivery') },
+                            ]}
+                            value={kind}
+                            onChange={setKind}
+                        />
+                    )}
                     {!isDirect && (
                         <CustomerFields
                             {...customer}
@@ -180,7 +189,7 @@ export function NewOrderPage() {
                         </Fact>
                     </Facts>
                     <PriceField
-                        disabled={lines.length === 0}
+                        disabled={sent.length === 0}
                         goods={goods}
                         price={price}
                         onChange={(typed) => {
@@ -207,7 +216,7 @@ export function NewOrderPage() {
                         <Button
                             type="submit"
                             kind="primary"
-                            disabled={saving.busy || justChanged || lines.length === 0}
+                            disabled={saving.busy || justChanged || sent.length === 0 || sent.length < lines.length}
                         >
                             {translate(isDirect ? 'order.now' : 'order.confirm')}
                         </Button>
@@ -216,4 +225,10 @@ export function NewOrderPage() {
             </div>
         </Page>
     );
+}
+
+export function NewOrderPage() {
+    const start = useLoaderData<typeof loadNewOrder>();
+    const { key } = useLocation();
+    return start.link === 'used' ? <UsedLink order={start.order} /> : <NewOrderForm key={key} start={start} />;
 }

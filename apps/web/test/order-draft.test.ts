@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { addVariant, changeQuantity, priceAfter, refreshLines } from '../src/admin/orders/draft.ts';
+import { addVariant, canSell, changeQuantity, linkLines, priceAfter, refreshLines } from '../src/admin/orders/draft.ts';
 
 const watch = {
     id: 1,
@@ -20,6 +20,36 @@ it('adds one more piece each time, up to what is left', () => {
     });
     expect(quantities).toEqual([[1], [2], [2]]);
     expect(addVariant([], { ...watch, left: 0 })).toEqual([]);
+});
+
+it('fills in a link with what is left, and remembers what was asked', () => {
+    const cable = { ...watch, id: 2, left: 9 };
+    const asked = [
+        { variantId: 2, quantity: 3 },
+        { variantId: 1, quantity: 4 },
+    ];
+    const lines = linkLines(asked, [watch, cable]) ?? [];
+    expect(lines).toMatchObject([
+        { variant: { id: 2 }, quantity: 3, asked: 3 },
+        { variant: { id: 1 }, quantity: 2, asked: 4 },
+    ]);
+    expect(changeQuantity(lines, 1, 1)).toMatchObject([{ asked: 3 }, { quantity: 1, asked: 4 }]);
+});
+
+it('keeps the lines of a link that cannot be sold until the person removes them', () => {
+    const asked = [1, 2, 3].map((variantId) => ({ variantId, quantity: 2 }));
+    const variants = [watch, { ...watch, id: 2, left: 0 }, { ...watch, id: 3, deleted: true }];
+    const lines = changeQuantity(linkLines(asked, variants) ?? [], 1, 1);
+    expect(lines.map(({ variant }) => [variant.id, canSell(variant)])).toEqual([
+        [1, true],
+        [2, false],
+        [3, false],
+    ]);
+});
+
+it('refuses a whole link with a product that the shop never had', () => {
+    const asked = [1, 99].map((variantId) => ({ variantId, quantity: 1 }));
+    expect(linkLines(asked, [watch])).toBeNull();
 });
 
 it('removes a line at zero', () => {

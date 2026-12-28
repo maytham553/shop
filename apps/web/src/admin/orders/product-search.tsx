@@ -11,11 +11,12 @@ import { SearchInput, searchPause } from '../search-field.tsx';
 import { findVariants, type SaleVariant } from './load.ts';
 
 interface ProductSearchProps {
+    readonly autoFocus: boolean;
     readonly canAdd: (variant: SaleVariant) => boolean;
     readonly onAdd: (variant: SaleVariant) => void;
 }
 
-export function ProductSearch({ canAdd, onAdd }: ProductSearchProps) {
+export function ProductSearch({ autoFocus, canAdd, onAdd }: ProductSearchProps) {
     const translate = useTranslate();
     const searching = useSaving();
     const input = useRef<HTMLInputElement>(null);
@@ -65,7 +66,7 @@ export function ProductSearch({ canAdd, onAdd }: ProductSearchProps) {
         <div className="grid gap-3">
             <SearchInput
                 ref={input}
-                autoFocus
+                autoFocus={autoFocus}
                 label={translate('order.add')}
                 value={text}
                 onType={type}

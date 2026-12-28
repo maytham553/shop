@@ -4,18 +4,19 @@ import { useLocale, useShop, useTranslate } from '../../shared/context.tsx';
 import { formatMoney, Money } from '../../shared/money.tsx';
 import { Picture } from '../../shared/picture.tsx';
 import { Rows } from '../rows.tsx';
-import type { DraftLine } from './draft.ts';
+import { canSell, type DraftLine } from './draft.ts';
 import { Stepper } from '../../shared/stepper.tsx';
 import { VariantName } from '../../shared/variant-name.tsx';
 
-function Problem({ variant, quantity, oldPrice }: Readonly<DraftLine>) {
+function Problem({ variant, quantity, asked, oldPrice }: Readonly<DraftLine>) {
     const { language, translate } = useLocale();
     const shop = useShop();
+    const wanted = Math.max(asked, quantity);
     if (variant.deleted) return <Badge tone="danger">{translate('order.line.deleted')}</Badge>;
     if (variant.left === 0) return <Badge tone="danger">{translate('order.line.out')}</Badge>;
     return (
         <div className="text-sm font-semibold text-danger empty:hidden">
-            {quantity > variant.left && <div>{translate('order.line.less', { n: quantity, m: variant.left })}</div>}
+            {wanted > variant.left && <div>{translate('order.line.less', { n: wanted, m: variant.left })}</div>}
             {oldPrice !== null && oldPrice !== variant.price && (
                 <div>
                     {translate('log.price', {
@@ -36,17 +37,18 @@ interface LineRowProps {
 function LineRow({ line, onChange }: LineRowProps) {
     const translate = useTranslate();
     const { variant, quantity } = line;
-    const canSell = !variant.deleted && variant.left > 0;
     return (
         <li className="flex items-start gap-3 py-3">
-            <Picture path={variant.picture} alt="" use="thumb" />
+            <div className={canSell(variant) ? '' : 'opacity-45'}>
+                <Picture path={variant.picture} alt="" use="thumb" />
+            </div>
             <div className="grid min-w-0 flex-1 gap-0.5">
                 <VariantName name={variant.name} label={variant.label} />
                 <div>
                     <Problem {...line} />
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
-                    {canSell ? (
+                    {canSell(variant) ? (
                         <>
                             <Stepper
                                 name={[variant.name, variant.label].filter(Boolean).join(' · ')}
