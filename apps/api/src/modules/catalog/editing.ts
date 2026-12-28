@@ -1,0 +1,209 @@
+import { sameName, type NewProduct, type ProductChanges } from '@shop/contracts';
+import { and, asc, eq, inArray, isNull, sql, type AnyColumn } from 'drizzle-orm';
+import type { Database } from '../../db/index.ts';
+import { AppError } from '../../errors.ts';
+import { savePicture } from '../../pictures/pictures.ts';
+import type { Storage } from '../../pictures/storage.ts';
+import { lockCurrency } from '../settings/index.ts';
+import { colors, optionValues, priceChanges, productIds, products, variants } from './schema.ts';
+
+type Color = ProductChanges['colors'][number];
+type Value = ProductChanges['values'][number];
+type Barcode = ProductChanges['barcodes'][number];
+
+export async function addPicture(db: Database, storage: Storage, file: Buffer, productId?: number) {
+    const id = productId ?? (await reserveProductId(db));
+    return { productId: id, picture: await savePicture(storage, `products/${String(id)}`, file) };
+}
+
+async function reserveProductId(db: Database) {
+    const { rows } = await db.execute<{ id: string }>(sql`select nextval(${productIds.seqName}) as id`);
+    return Number(rows[0]?.id);
+}
+
+export async function addProduct(db: Database, product: NewProduct) {
+    const { id, currency, barcode, colors: newColors, values, ...details } = product;
+    await saveTogether(db, async (tx) => {
+        const added = await tx
+            .insert(products)
+            .values({ id, ...details })
+            .onConflictDoNothing()
+            .returning();
+        if (added.length === 0) throw new AppError('product_exists');
+        await lockCurrency(tx, currency);
+        await saveColors(tx, id, newColors);
+        await saveValues(tx, id, values);
+        await matchVariants(tx, id);
+        if (barcode) {
+            const [variant, ...others] = await lockVariants(tx, id);
+            if (!variant || others.length > 0) throw new AppError('invalid_input');
+            await writeBarcodes(tx, [{ variantId: variant.id, barcode }]);
+        }
+    });
+}
+
+export async function changeProduct(db: Database, id: number, changes: ProductChanges, userId: number) {
+    const { version, barcodes, colors: changedColors, values, ...details } = changes;
+    await saveTogether(db, async (tx) => {
+        const product = await lockProduct(tx, id);
+        if (product.deletedAt) throw new AppError('not_found');
+        if (product.version !== version) throw new AppError('product_changed');
+        const known = await lockVariants(tx, id);
+
+        await tx
+            .update(products)
+            .set({ ...details, version: version + 1 })
+            .where(eq(products.id, id));
+        if (details.price !== product.price) {
+            await tx
+                .insert(priceChanges)
+                .values({ productId: id, oldPrice: product.price, newPrice: details.price, userId });
+        }
+        await saveColors(tx, id, changedColors);
+        await saveValues(tx, id, values);
+
+        const changed = findChangedBarcodes(known, barcodes);
+        await writeBarcodes(
+            tx,
+            changed.map(({ variantId }) => ({ variantId, barcode: null })),
+        );
+        await matchVariants(tx, id);
+        await writeBarcodes(
+            tx,
+            changed.filter(({ barcode }) => barcode),
+        );
+    });
+}
+
+export async function deleteProduct(db: Database, id: number, userId: number) {
+    await markProduct(db, id, { deletedAt: new Date(), deletedBy: userId });
+}
+
+export async function restoreProduct(db: Database, id: number) {
+    await markProduct(db, id, { deletedAt: null, deletedBy: null });
+}
+
+async function markProduct(db: Database, id: number, mark: { deletedAt: Date | null; deletedBy: number | null }) {
+    await saveTogether(db, async (tx) => {
+        await lockProduct(tx, id);
+        await tx.update(products).set(mark).where(eq(products.id, id));
+        await matchVariants(tx, id);
+    });
+}
+
+async function saveTogether(db: Database, work: (tx: Database) => Promise<void>) {
+    try {
+        await db.transaction(work);
+    } catch (error) {
+        const { constraint } = ((error as Error).cause ?? {}) as { constraint?: string };
+        if (constraint === 'variants_live_barcode') throw new AppError('barcode_used');
+        throw error;
+    }
+}
+
+async function lockProduct(tx: Database, id: number) {
+    const [product] = await tx.select().from(products).where(eq(products.id, id)).for('no key update');
+    if (!product) throw new AppError('not_found');
+    return product;
+}
+
+function ofProduct(tx: Database, productId: number) {
+    return inArray(variants.colorId, tx.select({ id: colors.id }).from(colors).where(eq(colors.productId, productId)));
+}
+
+async function lockVariants(tx: Database, productId: number) {
+    return tx.select().from(variants).where(ofProduct(tx, productId)).orderBy(asc(variants.id)).for('update');
+}
+
+function deletedAt(column: AnyColumn, deleted: boolean) {
+    return deleted ? sql`coalesce(${column}, now())` : null;
+}
+
+function matchKnown<T extends Color | Value>(known: { id: number }[], sent: T[]) {
+    const ids = sent.flatMap(({ id }) => id ?? []);
+    if (ids.length !== known.length || known.some(({ id }) => !ids.includes(id))) throw new AppError('invalid_input');
+
+    const added = sent.filter(({ id }) => id === undefined);
+    const deleted = sent.filter((option) => option.deleted);
+    const restored = added.map((option) => ({
+        ...option,
+        id: deleted.find(({ name }) => sameName(name, option.name))?.id,
+    }));
+    return [...sent.filter(({ id }) => id !== undefined && !restored.some((option) => option.id === id)), ...restored];
+}
+
+async function saveColors(tx: Database, productId: number, sent: Color[]) {
+    const folder = `products/${String(productId)}/`;
+    if (sent.some(({ picture }) => !picture.startsWith(folder))) throw new AppError('invalid_input');
+
+    const known = await tx.select().from(colors).where(eq(colors.productId, productId));
+    for (const { id, name, picture, deleted } of matchKnown(known, sent)) {
+        const color = { productId, name, picture, deletedAt: deletedAt(colors.deletedAt, deleted) };
+        if (id === undefined) await tx.insert(colors).values({ productId, name, picture });
+        else await tx.update(colors).set(color).where(eq(colors.id, id));
+    }
+}
+
+async function saveValues(tx: Database, productId: number, sent: Value[]) {
+    const known = await tx.select().from(optionValues).where(eq(optionValues.productId, productId));
+    let hadValues = known.some((value) => !value.deletedAt);
+    for (const { id, name, deleted } of matchKnown(known, sent)) {
+        if (id === undefined) {
+            const [added] = await tx.insert(optionValues).values({ productId, name }).returning();
+            if (!hadValues) {
+                await tx
+                    .update(variants)
+                    .set({ valueId: added?.id })
+                    .where(and(ofProduct(tx, productId), isNull(variants.valueId)));
+            }
+            hadValues = true;
+        } else {
+            await tx
+                .update(optionValues)
+                .set({ name, deletedAt: deletedAt(optionValues.deletedAt, deleted) })
+                .where(eq(optionValues.id, id));
+        }
+    }
+}
+
+async function matchVariants(tx: Database, productId: number) {
+    const pair = ({ colorId, valueId }: { colorId: number; valueId: number | null }) =>
+        `${String(colorId)} ${String(valueId)}`;
+    const wanted = await tx
+        .select({ colorId: colors.id, valueId: optionValues.id })
+        .from(products)
+        .innerJoin(colors, and(eq(colors.productId, products.id), isNull(colors.deletedAt)))
+        .leftJoin(optionValues, and(eq(optionValues.productId, products.id), isNull(optionValues.deletedAt)))
+        .where(and(eq(products.id, productId), isNull(products.deletedAt)))
+        .orderBy(asc(colors.id), asc(optionValues.id));
+    const known = await lockVariants(tx, productId);
+
+    const wantedPairs = new Set(wanted.map(pair));
+    const knownPairs = new Set(known.map(pair));
+    const missing = wanted.filter((variant) => !knownPairs.has(pair(variant)));
+    const restored = known.filter((variant) => variant.deletedAt && wantedPairs.has(pair(variant)));
+    const hidden = known.filter((variant) => !variant.deletedAt && !wantedPairs.has(pair(variant)));
+
+    if (missing.length > 0) await tx.insert(variants).values(missing);
+    await markVariants(tx, hidden, new Date());
+    await markVariants(tx, restored, null);
+}
+
+async function markVariants(tx: Database, marked: { id: number }[], at: Date | null) {
+    const ids = marked.map(({ id }) => id);
+    await tx.update(variants).set({ deletedAt: at }).where(inArray(variants.id, ids));
+}
+
+function findChangedBarcodes(known: { id: number; barcode: string | null }[], sent: Barcode[]) {
+    return sent.filter(({ variantId, barcode }) => {
+        const variant = known.find(({ id }) => id === variantId);
+        if (!variant) throw new AppError('invalid_input');
+        return variant.barcode !== barcode;
+    });
+}
+
+async function writeBarcodes(tx: Database, barcodes: Barcode[]) {
+    for (const { variantId, barcode } of barcodes) {
+        await tx.update(variants).set({ barcode }).where(eq(variants.id, variantId));
+    }
+}

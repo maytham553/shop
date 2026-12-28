@@ -1,1 +1,1 @@
-export { mainCatalogRoutes } from './routes.ts';
+export { catalogRoutes, mainCatalogRoutes } from './routes.ts';

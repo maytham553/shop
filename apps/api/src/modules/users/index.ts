@@ -5,6 +5,7 @@ export {
     findSignedInUser,
     signIn,
     startSession,
+    userNames,
     type GoogleAccount,
     type Session,
 } from './users.ts';
