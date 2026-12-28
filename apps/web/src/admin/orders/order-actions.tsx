@@ -6,6 +6,7 @@ import { Button, buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
 import { ConfirmDialog } from '../confirm-dialog.tsx';
+import { usePauseAfter } from '../pause.ts';
 import { ErrorNotice, useSaving } from '../saving.tsx';
 import { changeState, type Order } from './load.ts';
 
@@ -18,7 +19,9 @@ export function OrderActions({ order }: OrderActionsProps) {
     const { revalidate } = useRevalidator();
     const saving = useSaving();
     const [confirming, setConfirming] = useState(false);
-    const { id, steps, editable } = order;
+    const { id, version, steps, editable } = order;
+    const paused = usePauseAfter(version);
+    const disabled = saving.busy || paused;
 
     async function change(state: OrderState) {
         try {
@@ -34,16 +37,12 @@ export function OrderActions({ order }: OrderActionsProps) {
         <div className="grid gap-3 empty:hidden">
             <ErrorNotice error={saving.error} />
             {steps.includes('out') && (
-                <Button kind="primary" disabled={saving.busy} onClick={() => void saving.run(() => change('out'))}>
+                <Button kind="primary" disabled={disabled} onClick={() => void saving.run(() => change('out'))}>
                     {translate('order.to.out')}
                 </Button>
             )}
             {steps.includes('delivered') && (
-                <Button
-                    kind="primary"
-                    disabled={saving.busy}
-                    onClick={() => void saving.run(() => change('delivered'))}
-                >
+                <Button kind="primary" disabled={disabled} onClick={() => void saving.run(() => change('delivered'))}>
                     {translate('order.to.done')}
                 </Button>
             )}
@@ -56,7 +55,7 @@ export function OrderActions({ order }: OrderActionsProps) {
             {steps.includes('cancelled') && (
                 <Button
                     kind="danger"
-                    disabled={saving.busy}
+                    disabled={disabled}
                     onClick={() => {
                         setConfirming(true);
                     }}

@@ -10,6 +10,7 @@ import { Fact, Facts } from '../../shared/facts.tsx';
 import { Field, inputStyle, TextField } from '../field.tsx';
 import { MoneyField } from '../money-field.tsx';
 import { Page } from '../page.tsx';
+import { usePauseAfter } from '../pause.ts';
 import { ErrorNotice, useSaving } from '../saving.tsx';
 import { splitStyle } from '../../shared/split.ts';
 import {
@@ -92,7 +93,6 @@ function PriceField({ disabled, goods, price, onChange }: PriceFieldProps) {
 }
 
 const changedCodes = ['not_enough_stock', 'product_deleted', 'price_changed'];
-const readingPause = 1000;
 
 interface OrderFormProps {
     readonly title: string;
@@ -128,7 +128,8 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
     const [customer, setCustomer] = useState(start.customer);
     const [discount, setDiscount] = useState<number | null>(start.discount);
     const [fee, setFee] = useState<number | null>(start.deliveryFee);
-    const [justChanged, setJustChanged] = useState(false);
+    const [refreshes, setRefreshes] = useState(0);
+    const paused = usePauseAfter(refreshes);
 
     const sent = linesToSend(lines);
     const goods = goodsPrice(sent);
@@ -148,10 +149,7 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
             if (error instanceof ApiError && changedCodes.includes(error.code)) {
                 const variants = await loadVariants(sent.map(({ variantId }) => variantId));
                 setLines((current) => refreshLines(current, variants.map(asAvailable)));
-                setJustChanged(true);
-                setTimeout(() => {
-                    setJustChanged(false);
-                }, readingPause);
+                setRefreshes((count) => count + 1);
             }
             throw error;
         }
@@ -238,7 +236,7 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
                         <Button
                             type="submit"
                             kind="primary"
-                            disabled={saving.busy || justChanged || sent.length === 0 || sent.length < lines.length}
+                            disabled={saving.busy || paused || sent.length === 0 || sent.length < lines.length}
                         >
                             {translate(isDirect ? 'order.now' : saveText)}
                         </Button>
