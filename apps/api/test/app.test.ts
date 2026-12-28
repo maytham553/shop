@@ -2,6 +2,7 @@ import { problemSchema } from '@shop/contracts';
 import { HTTPException } from 'hono/http-exception';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
+import { AppError } from '../src/errors.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { startDatabase } from './database.ts';
 
@@ -14,11 +15,11 @@ afterAll(() => database.stop());
 beforeEach(() => database.db.delete(shopSettings));
 
 describe('access', () => {
-    it('closes every route that is not declared public', async () => {
+    it.each(['/api/orders'])('closes %s', async (path) => {
         const app = createApp(database.db);
         expect(app.routes[0], 'the guard must be registered first').toMatchObject({ method: 'ALL', path: '/api/*' });
 
-        const response = await app.request('/api/orders');
+        const response = await app.request(path);
         expect(response.status).toBe(401);
         expect(problemSchema.parse(await response.json()).code).toBe('unauthenticated');
     });
@@ -26,6 +27,7 @@ describe('access', () => {
 
 describe('errors', () => {
     it.each([
+        [new AppError('unauthenticated'), 401, 'unauthenticated'],
         [new HTTPException(400), 400, 'invalid_input'],
         [new HTTPException(404), 404, 'not_found'],
         [new Error('broken'), 500, 'unexpected'],
