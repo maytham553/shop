@@ -6,12 +6,13 @@ import {
     orderPageSchema,
     orderSearchSchema,
     orderStepSchema,
+    settlementSchema,
 } from '@shop/contracts';
 import { Hono } from 'hono';
 import { defineHandler } from 'hono/handler';
 import type { Database } from '../../db/index.ts';
-import { changeState, confirmOrder, editOrder } from './orders.ts';
-import { countOrders, findByCode, getOrder, listOrders, searchOrders } from './reading.ts';
+import { changeState, confirmOrder, editOrder, settleOrders } from './orders.ts';
+import { countOrders, findByCode, getOrder, listOrders, listOwed, searchOrders } from './reading.ts';
 
 export function orderRoutes(db: Database) {
     return new Hono()
@@ -58,5 +59,19 @@ export function orderRoutes(db: Database) {
             defineHandler({ param: idParamSchema, json: orderStepSchema })(async (c, { param, json }) => {
                 await changeState(db, param.id, json, c.var.user);
             }),
+        );
+}
+
+export function mainOrderRoutes(db: Database) {
+    return new Hono()
+        .get(
+            '/owed',
+            defineHandler(async () => ({ orders: await listOwed(db) })),
+        )
+        .post(
+            '/state',
+            defineHandler({ json: settlementSchema })(async (c, { json }) => ({
+                orders: await settleOrders(db, json, c.var.user),
+            })),
         );
 }
