@@ -1,458 +1,445 @@
-# تقسيم الميزات
+# Features
+
+Status: the plan is final (2026-12-28).
 
-الحالة: التقسيم نهائي، ولم يبدأ بناء أي ميزة (2026-12-28). راجعه مراجعان مستقلان، أحدهما للمتطلبات والآخر للكود، وصُحّح حسب ملاحظاتهما.
+Everything the web version needs before its first real use, split into features. The details of what each one does are in [`PRD.md`](./PRD.md), its look is in [`Design/`](../Design/), its code rules are in [`Architecture.md`](./Architecture.md), and how it is built and merged is in [`Workflow.md`](./Workflow.md). This file says where to start and where each feature ends.
 
-كل ما يحتاجه الويب حتى أول تشغيل حقيقي، مقسّم إلى ميزات. ما تفعله كل ميزة بالتفصيل في [`PRD.md`](./PRD.md)، وشكلها في [`Design/`](../Design/)، وقواعد كودها في [`Architecture.md`](./Architecture.md). هذا الملف يقول من أين نبدأ، وأين تنتهي كل ميزة.
+Before starting, every session reads: its feature here, `Workflow.md`, "Import direction" and "Fixed decisions" in `Architecture.md`, and "Decisions" in [`Design/README.md`](../Design/README.md).
 
-كل جلسة تقرأ قبل البدء: ميزتها هنا، و«اتجاه الاستيراد» و«قرارات ثابتة» في `Architecture.md`، وقسم القرارات في [`Design/README.md`](../Design/README.md).
+## Conditions for every feature
 
-## طريقة العمل
-
-- المدير يكتب التكليف، ويراجع النتيجة، ويقرر هل تُقبل. لا يبني الميزات بنفسه.
-- كل ميزة جلسة مستقلة، وworktree، وفرع باسمها.
-- لا تُدمج ميزة إلا بعد: نجاح `pnpm check`، ثم الـ skill `pre-pr`، ثم مراجعة المدير وتجربته في المتصفح، ثم موافقة صاحب المشروع.
-- الجلسة لا تغيّر ما اتُّفق عليه. إذا وجدت نقصاً أو تعارضاً تسأل المدير، وهو يسأل صاحب المشروع.
-- ميزتان في الوقت نفسه فقط إذا كان الجدول يسمح، والدمج واحدة بعد الأخرى.
-- لكل worktree قاعدة بيانات ومنافذ خاصة به، يجهّزها أمر واحد من الميزة 0.
-- قبل الدمج: يُدمج `main` في فرع الميزة ويُشغّل `pnpm check`، ثم يُشغّل مرة أخرى على `main` بعد الدمج.
-- إذا أضاف فرعان migration، يحذف الثاني ملفه ويولّده من جديد بعد دمج الأول، لأن Drizzle يتجاوز الملف الأقدم بلا تنبيه. الـ SQL المكتوب يدوياً في migration مستقل.
+They are not repeated in each feature:
 
-## شروط تنطبق على كل ميزة
+- Screens match the design on phone, tablet and laptop, in Arabic and English.
+- Loading, empty and error states are built, not only the successful one.
+- All text is in the language files.
+- Permission is checked in the API and tested with both roles. What sales may not use gives 404, and no response to sales holds a wholesale price or profit.
+- Logic is tested on a real PostgreSQL.
+- No field, screen or option beyond what was agreed.
+- A button or tab that opens a later feature does not appear before it. The later feature adds it to every screen where it is drawn, listed there under "Adds to existing screens".
+- Each feature adds its sample data to `pnpm seed`.
 
-لا تُكرر في كل ميزة:
+## Order
 
-- الشاشات مطابقة للتصميم على الهاتف والتابلت واللابتوب، بالعربية والإنكليزية.
-- حالات التحميل والفراغ والخطأ مبنية، لا الحالة الناجحة وحدها.
-- كل النصوص في ملفات اللغة.
-- الصلاحية تُفحص في الـ API، ولها اختبار بالدورين. ما ليس من صلاحية المبيعات يعطي 404، ولا يصل في أي رد سعر جملة ولا ربح إليها.
-- المنطق مختبر على PostgreSQL حقيقي.
-- لا حقل ولا شاشة ولا خيار خارج المتفق عليه.
-- الزر أو التبويب الذي تفتحه ميزة لاحقة لا يظهر قبلها. الميزة اللاحقة تضيفه في كل شاشة رُسم فيها، وهو مذكور عندها في «تضيف إلى شاشات موجودة».
-- كل ميزة تضيف بياناتها التجريبية إلى `pnpm seed`.
+| # | Feature | Depends on | Can run with | Status |
+| --- | --- | --- | --- | --- |
+| 0 | Foundation | nothing | nothing | |
+| 1 | Interface shell | 0 | 3 | |
+| 2 | Sign-in and permissions | 1 | 3 | |
+| 3 | Picture storage | 0 | 1, 2 | |
+| 4 | First setup and settings | 2, 3 | nothing | |
+| 5 | Users | 4 | 6, 7, 8, 18 | |
+| 6 | Products | 4 | 5, 18 | |
+| 7 | Stock and cost | 6 | 5, 18 | |
+| 8 | Search | 7 | 5, 18 | |
+| 9 | Store | 8 | 11 | |
+| 10 | Cart and WhatsApp | 9 | 11 | |
+| 11 | Creating orders | 8 | 9, 10 | |
+| 12 | Opening a WhatsApp order | 10, 11 | nothing | |
+| 13 | Following an order | 12 | nothing | |
+| 14 | Delivery company settlement | 13 | 15 | |
+| 15 | Invoice | 13 | 14 | |
+| 16 | Labels and scanning | 9, 11, 15 | 17 | |
+| 17 | Reports | 14 | 16 | |
+| 18 | First run on the server | 4 | 5, 6, 7, 8 | |
+| 19 | Launch | 16, 17, 18 | nothing | |
+| 20 | Backup button | 19 | nothing | |
 
-## الترتيب
+Milestones that can be tried:
 
-| # | الميزة | تعتمد على | يمكن أن تسير مع |
-| --- | --- | --- | --- |
-| 0 | تجهيز الأساس | لا شيء | لا شيء |
-| 1 | هيكل الواجهة | 0 | 3 |
-| 2 | الدخول والصلاحيات | 1 | 3 |
-| 3 | خزن الصور | 0 | 1، 2 |
-| 4 | الإعداد الأول والإعدادات | 2، 3 | لا شيء |
-| 5 | المستخدمون | 4 | 6، 7، 8، 18 |
-| 6 | المنتجات | 4 | 5، 18 |
-| 7 | المخزون والتكلفة | 6 | 5، 18 |
-| 8 | البحث | 7 | 5، 18 |
-| 9 | المتجر | 8 | 11 |
-| 10 | السلة والواتساب | 9 | 11 |
-| 11 | إنشاء الطلب | 8 | 9، 10 |
-| 12 | فتح طلب الواتساب | 10، 11 | لا شيء |
-| 13 | متابعة الطلب | 12 | لا شيء |
-| 14 | محاسبة شركة التوصيل | 13 | 15 |
-| 15 | الفاتورة | 13 | 14 |
-| 16 | الملصقات والمسح | 9، 11، 15 | 17 |
-| 17 | التقارير | 14 | 16 |
-| 18 | التشغيل الأول على السيرفر | 4 | 5، 6، 7، 8 |
-| 19 | الإطلاق | 16، 17، 18 | لا شيء |
-| 20 | زر النسخة الاحتياطية | 19 | لا شيء |
+- **After 8:** the main role manages products and stock.
+- **After 13:** selling is complete, from the customer's cart to delivery.
+- **After 17:** the whole design is built.
+- **After 19:** our shop really runs on it.
+- **After 20:** the first public release.
 
-مراحل يمكن تجربتها:
+Sign-in comes before products because every admin operation needs a user and a role, and the product history names who made each change.
 
-- **بعد 8:** الرئيسي يدير منتجاته ومخزونه.
-- **بعد 13:** البيع كامل، من سلة الزبون إلى التسليم.
-- **بعد 17:** كل التصميم مبني.
-- **بعد 19:** محلنا يعمل فعلاً.
-- **بعد 20:** أول إصدار عام.
+## The worked example
 
-الدخول قبل المنتجات لأن كل عملية إدارة تحتاج مستخدماً ودوراً، وسجل المنتج يذكر من قام بالحركة.
+One example, tested by features 7, 13 and 17:
 
-## المثال الحسابي
+1. Batch A: two pieces at 10,000. Batch B: five pieces at 12,000.
+2. Sell 3 pieces for 45,000 after discount: cost 32,000, profit 13,000.
+3. Correct the price of batch B to 11,000: cost 31,000, profit 14,000.
+4. Edit the order down to two pieces: the piece returns to B, because B was the last batch taken from.
+5. Cancel the order: A has two pieces again and B has five.
 
-مثال واحد تختبره الميزات 7 و13 و17:
+## The features
 
-1. دفعة أ: قطعتان بسعر 10,000. دفعة ب: خمس قطع بسعر 12,000.
-2. بيع 3 قطع بسعر 45,000 بعد الخصم: التكلفة 32,000، والربح 13,000.
-3. تصحيح سعر الدفعة ب إلى 11,000: التكلفة 31,000، والربح 14,000.
-4. تعديل الطلب إلى قطعتين: القطعة تعود إلى ب، لأنها آخر دفعة أُخذ منها.
-5. إلغاء الطلب: يعود في أ قطعتان وفي ب خمس.
+### 0. Foundation
 
-## الميزات
+**Goal:** solve once what every feature would run into, before two sessions start together.
 
-### 0. تجهيز الأساس
+**Includes:**
 
-**الهدف:** حل ما ستصطدم به كل ميزة مرة واحدة، قبل أن تبدأ جلستان معاً.
+- Logic functions that run inside a transaction, foreign keys allowed between modules, and the import direction checked automatically.
+- `AppError`, the `/api/main/` routes, and one place that receives configuration and storage.
+- Admin links that open and refresh directly, such as `/admin/new?...`, in development and production.
+- All design texts in the language files, with support for values inside a text, such as "{n} left".
+- One container for the tests, `pnpm seed`, and a command that prepares a worktree with its own database and ports.
+- Checks that ignore the worktrees folder, and a correct comparison with `main` in the `pre-pr` skill.
 
-**تشمل:**
+**Does not include:** anything a user sees.
 
-- دوال المنطق تعمل داخل transaction، والسماح بالـ foreign keys بين الوحدات، وفحص اتجاه الاستيراد آلياً.
-- `AppError`، ومسارات `/api/main/`، ومكان واحد يستلم الإعدادات والخزن.
-- روابط الإدارة تُفتح وتُحدّث مباشرة، مثل `/admin/new?...`، في التطوير والتشغيل.
-- كل نصوص التصميم في ملفات اللغة، ودعم القيم داخل النص مثل «المتبقي {n}».
-- container واحد للاختبارات، و`pnpm seed`، وأمر تجهيز worktree بقاعدة ومنافذ مستقلة.
-- تجاهل مجلد الـ worktrees في الفحوص، وتصحيح مقارنة الـ skill `pre-pr` مع `main`.
+**Done when:** its rules are tried with deliberate violations, and a second worktree runs beside the first without interfering.
 
-**لا تشمل:** أي ميزة يراها المستخدم.
+### 1. Interface shell
 
-**تكتمل حين:** تُجرّب قواعدها بمخالفات مقصودة، ويعمل worktree ثانٍ مع الأول بلا تداخل.
+**Goal:** one base for all screens, so that no feature invents its own button.
 
-### 1. هيكل الواجهة
+**Includes:**
 
-**الهدف:** قاعدة واحدة تُبنى عليها كل الشاشات، حتى لا تخترع كل ميزة زراً خاصاً بها.
+- The design's colors, font and spacing in Tailwind, with the font served from our files.
+- The shared pieces: button, field, money field, choice, list row, card, badge, notice, confirmation dialog.
+- The admin frame: navigation at the bottom on a phone and at the top on a laptop, the page header, and moving between pages.
+- The "Page not found" page, and the loading, empty and error states.
+- The language list with search.
+- Showing money and dates, and typing an amount in the shop's currency.
+- API error codes translated in one place.
+- A developer-only page that shows every piece and is not part of the production build.
+- Translation that does not depend on the browser, so server rendering in 9 can use it.
 
-**تشمل:**
+**Does not include:** any screen with data.
 
-- ألوان التصميم وخطه ومسافاته داخل Tailwind، والخط من ملفاتنا.
-- القطع المشتركة: زر، خانة، خانة مبلغ، اختيار بين قيم، سطر قائمة، بطاقة، شارة، تنبيه، نافذة تأكيد.
-- هيكل الإدارة: التنقل أسفل الهاتف وأعلى اللابتوب، ورأس الصفحة، والتنقل بين الصفحات.
-- صفحة «الصفحة غير موجودة»، وحالات التحميل والفراغ والخطأ.
-- قائمة اختيار اللغة مع البحث.
-- عرض المال والتاريخ وإدخال المبلغ حسب العملة.
-- ترجمة أكواد أخطاء الـ API في مكان واحد.
-- صفحة للمطوّر فقط تعرض كل القطع، ولا تدخل في نسخة التشغيل.
-- الترجمة بلا اعتماد على المتصفح، حتى يستعملها رسم السيرفر في 9.
+**Screens:** `not-found`, `lang-open`, `lang-search`, `lang-none`. The loading and error states are pieces here, and their screens are in 11.
 
-**لا تشمل:** أي شاشة فيها بيانات.
+**Done when:** every piece works in both directions, with the keyboard and in the six shop colors, and the store bundle holds no admin code.
 
-**الشاشات:** `not-found`، `lang-open`، `lang-search`، `lang-none`. حالتا التحميل والخطأ قطعتان هنا، وشاشتاهما في 11.
+### 2. Sign-in and permissions
 
-**تكتمل حين:** تعمل كل القطع في الاتجاهين، وبلوحة المفاتيح، وبألوان المحل الستة، وتبقى حزمة المتجر بلا كود الإدارة.
+**Goal:** only people added by the main role enter the admin, and every API request has a known user and role.
 
-### 2. الدخول والصلاحيات
+**Includes:**
 
-**الهدف:** لا يدخل الإدارة إلا من أضافه الرئيسي، وكل طلب إلى الـ API معروف صاحبه ودوره.
+- Google sign-in, verifying the token, and tying the account to its permanent id at first sign-in.
+- The complete users table and the sessions table, one-month sessions, and checking state and role on every request.
+- A function that ends all of a person's sessions, used by 4 and 5, and clearing expired sessions.
+- The owner from the environment variables, who can never be banned or lowered.
+- The CSRF check, the cookie attributes, and a limit on sign-in attempts.
+- Signing out of this device.
+- Returning after sign-in to the requested page, inside our site only. Someone who opened the admin directly reaches the first tab that exists.
+- A test sign-in for development in a separate entry file that the production entry never imports.
+- A test helper that gives a signed-in user of any role.
 
-**تشمل:**
+**Does not include:** adding and banning users (5), and password sign-in (deferred).
 
-- الدخول عبر Google، والتحقق من الرمز، وربط الحساب بمعرّفه الثابت عند أول دخول.
-- جدول المستخدمين كاملاً والجلسات، والجلسة شهر، وفحص الحالة والدور مع كل طلب.
-- دالة إنهاء كل جلسات شخص، تستعملها 4 و5، ومسح الجلسات المنتهية.
-- المالك من متغيرات البيئة، ولا يُحظر ولا يُخفّض دوره.
-- فحص CSRF، وخصائص الـ cookie، وحد لمحاولات الدخول.
-- الخروج من هذا الجهاز.
-- العودة بعد الدخول إلى الصفحة المطلوبة، داخل موقعنا فقط. من فتح الإدارة مباشرة يصل إلى أول تبويب موجود.
-- دخول تجريبي للتطوير في ملف تشغيل منفصل، لا يستورده ملف التشغيل الحقيقي.
-- دالة اختبار تعطي مستخدماً داخلاً بأي دور.
+**Screens:** `login`, `login-none`.
 
-**لا تشمل:** إضافة المستخدمين وحظرهم (5)، والدخول بكلمة مرور (مؤجل).
+**Done when:** an email that was not added and a banned user get the same answer with no session, a user banned while working lands on sign-in with "Account not found.", an expired session lands there with no message, and sales get 404 from the main role's routes.
 
-**الشاشات:** `login`، `login-none`.
+### 3. Picture storage
 
-**تكتمل حين:** غير المضاف والمحظور يحصلان على الرد نفسه بلا جلسة، والمحظور وهو يعمل يصل إلى صفحة الدخول مع «الحساب غير موجود»، ومن انتهت جلسته يصل إليها بلا رسالة، والمبيعات تحصل على 404 من مسارات الرئيسي.
+**Goal:** upload a picture once, and have it reach the customer in the right size without passing through our server.
 
-### 3. خزن الصور
+**Includes:**
 
-**الهدف:** رفع صورة مرة واحدة، ووصولها إلى الزبون بالحجم المناسب بلا مرور على سيرفرنا.
+- Uploading to S3-compatible storage, known by one file.
+- Checking the file: its real type, size and dimensions.
+- Three WebP versions (240, 600, 1200) at quality 80, without phone data and in the right orientation.
+- Paths and folders as in `Architecture.md`.
+- An upload route for the main role, and reserving the product id at the first picture.
+- A picture piece in the interface that picks the right version.
+- Local storage for development and tests, with no R2 account.
 
-**تشمل:**
+**Does not include:** the upload screens, which belong to products and settings.
 
-- الرفع إلى خزن متوافق مع S3، وملف واحد يعرفه.
-- فحص الملف: نوعه الحقيقي وحجمه وأبعاده.
-- ثلاث نسخ WebP (٢٤٠ و٦٠٠ و١٢٠٠) بجودة ٨٠، بلا بيانات الهاتف، وبالاتجاه الصحيح.
-- المسارات والمجلدات كما في `Architecture.md`.
-- مسار رفع للرئيسي، وحجز رقم المنتج عند أول صورة.
-- قطعة صورة في الواجهة تختار النسخة المناسبة.
-- خزن محلي للتطوير والاختبار، بلا حساب R2.
+**Done when:** a file that is not a picture is refused even if its name says it is, and a large phone picture is processed within a memory limit written in the test. It can be tried from the developer page.
 
-**لا تشمل:** شاشات الرفع، فهي داخل المنتجات والإعدادات.
+### 4. First setup and settings
 
-**تكتمل حين:** يُرفض ملف ليس صورة ولو كان اسمه صورة، وتُعالج صورة هاتف كبيرة ضمن حد ذاكرة مكتوب في الاختبار. يجرّبها المدير من صفحة المطوّر.
+**Goal:** the owner prepares the shop from one screen and changes it later.
 
-### 4. الإعداد الأول والإعدادات
+**Includes:**
 
-**الهدف:** المالك يجهّز محله من شاشة واحدة، ويعدّله لاحقاً.
+- The first setup screen, for the owner alone: customer language, name, currency, WhatsApp and logo.
+- The store stays closed to customers before it is complete.
+- Settings: the same fields, with the delivery fee, the shop color, and the cancellation period for paid orders with its hint. Feature 13 uses the period.
+- The function that locks the currency, called by 6.
+- Before setup is complete, every admin page sends the owner to it.
+- The time zone from the owner's device during setup.
+- Each staff member's own language, and signing out of all their devices.
 
-**تشمل:**
+**Screens:** `setup`, `settings`, `store-closed`.
 
-- شاشة الإعداد الأول للمالك وحده: لغة الزبائن، والاسم، والعملة، والواتساب، والشعار.
-- المتجر مغلق للزبائن قبل إكمالها.
-- الإعدادات: ما سبق، مع أجرة التوصيل ولون المحل، ومدة إلغاء الطلب المدفوع وتنبيهها. تستعملها 13.
-- دالة قفل العملة، وتستدعيها 6.
-- قبل إكمال الإعداد، كل صفحات الإدارة تحوّل المالك إليه.
-- منطقة الوقت من جهاز المالك عند الإعداد.
-- لغة الموظف لنفسه، والخروج من كل أجهزته.
+**Done when:** nobody but the owner can open the first setup, it cannot be opened twice, and sales see only their personal settings.
 
-**الشاشات:** `setup`، `settings`، `store-closed`.
+### 5. Users
 
-**تكتمل حين:** لا يفتح الإعداد الأول غير المالك، ولا يفتح مرة ثانية، والمبيعات ترى إعداداتها الشخصية فقط.
+**Goal:** the main role adds and stops a staff member without touching the server.
 
-### 5. المستخدمون
+**Includes:** the list, adding by email and role, changing the role, banning and lifting the ban, and signing a person out of all devices.
 
-**الهدف:** الرئيسي يضيف الموظف ويوقفه بلا أن يلمس السيرفر.
+**Adds to existing screens:** the "Users" row in `settings`.
 
-**تشمل:** القائمة، والإضافة ببريد ودور، وتغيير الدور، والحظر ورفعه، وإخراج شخص من كل أجهزته.
+**Screens:** `users`, `user`, `user-add`, `user-ban`, `user-banned`.
 
-**تضيف إلى شاشات موجودة:** سطر «المستخدمون» في `settings`.
+**Done when:** a ban and a role change take effect at once on an open session, the owner's account cannot be touched, and lifting a ban does not bring old sessions back.
 
-**الشاشات:** `users`، `user`، `user-add`، `user-ban`، `user-banned`.
+### 6. Products
 
-**تكتمل حين:** الحظر وتغيير الدور يسريان فوراً على جلسة مفتوحة، ولا يُمس حساب المالك، ورفع الحظر لا يعيد الجلسات القديمة.
+**Goal:** define a product with its colors and second option, without quantities.
 
-### 6. المنتجات
+**Includes:**
 
-**الهدف:** تعريف المنتج بألوانه وخياره الثاني، بلا كميات.
+- Adding and editing: pictures and colors, name, price, description, the second option and its values, search words, and a box barcode for each variant.
+- Each color with each value is a separate variant with a fixed id used by the link, the label and the stock.
+- Deleting and restoring a product, color or value.
+- The admin product list and product page.
+- The start of the product history: price changes.
 
-**تشمل:**
+**Does not include:** quantities and wholesale prices (7), smart search (8), and customer pages (9).
 
-- الإضافة والتعديل: الصور والألوان، والاسم، والسعر، والوصف، والخيار الثاني وقيمه، وكلمات البحث، وباركود العلبة لكل خيار.
-- كل لون مع كل قيمة خيار مستقل له رقم ثابت يستعمله الرابط والملصق والمخزون.
-- حذف المنتج أو اللون أو القيمة واسترجاعها.
-- قائمة المنتجات وصفحة المنتج للإدارة.
-- بداية سجل المنتج: تغييرات السعر.
+**Screens:** `stock`, `stock-empty`, `stock-deleted`, `item`, `item-simple`, `item-new`, `item-add`, `item-edit`, `item-delete`, `item-deleted`.
 
-**لا تشمل:** الكميات وسعر الجملة (7)، والبحث الذكي (8)، وصفحات الزبون (9).
+**Done when:** a simple product, one with colors only, one with values only and one with both all work. Editing options does not change the ids of existing variants, including when the first color or value is added to a simple product. The currency locks with the first product.
 
-**الشاشات:** `stock`، `stock-empty`، `stock-deleted`، `item`، `item-simple`، `item-new`، `item-add`، `item-edit`، `item-delete`، `item-deleted`.
+### 7. Stock and cost
 
-**تكتمل حين:** يعمل المنتج البسيط، والمنتج بلون فقط، وبقيمة فقط، وبالاثنين. وتعديل الخيارات لا يغيّر أرقام الخيارات الموجودة، ومنه إضافة أول لون أو قيمة إلى منتج بسيط. وتُقفل العملة مع أول منتج.
+**Goal:** a quantity that is always right, and a cost whose source is known.
 
-### 7. المخزون والتكلفة
+**Includes:**
 
-**الهدف:** كمية صحيحة دائماً، وتكلفة يُعرف مصدرها.
+- Stock-in: quantities per variant, a wholesale price and a note. Each stock-in is a batch.
+- Deducting from the oldest batch and returning to the same batch, as functions that orders use.
+- Correcting a count by its difference. An increase is attached to the latest batch and refused if there is none. Correcting a wholesale price that was typed wrong.
+- Stock left and the latest wholesale price in the list and on the product page.
+- The complete product history.
 
-**تشمل:**
+**Does not include:** real sale entries, which come from orders (11).
 
-- إدخال بضاعة: كميات لكل خيار، وسعر جملة، وملاحظة. كل إدخال دفعة.
-- الخصم من أقدم دفعة، والإرجاع إلى الدفعة نفسها، كدوال تستعملها الطلبات.
-- تصحيح العدد بالفرق، والزيادة تُربط بآخر دفعة، وتُرفض إذا لم توجد دفعة. وتصحيح سعر جملة أُدخل خطأ.
-- المتبقي وآخر سعر جملة في القائمة وصفحة المنتج.
-- سجل المنتج كاملاً.
+**Adds to existing screens:** "Add stock" and "Correct the count" in `item`.
 
-**لا تشمل:** قيود البيع الفعلية، فتأتي من الطلبات (11).
+**Screens:** `stock-in`, `stock-in-one`, `stock-fix`, `stock-price`, `stock-price-one`, and the quantity parts of `stock` and `item`.
 
-**تضيف إلى شاشات موجودة:** «إدخال بضاعة» و«تصحيح العدد» في `item`.
+**Done when:**
 
-**الشاشات:** `stock-in`، `stock-in-one`، `stock-fix`، `stock-price`، `stock-price-one`، وما يخص الكمية في `stock` و`item`.
+- A quantity never becomes negative, even with two sales of the last piece at the same moment.
+- The worked example passes, including the partial return.
+- The quantity of a simple product stays after adding its first color or value, and the quantity of a deleted color comes back when it is restored.
+- A stock-in that is months old can be reached in a long history and its price corrected.
+- No code edits or deletes a quantity entry.
 
-**تكتمل حين:**
+### 8. Search
 
-- لا تصبح الكمية سالبة، حتى مع بيعين في اللحظة نفسها لآخر قطعة.
-- ينجح المثال الحسابي، ومنه الإرجاع الجزئي.
-- كمية المنتج البسيط تبقى بعد إضافة أول لون أو قيمة، وتعود كمية اللون المحذوف عند استرجاعه.
-- يمكن الوصول إلى إدخال عمره أشهر في سجل طويل وتصحيح سعره.
-- لا يوجد في الكود تعديل أو حذف لقيد كمية.
+**Goal:** find a product even when its name is written differently.
 
-### 8. البحث
+**Includes:**
 
-**الهدف:** إيجاد المنتج ولو كُتب اسمه بشكل مختلف.
+- Treating Arabic spellings as one: أ/ا, ة/ه, ى/ي, diacritics and "ال". Part of a word, and a small typing mistake.
+- Searching the name, search words and barcode, in one place used by customers, the admin and orders.
+- A USB reader that types into the same search field: a box barcode or our own label link finds the exact variant.
 
-**تشمل:**
+**Screens:** search in `stock`, and `stock-none`. The rest comes with the store and orders.
 
-- توحيد الكتابة العربية: أ/ا، ة/ه، ى/ي، التشكيل، «ال». وجزء من الكلمة، وخطأ إملائي بسيط.
-- البحث في الاسم وكلمات البحث والباركود، في مكان واحد يستعمله الزبون والإدارة والطلب.
-- قارئ USB يكتب في خانة البحث نفسها: باركود العلبة، أو رابط ملصقنا، ويجد الخيار نفسه.
+**Done when:** a list of real Arabic examples written as a test passes, deleted products do not appear, and nothing internal reaches the customer.
 
-**الشاشات:** البحث في `stock` و`stock-none`، والباقي مع المتجر والطلب.
+### 9. Store
 
-**تكتمل حين:** تنجح قائمة أمثلة عربية حقيقية مكتوبة كاختبار، ولا تظهر المنتجات المحذوفة، ولا يصل إلى الزبون شيء داخلي.
+**Goal:** customers see the products quickly, and search engines can read them.
 
-### 9. المتجر
+**Includes:**
 
-**الهدف:** الزبون يرى المنتجات بسرعة، ومحركات البحث تقرؤها.
+- The products page with search, and the product page, both rendered on the server.
+- Choosing a color and value, with sold-out ones faded. A label link opens the product on its variant.
+- Title, description, canonical link, structured data, sitemap, and a preview when a link is shared.
+- The shop's language, color and logo.
 
-**تشمل:**
+**Does not include:** the cart (10).
 
-- صفحة المنتجات مع البحث، وصفحة المنتج، مرسومتين على السيرفر.
-- اختيار اللون والقيمة، والباهت لما نفد. رابط الملصق يفتح المنتج على خياره.
-- العنوان والوصف وcanonical والبيانات المنظمة وsitemap، ومعاينة الرابط عند مشاركته.
-- لغة المحل ولونه وشعاره.
+**Screens:** `products`, `products-search`, `products-none`, `products-empty`, `products-loading`, `products-error`, `product`, `product-simple`, `product-out`, `product-missing`.
 
-**لا تشمل:** السلة (10).
+**Done when:** the complete product is in the HTML before any JavaScript, and public responses never show a wholesale price or a quantity above 20.
 
-**الشاشات:** `products`، `products-search`، `products-none`، `products-empty`، `products-loading`، `products-error`، `product`، `product-simple`، `product-out`، `product-missing`.
+### 10. Cart and WhatsApp
 
-**تكتمل حين:** يظهر المنتج كاملاً في HTML قبل أي JavaScript، ولا يظهر في الردود العامة سعر جملة ولا كمية فوق ٢٠.
+**Goal:** from the cart to a ready WhatsApp message, with no customer account.
 
-### 10. السلة والواتساب
+**Includes:**
 
-**الهدف:** من السلة إلى رسالة واتساب جاهزة، بلا حساب للزبون.
+- The cart on the customer's device, with prices and availability refreshed when it opens.
+- The delivery fee as a separate line.
+- The message text in the shop's language, and the link `/admin/new?c=…&i=…` without prices.
+- Writing and reading the link in one piece of code in `contracts`, used by 12.
 
-**تشمل:**
+**Adds to existing screens:** "Add to cart" on the product page, and the cart icon.
 
-- السلة في جهاز الزبون، وتحديث أسعارها وتوفرها عند فتحها.
-- أجرة التوصيل سطر مستقل.
-- نص الرسالة بلغة المحل، والرابط `/admin/new?c=…&i=…` بلا أسعار.
-- كتابة الرابط وقراءته من كود واحد في `contracts`، تستعمله الميزة 12.
+**Screens:** `cart`, `cart-empty`, `cart-changed`, `cart-sent`, `whatsapp`.
 
-**تضيف إلى شاشات موجودة:** «إضافة إلى السلة» في صفحة المنتج، وأيقونة السلة.
+**Done when:** nothing reaches the shop before the message is sent, the cart code changes if the cart changes after WhatsApp was opened, and every cart the interface allows makes a link that the reader accepts.
 
-**الشاشات:** `cart`، `cart-empty`، `cart-changed`، `cart-sent`، `whatsapp`.
+### 11. Creating orders
 
-**تكتمل حين:** لا يصل المحل شيء قبل إرسال الرسالة، ويتغير رمز السلة إذا تغيرت بعد فتح الواتساب، وكل سلة تسمح بها الواجهة تنتج رابطاً تقبله القراءة.
+**Goal:** staff record a sale, direct or delivered, from one screen.
 
-### 11. إنشاء الطلب
+**Includes:**
 
-**الهدف:** الموظف يسجّل بيعاً، مباشراً أو بتوصيل، من شاشة واحدة.
+- Adding products by search, quantities, and the goods price after discount.
+- "Direct sale" first and selected, then "Delivery" with phone, address and fee.
+- Confirming as one operation: saving the order with its prices, locking the variants in a fixed order, and adding the sale entries.
+- A direct sale becomes "Paid" at once.
+- The orders list by state, search by number or phone, and the order page for reading.
+- The order history table with its first entry, and cost and profit for the main role only.
+- The "Add product" button in `orders-empty` for the main role only.
 
-**تشمل:**
+**Does not include:** changing state, editing and cancelling (13), and the link (12).
 
-- إضافة المنتجات بالبحث، والكميات، وسعر البضاعة بعد الخصم.
-- «بيع مباشر» أولاً ومختار، ثم «التوصيل» بالهاتف والعنوان والأجرة.
-- التأكيد عملية واحدة: حفظ الطلب بأسعاره، وقفل الخيارات بترتيب ثابت، وقيود البيع من المخزون.
-- البيع المباشر يصل إلى «تم الدفع» فوراً.
-- قائمة الطلبات بحالاتها، والبحث بالرقم أو الهاتف، وصفحة الطلب للقراءة.
-- جدول سجل الطلب وأول قيد فيه، والتكلفة والربح للرئيسي فقط.
-- زر «إضافة منتج» في `orders-empty` للرئيسي فقط.
+**Screens:** `order-manual`, `order-direct`, `order-direct-done`, `order-delivery`, `order`, `orders`, `orders-empty`, `orders-clear`, `orders-search`, `orders-none`, `orders-loading`, `orders-error`, `orders-paid`.
 
-**لا تشمل:** تغيير الحالة والتعديل والإلغاء (13)، والرابط (12).
+**Done when:** pressing confirm twice does not make two orders, a sale above the stock left is refused completely with no trace, the price after discount is never negative or above the goods price, and changing a product's price does not touch an old order.
 
-**الشاشات:** `order-manual`، `order-direct`، `order-direct-done`، `order-delivery`، `order`، `orders`، `orders-empty`، `orders-clear`، `orders-search`، `orders-none`، `orders-loading`، `orders-error`، `orders-paid`.
+### 12. Opening a WhatsApp order
 
-**تكتمل حين:** ضغط التأكيد مرتين لا يصنع طلبين، والبيع فوق المتبقي يُرفض كله بلا أثر، والسعر بعد الخصم لا يكون سالباً ولا أعلى من سعر البضاعة، وتغيير سعر المنتج لا يمس طلباً قديماً.
+**Goal:** one press on the link fills in the order, and staff review and confirm it.
 
-### 12. فتح طلب الواتساب
+**Includes:**
 
-**الهدف:** ضغطة على الرابط تملأ الطلب، والموظف يراجع ويؤكد.
+- Reading and checking the whole link, and rejecting all of it if it is broken.
+- Prices and availability from the database.
+- Warnings for what is sold out or deleted, and for a link that was already confirmed, with a way to open its order.
+- The order is always a delivery.
 
-**تشمل:**
+**Screens:** `order-link`, `order-link-phone`, `order-link-out`, `order-link-used`, `order-link-broken`.
 
-- قراءة الرابط وفحصه كله، ورفضه كاملاً إذا كان معطوباً.
-- الأسعار والتوفر من قاعدة البيانات.
-- التنبيه على ما نفد أو حُذف، وعلى رابط سبق تأكيده مع فتح طلبه.
-- الطلب توصيل دائماً.
+**Done when:** opening the link saves nothing, the same link never makes two orders even if two staff members confirm together, and random values in the link never cause a server error.
 
-**الشاشات:** `order-link`، `order-link-phone`، `order-link-out`، `order-link-used`، `order-link-broken`.
+### 13. Following an order
 
-**تكتمل حين:** فتح الرابط لا يحفظ شيئاً، والرابط نفسه لا يصنع طلبين ولو أكّده موظفان معاً، والقيم العشوائية في الرابط لا تسبب خطأ في السيرفر.
+**Goal:** an order moves from "New" to "Delivered", and every step has a known person behind it.
 
-### 13. متابعة الطلب
+**Includes:**
 
-**الهدف:** الطلب ينتقل من «جديد» إلى «تم التسليم»، وكل حركة معروف صاحبها.
+- State transitions in one place in the code.
+- Editing products, amount and details while the order is "New", with quantity differences recorded as stock entries.
+- Cancelling before and after delivery, for both roles. A paid order can be cancelled only within the period in the settings. After that the button disappears and the API refuses. The goods return to their batches.
+- Every step written in the order history.
 
-**تشمل:**
+**Adds to existing screens:** the next state, "Edit" and "Cancel" in `order`, and cancelling in `order-direct-done`.
 
-- الانتقالات بين الحالات في مكان واحد في الكود.
-- تعديل المنتجات والمبلغ والبيانات ما دام «جديد»، وفرق الكميات قيود في المخزون.
-- الإلغاء قبل التسليم وبعده، للدورين. المدفوع خلال المدة المحددة في الإعدادات فقط، وبعدها يختفي الزر ويرفضه الـ API. وإرجاع البضاعة إلى دفعاتها.
-- كل حركة تُكتب في سجل الطلب.
+**Screens:** `order-edit`, `order-out`, `order-done`, `order-cancel`, `order-off`, `orders-out`, `orders-off`.
 
-**تضيف إلى شاشات موجودة:** الحالة التالية و«تعديل» و«إلغاء» في `order`، والإلغاء في `order-direct-done`.
+**Done when:** the API refuses every transition that is not allowed, cancelling twice does not return the goods twice, a paid order past its period cannot be cancelled, changing the period takes effect at once, and reducing an order from two batches and then cancelling it brings each batch back to its first count. Editing keeps the old price of an existing line and the same discount.
 
-**الشاشات:** `order-edit`، `order-out`، `order-done`، `order-cancel`، `order-off`، `orders-out`، `orders-off`.
+### 14. Delivery company settlement
 
-**تكتمل حين:** كل انتقال غير مسموح مرفوض في الـ API، والإلغاء مرتين لا يُرجع البضاعة مرتين، والمدفوع الذي مضت مدته لا يُلغى، وتغيير المدة يسري فوراً، وتقليل طلب من دفعتين ثم إلغاؤه يعيد كل دفعة إلى عددها الأول. والتعديل يبقي السعر القديم للسطر الموجود والخصم نفسه.
+**Goal:** know what the company owes, and mark what it paid.
 
-### 14. محاسبة شركة التوصيل
+**Includes:**
 
-**الهدف:** معرفة ما على الشركة، وتعليم ما دفعته.
+- In the "Delivered" filter: selecting orders, their total without the delivery fee, a "Paid" button, and "Undo".
+- Paying a single order from its page, and returning it to "Delivered" at any time. For delivery orders only.
+- All of it for the main role, and written in the order history.
 
-**تشمل:**
+**Screens:** `orders-done`, `orders-done-clear`, `orders-settled`, `order-paid`, `order-unpaid`.
 
-- في فلتر «تم التسليم»: تحديد الطلبات، ومجموعها بلا أجرة التوصيل، وزر «تم الدفع»، و«تراجع».
-- الدفع لطلب واحد من صفحته، وإرجاعه إلى «تم التسليم» في أي وقت. لطلبات التوصيل فقط.
-- كلها للرئيسي، وتُكتب في سجل الطلب.
+**Done when:** sales see an ordinary list without the settlement tools, and the total matches what is really moved even if an order changes in the meantime.
 
-**الشاشات:** `orders-done`، `orders-done-clear`، `orders-settled`، `order-paid`، `order-unpaid`.
+### 15. Invoice
 
-**تكتمل حين:** المبيعات ترى قائمة عادية بلا أدوات المحاسبة، والمجموع يطابق ما يُحوَّل فعلاً إذا تغيّر طلب في الأثناء.
+**Goal:** a page or file to give the customer.
 
-### 15. الفاتورة
+**Includes:** the print page in the language of the customer pages, the discount and fee, a QR that opens the order for staff, and sending through the device's share menu.
 
-**الهدف:** ورقة أو ملف يُعطى للزبون.
+**Adds to existing screens:** "Invoice" on the order page in its different states.
 
-**تشمل:** صفحة الطباعة بلغة صفحات الزبون، والخصم والأجرة، وQR يفتح الطلب للموظف، والإرسال من قائمة المشاركة في الجهاز.
+**Screens:** `invoice`, `invoice-direct`.
 
-**تضيف إلى شاشات موجودة:** «الفاتورة» في صفحة الطلب بحالاتها.
+**Done when:** it prints cleanly on real paper, and the QR shows nothing to someone without access.
 
-**الشاشات:** `invoice`، `invoice-direct`.
+### 16. Labels and scanning
 
-**تكتمل حين:** تُطبع نظيفة على ورقة حقيقية، والـ QR لا يعرض شيئاً لمن ليس له دخول.
+**Goal:** reach a product with the camera instead of typing.
 
-### 16. الملصقات والمسح
+**Includes:**
 
-**الهدف:** الوصول إلى المنتج بالكاميرا بدل الكتابة.
+- QR labels for each variant, in the number needed, without a price.
+- Camera scanning in the product list, when adding to an order, in stock-in, and for filling the box barcode in the product form.
+- Reading our label and the factory barcode, with a message for an unknown code and for a blocked camera.
 
-**تشمل:**
+**Adds to existing screens:** the scan icon in `stock`, `stock-in`, `item-add`, `item-edit` and the order screen, and "QR labels" in `item`.
 
-- ملصقات QR لكل خيار، بالعدد المطلوب، بلا سعر.
-- المسح بالكاميرا في قائمة المنتجات، وإضافة منتج إلى الطلب، وإدخال البضاعة، وتعبئة باركود العلبة في نموذج المنتج.
-- قراءة ملصقنا وباركود العلبة، ورسالة للرمز غير المعروف وللكاميرا الممنوعة.
+**Screens:** `labels`, `scan`, `scan-item`, `scan-stock`, `scan-unknown`, `scan-blocked`.
 
-**تضيف إلى شاشات موجودة:** أيقونة المسح في `stock` و`stock-in` و`item-add` و`item-edit` وشاشة الطلب، و«ملصقات QR» في `item`.
+**Done when:** a label that was really printed is read by an Android phone and an iPhone, and the scanning library loads only when the camera opens.
 
-**الشاشات:** `labels`، `scan`، `scan-item`، `scan-stock`، `scan-unknown`، `scan-blocked`.
+### 17. Reports
 
-**تكتمل حين:** يُقرأ ملصق مطبوع فعلاً من هاتف Android وiPhone، ومكتبة المسح لا تُحمّل إلا عند فتح الكاميرا.
+**Goal:** one page that answers: how much did we sell, how much did we earn, and what are we short of?
 
-### 17. التقارير
+**Includes:**
 
-**الهدف:** صفحة واحدة تجيب: كم بعنا، وكم ربحنا، وماذا ينقصنا.
+- Day and month: sales, profit, number of orders, shrinkage and damage.
+- Sales per staff member.
+- The amount owed by the delivery company, which opens the settlement.
+- What is sold out or running low.
 
-**تشمل:**
+**Counting rule:** every confirmed order that is not cancelled counts on the date it was confirmed, for the person who created it. Shrinkage and damage count on the date of their entry and are not taken from profit.
 
-- اليوم والشهر: المبيعات، والربح، وعدد الطلبات، والنقص والتلف.
-- المبيعات لكل موظف.
-- المطلوب من شركة التوصيل، ويفتح المحاسبة.
-- ما نفد أو قارب على النفاد.
+**Adds to existing screens:** the "Reports" tab in the navigation, for the main role.
 
-**قاعدة الحساب:** يُحسب كل طلب مؤكد غير ملغي بتاريخ تأكيده، لمن أنشأه. النقص والتلف بتاريخ قيده، ولا يُطرح من الربح.
+**Screens:** `reports`.
 
-**تضيف إلى شاشات موجودة:** تبويب «التقارير» في التنقل، للرئيسي.
+**Done when:** the worked example passes with a cancellation in a later month, day limits follow the shop's time zone, and the page is 404 for sales.
 
-**الشاشات:** `reports`.
+### 18. First run on the server
 
-**تكتمل حين:** ينجح المثال الحسابي مع إلغاء في شهر لاحق، وحدود اليوم بمنطقة وقت المحل، والصفحة 404 للمبيعات.
+**Goal:** the system runs on the real machine early, so its problems do not appear at the end.
 
-### 18. التشغيل الأول على السيرفر
+**Includes:**
 
-**الهدف:** النظام يعمل على الجهاز الحقيقي مبكراً، فلا نكتشف مشاكله في النهاية.
+- Ready images built in CI, a Docker Compose file for production, and an optional tunnel.
+- Automatic migrations on update, and a health check.
+- The first version of the setup guide: domain, Google app, R2 and the owner's email.
+- A first measurement of memory and picture upload on the 2015 machine.
 
-**تشمل:**
+**Done when:** a clean machine reaches the first setup screen with one command after the settings file is written.
 
-- images جاهزة تُبنى في CI، وملف Docker Compose للتشغيل، والـ tunnel اختياري.
-- الـ migrations تلقائياً عند التحديث، وفحص صحة الخدمة.
-- أول نسخة من دليل التشغيل: الدومين، وتطبيق Google، وR2، وبريد المالك.
-- قياس أول للذاكرة ورفع الصور على جهاز 2015.
+### 19. Launch
 
-**تكتمل حين:** جهاز نظيف يصل إلى شاشة الإعداد الأول بأمر واحد بعد كتابة ملف الإعدادات.
+**Goal:** open our shop to customers with confidence.
 
-### 19. الإطلاق
+**Includes:**
 
-**الهدف:** فتح محلنا للزبائن باطمئنان.
+- Security headers, response compression, cache times, and request limits on public routes.
+- A backup and restore command in the guide that was really tried. R2 pictures are not part of it, and the guide says so.
+- The final measurement on the 2015 machine: memory and page speed.
+- The complete guide, including updating.
 
-**تشمل:**
+**Done when:** a person who follows only the guide goes from an empty server to a first sale, and a backup is really restored.
 
-- ترويسات الأمان، وضغط الردود، ومدة الـ cache، وحد الطلبات على المسارات العامة.
-- أمر نسخ احتياطي واسترجاع مجرّب في الدليل. صور R2 ليست ضمنه، ويُذكر ذلك.
-- القياس النهائي على جهاز 2015: الذاكرة، وسرعة الصفحات.
-- الدليل كاملاً، ومنه التحديث.
+### 20. Backup button
 
-**تكتمل حين:** شخص يتبع الدليل وحده يصل من سيرفر فارغ إلى أول بيع، وتُسترجع نسخة احتياطية فعلاً.
+**Goal:** the shop owner saves their data without commands.
 
-### 20. زر النسخة الاحتياطية
+**Includes:** a button for the main role that downloads a copy of the data. It is designed before it is built, because the current design does not have it.
 
-**الهدف:** صاحب المحل يحفظ بياناته بلا أوامر.
+**Done when:** the downloaded copy is restored by following the guide.
 
-**تشمل:** زر للرئيسي ينزّل نسخة من البيانات. يُرسم قبل البناء، لأن التصميم الحالي لا يحتويه.
+## Decided by the manager
 
-**تكتمل حين:** النسخة المنزّلة تُسترجع بخطوات الدليل.
+Cancelling an order after settling with the company returns the goods and takes the order out of sales. The money is settled outside the system.
 
-## ما قرره المدير
+## Needed from the owner
 
-إلغاء طلب بعد محاسبة الشركة يعيد البضاعة ويخرجه من المبيعات، والمال يُسوّى خارج النظام.
+None of these stops the building. Every feature works locally with sample data:
 
-## ما يلزم من صاحب المشروع
-
-لا يوقف أي منها البناء، فكل ميزة تعمل محلياً ببيانات تجريبية:
-
-| ما يلزم | قبل |
+| Needed | Before |
 | --- | --- |
-| تطبيق Google (Client ID وSecret) | تجربة الدخول الحقيقي في 2 |
-| حساب R2 ودومين للصور | تجربة الخزن الحقيقي في 3 |
-| مستودع GitHub، لبناء الـ images | 18 |
-| الدومين، وبريد المالك | 18 |
-| اسم المحل وشعاره وعملته ورقم الواتساب وأجرة التوصيل | 19 |
-| طابعة وهاتفان للتجربة | 15، 16 |
-| جهاز السيرفر ومكان الاستضافة | 18 |
+| Google app (Client ID and Secret) | Trying the real sign-in in 2 |
+| R2 account and a domain for pictures | Trying the real storage in 3 |
+| GitHub repository, to build the images | 18 |
+| Domain and the owner's email | 18 |
+| The server machine and where it is hosted | 18 |
+| A printer and two phones to try | 15, 16 |
+| Shop name, logo, currency, WhatsApp number and delivery fee | 19 |
 
-المفاتيح الحقيقية يضعها صاحب المشروع في ملف `.env` بنفسه، ولا تُرسل في محادثة ولا تُحفظ في المستودع.
+## After the web
 
-## بعد الويب
+In no final order:
 
-بلا ترتيب نهائي:
-
-- تطبيق الموبايل، للموظفين والزبائن.
-- رابط عام يتابع به الزبون طلبه.
-- تعدد شركات التوصيل، وحساب كل منها.
-- الدخول بكلمة مرور.
-- الدفع الإلكتروني.
-- الترخيص.
+- The mobile app, for staff and customers.
+- A public link where a customer follows their order.
+- Several delivery companies, with separate accounts.
+- Password sign-in.
+- Electronic payment.
+- The licence.

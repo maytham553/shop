@@ -1,234 +1,234 @@
-# متطلبات النظام
+# Requirements
 
-آخر تحديث: 2026-12-28
+Last updated: 2026-12-28
 
-## القاعدة الأولى
+## The first rule
 
-البساطة قبل كل شيء. أي شاشة أو حقل أو خيار بلا فائدة واضحة لا يدخل.
+Simplicity comes before everything. A screen, field or option without a clear benefit does not go in.
 
-- محل واحد، والتوصيل عبر شركة توصيل.
-- يعمل عبر الإنترنت دائماً، ولا يحتاج وضعاً بلا اتصال.
-- كل البيع يُسجّل في النظام.
+- One shop. Delivery goes through one delivery company.
+- Always online. No offline mode.
+- Every sale is recorded in the system.
 
-## الهدف
+## Goal
 
-مشروع أوبن سورس بسيط وخفيف، يعتمد عليه أي صاحب عمل صغير. كل محل يشغّل نسخته الخاصة، ومحلنا أول مستخدم. يعمل على سيرفر ضعيف، مثل جهاز من 2015 بنظام Ubuntu.
+A simple, light, open-source project that any small business owner can rely on. Each shop runs its own copy, and our shop is the first user. It runs on a weak server, such as a 2015 machine with Ubuntu.
 
-ليس مخصصاً لنوع بضاعة معيّن. الأمثلة والتصاميم بالإلكترونيات.
+It is not made for one kind of goods. The examples and designs use electronics.
 
-## المتفق عليه
+## Agreed
 
-### الزبون
+### Customer
 
-- ثلاث شاشات: المنتجات، المنتج، السلة.
-- لا حساب ولا تسجيل دخول.
-- السلة في `localStorage` على جهاز الزبون. لا يصل المحل شيء قبل رسالة الواتساب.
-- «شراء» يفتح الواتساب على رقم المحل برسالة جاهزة فيها المنتجات والمجموع والرابط، والزبون يرسلها بنفسه.
-- لا بانرات ولا نوافذ منبثقة ولا تقييمات.
+- Three screens: products, product, cart.
+- No account and no sign-in.
+- The cart lives in `localStorage` on the customer's device. Nothing reaches the shop before the WhatsApp message.
+- "Buy" opens WhatsApp on the shop's number with a ready message holding the products, the total and the link. The customer sends it.
+- No banners, pop-ups or ratings.
 
-### الرابط في الرسالة
+### The link in the message
 
-مثال: `/admin/new?c=k7x2m9q4t8wz&i=57x2,61x1`
+Example: `/admin/new?c=k7x2m9q4t8wz&i=57x2,61x1`
 
-- `c` رمز عشوائي للسلة، و`i` أرقام الخيارات وكمياتها. لا أسعار في الرابط.
-- فتحه يعبّئ الطلب فقط. لا يُحفظ شيء ولا ينقص المخزون قبل ضغط «تأكيد».
-- الأسعار تُجلب من قاعدة البيانات.
-- فتح رابط سبق تأكيده ينبّه الموظف ولا يكرر الطلب.
-- القيم غير الصحيحة: يُرفض الرابط كله، وتظهر «الرابط معطوب، أدخل الطلب يدوياً».
-- الرابط السليم الذي نفد أحد منتجاته أو حُذف يُفتح مع تنبيه على ذلك المنتج.
-- كل أوامر قاعدة البيانات parameterized، مع حد أقصى للكمية ولعدد المنتجات.
-- الواتساب لا يخفي الرابط خلف نص، فيظهر كاملاً في آخر الرسالة.
+- `c` is a random cart code. `i` holds variant ids and quantities. There are no prices in the link.
+- Opening it only fills in the order. Nothing is saved and no stock is taken before "Confirm" is pressed.
+- Prices come from the database.
+- Opening a link that was already confirmed warns the staff member and does not repeat the order.
+- Invalid values: the whole link is rejected with "The link is broken. Enter the order by hand."
+- A valid link with a product that is sold out or deleted opens with a warning on that product.
+- All database statements are parameterized, with a maximum quantity and a maximum number of products.
+- WhatsApp cannot hide a link behind text, so it appears in full at the end of the message.
 
-### الألوان والأحجام
+### Colors and sizes
 
-- اللون صورة، والحجم زر. لا خيار ثالث.
-- المنتج بلا ألوان أو أحجام لا تظهر فيه هذه الخيارات.
-- السعر واحد للمنتج. إذا اختلف سعر حجم أو نوع، يصبح منتجاً مستقلاً.
-- لكل لون وحجم عدد. الصفر يظهر باهتاً للزبون.
+- A color is a picture and a size is a button. There is no third option.
+- A product without colors or sizes does not show these options.
+- One price per product. If a size or type has a different price, it becomes a separate product.
+- Every color and size has its own count. Zero appears faded to the customer.
 
-### وصف المنتج
+### Product description
 
-خانة نص اختيارية. تظهر في صفحة المنتج، وتُستخدم لمحركات البحث.
+An optional text field. It appears on the product page and is used for search engines.
 
-### المخزون قيود
+### Stock is a ledger
 
-- الكمية ليست رقماً يُعدّل، بل مجموع قيود.
-- قيد الإدخال يُضاف من صفحة المنتج مباشرة: الكميات لكل لون وحجم، وسعر الجملة، وملاحظة اختيارية. لا شاشة وصولات مستقلة.
-- تأكيد الطلب يضيف قيد بيع، والإلغاء يضيف قيد إرجاع.
-- القيد لا يُعدّل ولا يُحذف. الخطأ يُصحّح بقيد تصحيح.
-- سعر الجملة الخاطئ يُصحّح من صفحة المنتج، ويُصحّح معه ربح ما بيع من تلك الدفعة. يبقى السعر القديم ومن صحّحه في سجل المنتج.
-- «قارب على النفاد» ثلاث قطع فأقل.
+- A quantity is not a number that gets edited. It is the sum of entries.
+- A stock-in is added directly from the product page: quantities per color and size, the wholesale price and an optional note. There is no separate receipts screen.
+- Confirming an order adds sale entries. Cancelling adds return entries.
+- An entry is never edited or deleted. A mistake is fixed with a correction entry.
+- A wrong wholesale price is corrected from the product page, which also corrects the profit of what was sold from that batch. The old price and who corrected it stay in the product history.
+- "Running low" means three pieces or fewer.
 
-### البحث
+### Search
 
-- بلا تصنيفات في البداية.
-- البحث يتجاهل فروق الكتابة (أ/ا، ة/ه، ى/ي، التشكيل، «ال»)، ويقبل جزءاً من الكلمة وخطأ إملائياً بسيطاً.
+- No categories at first.
+- Search ignores spelling differences (أ/ا, ة/ه, ى/ي, diacritics, the prefix "ال") and accepts part of a word and a small typing mistake.
 
-### الطلب
+### Orders
 
-- سعر كل منتج واسمه يُحفظان داخل الطلب، فلا تتغير الطلبات القديمة عند تعديل المنتج.
-- الخصم يُكتب يدوياً: الموظف يكتب سعر البضاعة بعد الخصم.
-- أجرة التوصيل سطر منفصل في السلة والطلب والفاتورة، ويدفعها الزبون مع البضاعة. في البيع المباشر صفر.
-- أجرة التوصيل مبلغ ثابت في الإعدادات، ويعدّله الموظف في الطلب.
-- شركة التوصيل تأخذ أجرتها قبل أن تسلّم المحل ماله، فلا تدخل الأجرة في المبيعات ولا الأرباح.
-- المطلوب من شركة التوصيل = سعر البضاعة بعد الخصم لكل طلب «تم التسليم» ولم يُدفع، بلا أجرة.
-- المحاسبة من فلتر «تم التسليم» في الطلبات، بلا شاشة مستقلة: كل هذه الطلبات محددة مسبقاً مع مجموعها، يُزال ما لم تدفعه الشركة، ثم ضغطة واحدة تحوّل الباقي إلى «تم الدفع».
-- شركة توصيل واحدة الآن. تعدد الشركات وحساب كل منها ميزة لاحقة.
-- الهاتف مطلوب لطلب التوصيل، لا للبيع المباشر.
-- إلغاء الطلب بعد تسليمه مسموح، ويُعدّ إرجاعاً.
-- أي موظف يلغي الطلب. من ألغاه ومتى يُكتبان في سجل الطلب.
-- الطلب المدفوع يُلغى خلال مدة من آخر مرة أصبح فيها «تم الدفع»، ثم يُمنع إلغاؤه. ما لم يُدفع يُلغى في أي وقت.
-- المدة بالأيام في الإعدادات، يغيّرها الرئيسي، وهي ٣ أيام (٧٢ ساعة) افتراضياً. صفر يمنع إلغاء المدفوع. تغييرها يسري على كل الطلبات فوراً، وتحت الخانة تنبيه بأن تقارير أقدم قد تتغير.
-- الطلب الملغي يخرج من تقرير يوم تأكيده.
-- الحالات: جديد، خارج للتوصيل، تم التسليم، تم الدفع، ملغي. ويمكن إضافة غيرها لاحقاً.
-- «تم الدفع» تعني أن المبلغ وصل المحل. البيع المباشر يصلها فوراً، وطلب التوصيل يصلها بعد محاسبة الشركة.
-- تحويل طلب التوصيل إلى «تم الدفع» للرئيسي فقط، ويستطيع إرجاعه إلى «تم التسليم» في أي وقت. كلاهما يُكتب في سجل الطلب.
-- بيانات الزبون: الهاتف، وخانة واحدة للعنوان والملاحظات.
-- الطلب اليدوي يبدأ على «بيع مباشر»، وهو الأول في الخيارات، ثم «التوصيل». الطلب القادم من رابط الواتساب توصيل دائماً.
-- البيع المباشر من الشاشة نفسها، بزر «تم التسليم الآن» وبلا بيانات زبون.
-- يمكن إدخال الطلب يدوياً بلا رابط.
-- لا دفع إلكتروني.
+- The price and name of each product are saved in the order, so old orders do not change when the product is edited.
+- A discount is typed by hand: the staff member types the goods price after discount.
+- The delivery fee is a separate line in the cart, order and invoice, and the customer pays it with the goods. It is zero in a direct sale.
+- The delivery fee is a fixed amount in the settings. Staff can change it in the order.
+- The delivery company takes its fee before handing the shop its money, so the fee is never part of sales or profit.
+- Amount owed by the delivery company = goods price after discount for every "Delivered" order that is not paid yet, without the fee.
+- Settlement happens in the "Delivered" filter of the orders list, with no separate screen. All these orders are selected with their total, the ones the company did not pay are unselected, and one press moves the rest to "Paid".
+- One delivery company for now. Several companies with separate accounts are a later feature.
+- The phone number is required for a delivery order, not for a direct sale.
+- Cancelling after delivery is allowed and counts as a return.
+- Any staff member can cancel an order. Who cancelled and when are written in the order history.
+- A paid order can be cancelled for a limited period, counted from the last time it became "Paid". After that, cancelling is blocked. An unpaid order can be cancelled at any time.
+- The period is a number of days in the settings, changed by the main role. The default is 3 days (72 hours). Zero blocks cancelling paid orders. A change applies to all orders at once. A hint under the field says that older reports may change.
+- A cancelled order leaves the report of the day it was confirmed.
+- States: new, out for delivery, delivered, paid, cancelled. More can be added later.
+- "Paid" means the money reached the shop. A direct sale is paid at once. A delivery order is paid after settling with the company.
+- Only the main role moves a delivery order to "Paid", and can return it to "Delivered" at any time. Both are written in the order history.
+- Customer details: phone, and one field for address and notes.
+- A manual order starts on "Direct sale", which is the first choice, followed by "Delivery". An order from a WhatsApp link is always a delivery.
+- A direct sale uses the same screen, with a "Delivered now" button and no customer details.
+- An order can be entered by hand without a link.
+- No electronic payment.
 
-### المستخدمون
+### Users
 
-| | مبيعات | رئيسي |
+| | Sales | Main |
 | --- | --- | --- |
-| الطلبات وتأكيدها | نعم | نعم |
-| رؤية المنتجات والكميات | نعم | نعم |
-| تعديل المنتجات والأسعار | لا | نعم |
-| التقارير | لا | نعم |
-| محاسبة شركة التوصيل | لا | نعم |
-| المستخدمون | لا | نعم |
+| Orders and confirming them | Yes | Yes |
+| Seeing products and quantities | Yes | Yes |
+| Editing products and prices | No | Yes |
+| Reports | No | Yes |
+| Settling with the delivery company | No | Yes |
+| Users | No | Yes |
 
-- الدخول إلى `/admin` بزر Google، بلا كلمات مرور عندنا. Cloudflare Zero Trust لم يعد مطلوباً.
-- الرئيسي يضيف بريد الموظف ودوره من صفحة المستخدمين. أي بريد غير مضاف لا يدخل.
-- غير المضاف والمحظور يعودان إلى صفحة الدخول برسالة واحدة: «الحساب غير موجود». لا تُنشأ جلسة، ولا يُذكر السبب.
-- صفحة الدخول لا تذكر شيئاً عن الطلب أو الصفحة المطلوبة.
-- ما لا يملك المستخدم صلاحيته لا يظهر له، وفتح رابطه مباشرة يعطي 404.
-- البريد للإضافة المسبقة. عند أول دخول يُحفظ معه معرّف Google الثابت، وبعدها يُعرف الشخص بالمعرّف.
-- الجلسة شهر، محفوظة في قاعدة بياناتنا.
-- الرئيسي يستطيع تسجيل خروج أي شخص من كل أجهزته.
-- فتح رابط الطلب بلا جلسة يطلب الدخول، ثم يعود إلى الطلب نفسه.
-- كل محل يسجّل تطبيقه في Google مرة واحدة، والخطوات في دليل التشغيل.
-- الباند يوقف الشخص فوراً، لأن حالته تُفحص مع كل طلب.
-- الرئيسي يرقّي غيره. حساب المالك في الإعدادات، ولا يستطيع أحد حظره أو تخفيض دوره.
-- الدومين موجود على Cloudflare. Cloudflare Tunnel اختياري لنشر جهاز داخل المحل أو البيت.
+- Sign-in to `/admin` is a Google button. We keep no passwords. Cloudflare Zero Trust is no longer needed.
+- The main role adds a staff member's email and role on the users page. An email that was not added cannot enter.
+- An email that was not added and a banned user both return to the sign-in page with the same message: "Account not found." No session is created and no reason is given.
+- The sign-in page says nothing about the order or page that was requested.
+- What a user has no permission for is hidden, and opening its link directly gives 404.
+- The email is only for adding someone in advance. The first sign-in stores the permanent Google id, and from then on that id identifies the person.
+- A session lasts one month and is stored in our database.
+- The main role can sign anyone out of all their devices.
+- Opening an order link without a session asks for sign-in and then returns to that order.
+- Each shop registers its own Google app once. The steps are in the setup guide.
+- A ban stops the person at once, because their state is checked on every request.
+- The main role can promote others. The owner's account is in the environment settings, and nobody can ban it or lower its role.
+- The domain is on Cloudflare. Cloudflare Tunnel is optional, for publishing a machine inside the shop or home.
 
-### الإعداد الأول
+### First setup
 
-- شاشة واحدة عند أول تشغيل: اللغة، واسم المحل، والعملة، ورقم الواتساب، والشعار (اختياري).
-- لا يفتحها إلا المالك، وبريده في متغيرات البيئة. المتجر لا يظهر للزبائن قبل إكمالها.
-- العملة تُقفل بعد إضافة أول منتج. الباقي يُعدّل من الإعدادات، ومعه لون المحل (ستة ألوان جاهزة) وأجرة التوصيل ومدة إلغاء الطلب المدفوع.
-- منطقة الوقت تؤخذ من جهاز المالك عند الإعداد.
-- متغيرات البيئة لما يحتاجه التشغيل فقط: قاعدة البيانات، ومفاتيح Google، وبريد المالك، ورابط الموقع، وخزن الصور.
+- One screen on first run: language, shop name, currency, WhatsApp number and logo (optional).
+- Only the owner can open it. The owner's email is in the environment variables. Customers do not see the store before setup is complete.
+- The currency locks after the first product is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee and the cancellation period for paid orders.
+- The time zone is taken from the owner's device during setup.
+- Environment variables hold only what running needs: the database, Google keys, the owner's email, the site address and picture storage.
 
-### اللغات
+### Languages
 
-- العربية والإنكليزية في البداية. الترجمة للواجهات فقط، لا لأسماء المنتجات ومحتواها.
-- الرئيسي يختار لغة صفحات الزبون من الإعدادات.
-- الإدارة كلها بالعربية والإنكليزية.
-- كل لغة ملف JSON واحد. إضافة لغة تعني إضافة ملف مترجم فقط.
-- اختيار اللغة قائمة فيها بحث داخل الواجهة، لأن اللغات قد تتجاوز المئة. تعرض كل لغة باسمها.
+- Arabic and English at first. Only the interface is translated, not product names or content.
+- The main role chooses the language of the customer pages in the settings.
+- The whole admin is available in Arabic and English.
+- Each language is one JSON file. Adding a language means adding one translated file.
+- Choosing a language uses a list with search inside the interface, because there may be more than a hundred. Each language appears under its own name.
 
-### التصميم
+### Design
 
-بسيط وحديث الشكل معاً. كل الشاشات للهاتف أولاً، للزبون والإدارة، ثم الويب. تطبيق الموبايل بعد اكتمال الويب، للموظفين والزبائن معاً.
+Simple and modern at the same time. Every screen is phone first, for customers and staff, then the web. The mobile app comes after the web is complete, for both staff and customers.
 
 ### QR
 
-مدعوم في الإدخال والفواتير وغيرها.
+Supported for stock-in, invoices and more.
 
-### سجل الحركات
+### History
 
-- على مستوى الطلب والمنتج، ويظهر داخل صفحة كل منهما. ليس audit log عاماً.
-- الطلب: من أنشأه، ومن غيّر حالته أو مبلغه، ومتى.
-- المنتج: قيود المخزون وتغييرات السعر، ومن قام بها، ومتى.
+- Kept per order and per product, and shown inside each one's page. It is not a general audit log.
+- Order: who created it, who changed its state or amount, and when.
+- Product: stock entries and price changes, who made them, and when.
 
-### التقارير
+### Reports
 
-صفحة واحدة: اليوم والشهر، والمبيعات لكل موظف، وما قارب على النفاد. تُضاف غيرها لاحقاً.
+One page: day and month, sales per staff member, and what is running low. More can be added later.
 
-### قواعد البناء
+### Building rules
 
-- كل enum يُخزّن نصاً ويُعرّف في الكود فقط، بلا enum ولا قيد في قاعدة البيانات. إضافة قيمة جديدة لا تحتاج تعديل قاعدة البيانات. القيمة المستخدمة لا يتغير اسمها.
+- Every enum is stored as text and defined only in code, with no enum type or constraint in the database. Adding a value needs no database change. A value in use is never renamed.
 
-### التقنيات
+### Technology
 
-- باكند منفصل من البداية، لأن تطبيق الموبايل قريب. الباكند Hono، والواجهات React وTailwind.
-- قاعدة البيانات PostgreSQL.
-- صور المنتجات والشعار في خزن متوافق مع S3، مثل Cloudflare R2، لا على جهاز السيرفر.
-- كل الكود TypeScript (strict).
-- الكود مرتب ومعزول، وتوجد skill تتحقق من الهيكل قبل كل PR. المقترح في [`Architecture.md`](./Architecture.md).
-- كل عملية في الباكند تتحقق من المستخدم ودوره بنفسها، ولا تعتمد على إخفاء الزر في الواجهة.
+- A separate backend from the start, because the mobile app is coming. The backend is Hono, and the interfaces are React and Tailwind.
+- The database is PostgreSQL.
+- Product pictures and the logo live in S3-compatible storage such as Cloudflare R2, not on the server.
+- All code is TypeScript (strict).
+- The code is tidy and isolated, and a skill checks the structure before every PR. See [`Architecture.md`](./Architecture.md).
+- Every backend operation checks the user and role itself and never relies on a hidden button.
 
-### مؤجّل
+### Deferred
 
-تعدد شركات التوصيل، والدخول بكلمة مرور، والدفع الإلكتروني، والترخيص.
+Several delivery companies, password sign-in, electronic payment and the licence.
 
-رابط عام يتابع به الزبون طلبه، بلا دخول. الرابط فيه رمز عشوائي طويل لا رقم الطلب، حتى لا يفتح أحد طلبات غيره بالتخمين، ولا يعرض الهاتف ولا العنوان.
+A public link where a customer follows their order without signing in. The link holds a long random code instead of the order number, so nobody can guess someone else's order, and it shows neither the phone nor the address.
 
-## تفاصيل عُرضت ولم يُعترض عليها
+## Details presented and not objected to
 
-### التكلفة والربح
+### Cost and profit
 
-حالتان لا تختلطان:
+Two cases that never mix:
 
-- **السعر تغيّر عند المورد:** إدخال جديد بسعر جديد. الدفعات والأرباح السابقة لا تتغير.
-- **السعر كُتب خطأ:** يُصحّح سعر الإدخال الأصلي، فتتصحّح أرباح كل ما بيع منه، حتى في الأشهر السابقة.
+- **The supplier changed the price:** a new stock-in with a new price. Earlier batches and profits do not change.
+- **The price was typed wrong:** the price of the original stock-in is corrected, which corrects the profit of everything sold from it, even in earlier months.
 
-القواعد:
+Rules:
 
-- كل إدخال بضاعة دفعة لها سعر جملة. البيع يأخذ من أقدم دفعة فيها كمية (FIFO).
-- قيد البيع مرتبط بدفعته، ولا يُنسخ السعر.
-- البيع من دفعتين يصبح قيدين. الإرجاع يعود إلى الدفعة نفسها.
-- ربح الطلب = سعر البضاعة بعد الخصم − تكلفة قطعه. بلا أجرة التوصيل.
-- النقص والتلف (قيد تصحيح بالناقص) سطر مستقل في التقرير بتكلفته.
-- الزيادة عند التصحيح تُربط بآخر دفعة. إذا لم توجد دفعة، يُطلب إدخال بضاعة.
-- هذا ربح البضاعة. الإيجار والرواتب لا تدخل فيه.
-- تصحيح السعر يُحفظ: القديم والجديد ومن ومتى.
+- Every stock-in is a batch with a wholesale price. A sale takes from the oldest batch that has pieces left (FIFO).
+- A sale entry points to its batch. The price is not copied.
+- A sale from two batches makes two entries. A return goes back to the same batch.
+- Order profit = goods price after discount − the cost of its pieces. The delivery fee is not included.
+- Shrinkage and damage (a downward correction) is a separate line in the report, at cost.
+- An upward correction is attached to the latest batch. If there is no batch, a stock-in is required.
+- This is profit on goods. Rent and salaries are not part of it.
+- A price correction keeps the old price, the new price, who and when.
 
-المصادر (قُرئت في 2026-12-28):
+Sources (read on 2026-12-28):
 
-- FIFO والمتوسط المرجّح كلاهما مقبول للبضاعة المتشابهة: [IAS 2](https://www.ifrs.org/issued-standards/list-of-standards/ias-2-inventories/).
-- الخطأ المهم في فترة سابقة يُصحّح بأثر رجعي: [IAS 8](https://www.ifrs.org/issued-standards/list-of-standards/ias-8-accounting-policies-changes-in-accounting-estimates-and-errors/). هذا معيار للقوائم المالية الرسمية، ونأخذ منه المبدأ.
-- Square يخصم بـ FIFO، ويصحّح التكلفة من الإدخال الأصلي: [Set and update unit costs](https://squareup.com/help/us/en/article/8262).
-- ERPNext يدعم الطريقتين ويقارن بينهما: [FIFO and Moving Average](https://docs.frappe.io/erpnext/fifo-and-moving-average).
+- FIFO and weighted average are both accepted for interchangeable goods: [IAS 2](https://www.ifrs.org/issued-standards/list-of-standards/ias-2-inventories/).
+- A material error in an earlier period is corrected retrospectively: [IAS 8](https://www.ifrs.org/issued-standards/list-of-standards/ias-8-accounting-policies-changes-in-accounting-estimates-and-errors/). This is a standard for formal financial statements, and we take the principle from it.
+- Square deducts by FIFO and corrects cost from the original stock-in: [Set and update unit costs](https://squareup.com/help/us/en/article/8262).
+- ERPNext supports both methods and compares them: [FIFO and Moving Average](https://docs.frappe.io/erpnext/fifo-and-moving-average).
 
-- سعر الجملة والربح يراهما الرئيسي فقط.
+Only the main role sees the wholesale price and profit.
 
-### البحث
+### Search
 
-- البحث داخل PostgreSQL بإضافة `pg_trgm`، في مكان واحد يمكن استبداله بخدمة خارجية لاحقاً.
-- خانة اختيارية في المنتج لكلمات بحث إضافية، مثل الجمع والأسماء الدارجة.
+- Search runs inside PostgreSQL with the `pg_trgm` extension, in one place that could later be replaced by an outside service.
+- An optional product field holds extra search words, such as plurals and common names.
 
-### التقنيات
+### Technology
 
-React مع Vite، وDrizzle لقاعدة البيانات، وDocker Compose للتشغيل. القواعد في [`Architecture.md`](./Architecture.md).
+React with Vite, Drizzle for the database, and Docker Compose to run it. The rules are in [`Architecture.md`](./Architecture.md).
 
-### تفاصيل QR
+### QR details
 
-- لكل خيار في المنتج ملصق QR يُطبع. يحمل رابط المنتج: الزبون يفتح به الصفحة، والموظف يضيفه إلى الطلب أو إلى إدخال البضاعة.
-- المسح بكاميرا الهاتف، أو بقارئ USB يعمل كلوحة مفاتيح.
-- خانة باركود اختيارية للرمز المطبوع على علبة المصنع، فلا يحتاج المنتج إلى ملصق.
-- الفاتورة صفحة بسيطة للطباعة أو الإرسال، وعليها QR يفتح الطلب للموظف. لا يعرض بيانات الزبون لمن ليس له دخول.
+- Every variant has a printable QR label. It holds the product link: a customer opens the page with it, and staff add it to an order or a stock-in.
+- Scanning works with the phone camera or with a USB reader that acts as a keyboard.
+- An optional barcode field holds the code printed on the factory box, so that product needs no label.
+- The invoice is a simple page to print or send, with a QR that opens the order for staff. It shows no customer details to anyone without access.
 
-### خيارات المنتج لأي بضاعة
+### Options for any kind of goods
 
-- الخيار الأول اللون وله صورة. الخيار الثاني يكتب صاحب المحل اسمه: الحجم، السعة، الطول.
-- يبقى السعر واحداً للمنتج، فالهاتف بسعة 256 منتج مستقل عن سعة 128 إذا اختلف السعر.
+- The first option is the color and has a picture. The owner names the second option: size, capacity, length.
+- The price stays one per product, so a 256 GB phone is a separate product from the 128 GB one if their prices differ.
 
-### تفاصيل اللغات
+### Language details
 
-- لكل موظف لغته في الإدارة.
-- رسالة الواتساب والفاتورة بلغة صفحات الزبون.
-- ملف اللغة يحدد اسمها واتجاهها. النص الناقص يظهر بالإنكليزية.
+- Each staff member has their own admin language.
+- The WhatsApp message and the invoice use the language of the customer pages.
+- The language file sets the language's name and direction. A missing text appears in English.
 
-### لأنه أوبن سورس
+### Because it is open source
 
-- التشغيل بأمر واحد، والـ migrations تعمل تلقائياً عند التحديث.
-- لمحلنا يكفي أمر نسخ احتياطي في دليل التشغيل. زر التنزيل قبل أول إصدار عام.
-- صفحات المتجر تظهر في محركات البحث، ومعها sitemap ومعاينة عند مشاركة الرابط.
+- One command runs it, and migrations run automatically on update.
+- For our shop, a backup command in the setup guide is enough. A download button comes before the first public release.
+- Store pages appear in search engines, with a sitemap and a preview when a link is shared.
 
-### معلومات ناقصة
+### Missing information
 
-اسم المحل وشعاره، والعملة، ورقم الواتساب، ومكان الاستضافة.
+Shop name and logo, currency, WhatsApp number and hosting.

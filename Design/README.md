@@ -1,143 +1,143 @@
-# التصميم — نظام المحل
+# Shop design
 
-المتطلبات في [`PRD.md`](../Docs/PRD.md)، وقواعد الكود في [`Architecture.md`](../Docs/Architecture.md).
+The requirements are in [`PRD.md`](../Docs/PRD.md) and the code rules in [`Architecture.md`](../Docs/Architecture.md).
 
-كل شاشات الزبون والإدارة بـ HTML يُضغط وتنتقل بينه. المقاسات الثلاثة واللغتان من الملف نفسه.
+Every customer and admin screen as HTML that can be pressed and moved through. The three sizes and both languages come from the same file.
 
-## كيف تُستخدم
+## How to use it
 
-- المعرض: [`index.html`](./index.html). يفتح بلا سيرفر. من الأعلى يتبدّل العرض (٣٧٥ و٧٦٨ و١٢٨٠) واللغة ولون المحل.
-- جولة الزبون: [`products.html`](./screens/products.html)، ثم الساعة، ثم السلة، ثم الواتساب. الرابط داخل الرسالة ينقلك إلى جهة الموظف.
-- أي شاشة وحدها: `screens/order.html?lang=en&accent=0b6b57&role=sales`. اللغة واللون والدور تنتقل مع الروابط.
+- Gallery: [`index.html`](./index.html). It opens without a server. The top bar switches the width (375, 768 and 1280), the language and the shop color.
+- Customer tour: [`products.html`](./screens/products.html), then the watch, the cart, and WhatsApp. The link inside the message takes you to the staff side.
+- Any screen alone: `screens/order.html?lang=en&accent=0b6b57&role=sales`. The language, color and role travel with the links.
 
-لا تعدّل `screens/` ولا `index.html` ولا `assets/locales.js` يدوياً، فهي مولّدة.
+Do not edit `screens/`, `index.html` or `assets/locales.js` by hand. They are generated.
 
-| الملف | ما فيه |
+| File | What it holds |
 | --- | --- |
-| `assets/build-screens.py` | الشاشات |
-| `assets/kit.py` | القطع المشتركة: زر، خانة، سطر، تنبيه، هيكل الصفحة |
-| `assets/shop.css` | نظام التصميم |
-| `assets/locales/ar.json` و`en.json` | كل نصوص الواجهة |
-| `assets/gallery.py` | المعرض |
-| `assets/build-images.py` | رسومات المنتجات |
+| `assets/build-screens.py` | The screens |
+| `assets/kit.py` | Shared pieces: button, field, row, notice, page frame |
+| `assets/shop.css` | The design system |
+| `assets/locales/ar.json` and `en.json` | All interface text |
+| `assets/gallery.py` | The gallery |
+| `assets/build-images.py` | The product drawings |
 
-بعد أي تعديل:
+After any change:
 
 ```sh
 python3 Design/assets/build-screens.py
 ```
 
-السكربت يتوقف إذا نقص نص في إحدى اللغتين، أو بقي نص بلا استخدام، أو كُتب نص عربي خارج ملفات اللغة، أو كان رابط إلى شاشة غير موجودة.
+The script stops if a text is missing in one language, a text is no longer used, Arabic text is written outside the language files, or a link points to a screen that does not exist.
 
-## نظام التصميم
+## Design system
 
-- **لون واحد يغيّره المحل**: `--color-accent`. ستة ألوان جاهزة بدل لوحة حرة، فيبقى النص الأبيض فوقها مقروءاً دائماً.
-- **أسماء الـ tokens هي أسماء Tailwind 4** ونقاط التحول نقاطه (`md` و`lg`). يُنسخ أول `shop.css` إلى `@theme` كما هو.
-- **الخط Readex Pro**، عربي ولاتيني في ملف واحد حجمه 29 KB من ملفاتنا (`assets/fonts/readex-pro.woff2`)، بأوزان 400 إلى 600. رخصته OFL، ونصها في `assets/fonts/OFL-readex-pro.txt` ويبقى معه. إلى أن يصل يظهر النص بخط الجهاز.
-- **الأوزان**: 600 للعناوين والمبالغ، و500 للأزرار والأسماء، و400 للباقي.
-- **صفحات الزبون بيضاء**، ومجموع السلة وحده على رمادي هادئ. بين منتجات السلة مسافة بلا خطوط.
-- **صفحات الإدارة رمادية خفيفة** (`--color-ground`)، وكل ما يُقرأ على بطاقة بيضاء: القوائم والجداول والسجل ومبالغ الطلب. النماذج على الأرضية مباشرة، وخاناتها بيضاء.
-- **المطبوع أبيض دائماً**: الفاتورة والملصقات تُطبع بلا أرضية ولا زوايا.
-- **حدود الخانات خفيفة** (`--color-edge`) وأقل من نسبة 3:1، ولذلك لكل خانة اسم فوقها أو نص داخلها أو قيمة. تباين النصوص 4.5:1 فأكثر مع الألوان الستة.
-- **كل ما يُضغط ٤٤px أو أكثر**، والأساسي ٤٨.
-- **CSS منطقي** (start/end)، فتنقلب الشاشة مع اللغة بلا ملف ثانٍ.
-- **الأرقام 0-9 في اللغتين**، لأن الهواتف والباركود و«256GB» تُكتب بها أصلاً.
-- **بلا وضع ليلي وبلا رسوم بيانية.** لم يُطلبا.
+- **One color that the shop changes**: `--color-accent`. Six ready colors instead of a free picker, so white text on them always stays readable.
+- **Token names are Tailwind 4 names**, and the breakpoints are Tailwind's (`md` and `lg`). The start of `shop.css` is copied into `@theme` as it is.
+- **The font is Readex Pro**, Arabic and Latin in one 29 KB file of our own (`assets/fonts/readex-pro.woff2`), in weights 400 to 600. Its licence is OFL, and the text in `assets/fonts/OFL-readex-pro.txt` stays with it. Until it arrives, text appears in the device's font.
+- **Weights**: 600 for headings and amounts, 500 for buttons and names, 400 for the rest.
+- **Customer pages are white**, with only the cart total on a quiet gray. Products in the cart are separated by space, not lines.
+- **Admin pages are light gray** (`--color-ground`), and everything to be read sits on a white card: lists, tables, history and order amounts. Forms sit directly on the ground, with white fields.
+- **Print is always white**: the invoice and labels print without a ground or corners.
+- **Field borders are light** (`--color-edge`) and below a 3:1 ratio, so every field has a name above it, text inside it or a value. Text contrast is 4.5:1 or more with all six colors.
+- **Everything pressable is 44px or more**, and the main action is 48.
+- **Logical CSS** (start/end), so the screen flips with the language without a second file.
+- **Digits are 0-9 in both languages**, because phone numbers, barcodes and "256GB" are written with them anyway.
+- **No dark mode and no charts.** They were not asked for.
 
-## القرارات
+## Decisions
 
-### الزبون
+### Customer
 
-- السلة تعرض الكمية، وصفحة المنتج لا تسأل عنها.
-- الناقص يصبح سلة مهملات عند ١، فلا زر حذف مستقل.
-- أجرة التوصيل سطر مستقل فوق المجموع في السلة والرسالة. إذا كانت صفراً في الإعدادات لا يظهر السطر.
-- وصف المنتج تحت زر الإضافة، ويظهر فقط إذا كُتب.
-- ما نفد في السلة يبهت ولا يُحسب، ويكمل الشراء بالباقي.
-- السلة لا تُفرغ وحدها بعد فتح الواتساب، لأننا لا نعرف إن أُرسلت الرسالة. الزبون يفرغها بزر.
-- رمز السلة `c` يتغير إذا تغيرت السلة بعد فتح الواتساب، وإلا حُسب الطلب الثاني مكرراً.
+- The cart shows the quantity, and the product page does not ask for it.
+- The minus becomes a bin at 1, so there is no separate delete button.
+- The delivery fee is a separate line above the total in the cart and the message. If it is zero in the settings, the line does not appear.
+- The product description sits under the add button and appears only if it was written.
+- What is sold out in the cart fades and is not counted, and buying continues with the rest.
+- The cart does not empty itself after WhatsApp opens, because we do not know whether the message was sent. The customer empties it with a button.
+- The cart code `c` changes if the cart changes after WhatsApp was opened. Otherwise the second order would be taken as a repeat.
 
-### الطلب
+### Orders
 
-- شاشة واحدة للرابط والإدخال اليدوي والبيع المباشر والتعديل.
-- البحث عن منتج يعرض كل خيار في سطر، فالإضافة ضغطة واحدة.
-- «سعر البضاعة بعد الخصم» يُملأ بسعر البضاعة ويُعدّل، والنظام يعرض الخصم. إذا تغيرت المنتجات بعدها، يبقى الخصم نفسه ويتغير السعر.
-- المجموع = سعر البضاعة بعد الخصم + أجرة التوصيل. الأجرة الافتراضية من الإعدادات، ويعدّلها الموظف في الطلب.
-- قائمة الطلبات تعرض ما يدفعه الزبون. الأرباح والتقارير بلا أجرة التوصيل.
-- الطلب اليدوي يبدأ على «بيع مباشر»، وهو الأول، ثم «التوصيل». البيع المباشر يخفي بيانات الزبون والأجرة، فلا يُقرأ للزبون مجموع خاطئ.
-- الهاتف مطلوب لتأكيد طلب توصيل، لا للبيع المباشر.
-- لا تتجاوز الكمية المتبقي في المخزون، لا في السلة ولا في الطلب.
-- الطلب القادم من رابط توصيل دائماً، فلا يظهر فيه الاختيار. الرابط المعطوب كذلك، وتُضاف منتجاته يدوياً.
-- الطلب الملغي بلا ربح ولا فاتورة.
-- خانة العنوان والملاحظات تُطبع كلها في الفاتورة، ويُذكر ذلك تحتها.
-- الحالة هي الفلتر في القائمة. القائمة تُفتح على «جديد».
-- زر الحالة التالية وحده ملوّن.
-- **محاسبة شركة التوصيل هي فلتر «تم التسليم» نفسه**، لا شاشة مستقلة، لأن القائمتين واحدة: كل طلب سُلّم ولم يصل ماله. المبالغ فيه بلا أجرة التوصيل، بخلاف بقية القوائم، ويُذكر ذلك فوق الزر.
-  - متفق عليها. تضيف إلى القائمة العادية: مربع تحديد لكل طلب، ومجموع المحدد، وزراً واحداً، و«تراجع» بعد الضغط، وسطراً في التقارير. لا تضيف شاشة ولا قسماً في القائمة.
-  - للرئيسي فقط، في القائمة وداخل الطلب. المبيعات ترى قائمة عادية بما دفعه الزبون، بلا تحديد ولا مجموع ولا زر.
-  - الرئيسي يُرجع الطلب المدفوع إلى «تم التسليم» من صفحته في أي وقت. الدفع والإرجاع يُكتبان في سجل الطلب.
-- البيع المباشر يصل إلى «تم الدفع» فوراً، للدورين.
-- الأصفر لما ينتظر شيئاً (خارج للتوصيل، تم التسليم)، والأخضر لما انتهى (تم الدفع).
+- One screen for the link, manual entry, direct sale and editing.
+- Searching for a product shows each variant in its own row, so adding takes one press.
+- "Goods price after discount" is filled with the goods price and can be edited, and the system shows the discount. If the products change afterwards, the discount stays the same and the price changes.
+- Total = goods price after discount + delivery fee. The default fee comes from the settings, and staff can change it in the order.
+- The orders list shows what the customer pays. Profit and reports leave the delivery fee out.
+- A manual order starts on "Direct sale", which comes first, then "Delivery". A direct sale hides the customer details and the fee, so no wrong total is read to the customer.
+- The phone number is required to confirm a delivery order, not a direct sale.
+- A quantity never goes above the stock left, in the cart or in the order.
+- An order from a link is always a delivery, so the choice does not appear. The same goes for a broken link, whose products are added by hand.
+- A cancelled order has no profit and no invoice.
+- The whole address and notes field is printed on the invoice, and a hint under it says so.
+- The state is the filter in the list. The list opens on "New".
+- Only the button for the next state is colored.
+- **Settling with the delivery company is the "Delivered" filter itself**, not a separate screen, because the two lists are the same: every order that was delivered and whose money has not arrived. Its amounts leave out the delivery fee, unlike the other lists, and a line above the button says so.
+  - Agreed. It adds to the ordinary list: a checkbox for each order, the total of the selected ones, one button, "Undo" after pressing, and a line in the reports. It adds no screen and no menu section.
+  - For the main role only, in the list and inside the order. Sales see an ordinary list with what the customer paid, without selection, total or button.
+  - The main role returns a paid order to "Delivered" from its page at any time. Paying and returning are written in the order history.
+- A direct sale becomes "Paid" at once, for both roles.
+- Yellow is for what waits for something (out for delivery, delivered), and green for what is finished (paid).
 
-### المنتجات
+### Products
 
-- قائمة «الصور والألوان» واحدة: صورة بلا لون للمنتج البسيط، أو صورة لكل لون.
-- كلمات البحث وباركود العلبة تحت «خانات اختيارية».
-- لا خانة كمية في الإضافة. بعد الحفظ يصبح «إدخال بضاعة» الزر الأساسي.
-- «تصحيح العدد» يطلب العدد الموجود فعلاً، والنظام يسجّل الفرق.
-- سعر الجملة الخاطئ يُصحّح من سجل المنتج، تحت قيد الإدخال نفسه، وللرئيسي فقط. السعر القديم ومن صحّحه يبقيان في السجل.
-- صفحة المنتج تعرض آخر سعر جملة لا متوسطاً، لأن التكلفة تُحسب من أقدم دفعة (FIFO)، فلا معنى للمتوسط.
-- الملصق بلا سعر، فلا يُعاد طبعه عند تغييره.
-- قارئ USB يكتب في خانة البحث، فلا يحتاج شاشة.
+- "Pictures and colors" is one list: a picture without a color for a simple product, or a picture for each color.
+- Search words and the box barcode sit under "Optional fields".
+- There is no quantity field when adding. After saving, "Add stock" becomes the main button.
+- "Correct the count" asks for the number that is really there, and the system records the difference.
+- A wrong wholesale price is corrected from the product history, under the stock-in entry itself, by the main role only. The old price and who corrected it stay in the history.
+- The product page shows the latest wholesale price, not an average, because cost is taken from the oldest batch (FIFO) and an average would mean nothing.
+- The label has no price, so it is not printed again when the price changes.
+- A USB reader types into the search field, so it needs no screen.
 
-### الصلاحيات
+### Permissions
 
-- المبيعات: ثلاثة تبويبات (الطلبات، المنتجات، الإعدادات). الرئيسي يزيد التقارير.
-- «المستخدمون» داخل الإعدادات، فتبقى التبويبات أربعة على الهاتف.
-- المبيعات ترى المنتج للقراءة: بلا سعر جملة ولا أزرار.
-- الشاشة نفسها للدورين. ما يخص الرئيسي معلّم بـ `data-main` ويُحذف للمبيعات. في النظام الحقيقي لا يرسله السيرفر أصلاً.
-- «الخروج من كل الأجهزة» في حساب كل موظف، ومنه المالك إذا ضاع هاتفه.
+- Sales have three tabs (Orders, Products, Settings). The main role also has Reports.
+- "Users" is inside Settings, so the tabs stay at four on a phone.
+- Sales see a product for reading only: no wholesale price and no buttons.
+- Both roles use the same screen. What belongs to the main role is marked `data-main` and removed for sales. In the real system the server never sends it.
+- "Sign out of all devices" is in every staff member's account, which also covers the owner losing a phone.
 
-### الدخول
+### Sign-in
 
-- صفحة الدخول واحدة من أي مكان جاء الموظف، ولا تذكر الطلب. بعد الدخول يعود إلى ما فتحه.
-- البريد غير المضاف والمحظور نتيجتهما واحدة: صفحة الدخول مع سطر «الحساب غير موجود.»، بلا بريد ولا سبب. من حُظر وهو يعمل يصل إليها.
-- ما ليس من صلاحية الموظف مخفي عنه. من فتح رابطه مباشرة تظهر له «الصفحة غير موجودة»، وهي نفسها لأي رابط خاطئ في الإدارة.
+- The sign-in page is the same wherever the staff member came from, and does not mention the order. After signing in they return to what they opened.
+- An email that was not added and a banned user get the same result: the sign-in page with the line "Account not found.", without the email or a reason. Someone banned while working lands there too.
+- What a staff member has no permission for is hidden. Opening its link directly shows "Page not found", the same page as any wrong admin link.
 
-### اللغة
+### Language
 
-- اختيار اللغة قائمة فيها بحث، وهي نفسها في الإعداد الأول ولغة صفحات الزبون ولغة الموظف.
-- كل لغة باسمها. البحث يجدها باسمها، أو باسمها بالعربية أو الإنكليزية (من المتصفح نفسه، فلا قائمة نترجمها).
-- لوحة المفاتيح: الأسهم للتنقل، وEnter للاختيار، وEscape للإغلاق. على الهاتف لا تظهر لوحة المفاتيح قبل لمس خانة البحث، حتى لا تغطي القائمة.
-- ملف الخط عربي ولاتيني فقط، فأسماء اللغات الأخرى في القائمة بخط الجهاز.
+- Choosing a language is a list with search, the same one in the first setup, the customer page language and the staff language.
+- Each language appears under its own name. Search finds it by that name, or by its Arabic or English name (from the browser itself, so there is no list to translate).
+- Keyboard: arrows to move, Enter to choose, Escape to close. On a phone the keyboard does not appear before the search field is touched, so it does not cover the list.
+- The font file is Arabic and Latin only, so the names of other languages in the list use the device's font.
 
-### الحذف
+### Deleting
 
-- المنتج واللون والقيمة: soft delete مع استرجاع.
-- الطلب يُلغى، والمستخدم يُحظر. لا حذف لهما.
+- A product, color or value: soft delete with restore.
+- An order is cancelled and a user is banned. Neither is deleted.
 
-## ما لم يحسمه الـ PRD وما اخترته
+## What the PRD left open, and the choice made
 
-| السؤال | الاختيار هنا |
+| Question | Choice here |
 | --- | --- |
-| ما الذي يُحسب بيعاً في التقارير؟ | كل طلب مؤكد وغير ملغي، بتاريخ تأكيده |
-| البحث في الطلبات | خانة واحدة: الرقم أو الهاتف |
-| لون المحل | في الإعدادات فقط، لا في الإعداد الأول. الـ PRD لا يذكره أصلاً |
-| الشعار: أين يظهر؟ | بدل الاسم في المتجر والفاتورة. المحل التجريبي بلا شعار |
-| هل تلغي المبيعات طلباً مدفوعاً؟ | نعم، خلال المدة المحددة في الإعدادات (٣ أيام افتراضياً)، ويُكتب ذلك في سجله. بعدها يختفي الزر |
-| هل ينقص النقص والتلف من الربح؟ | لا، سطر مستقل بجانبه |
-| منطقة الوقت | من جهاز المالك عند الإعداد، بلا خانة |
-| حساب المالك | يظهر في المستخدمين بلا تعديل، ومصدره متغيرات البيئة |
-| زر النسخة الاحتياطية | غير مرسوم، لأن النسخ مؤجّل. مكانه الإعدادات |
+| What counts as a sale in the reports? | Every confirmed order that is not cancelled, on the date it was confirmed |
+| Searching orders | One field: the number or the phone |
+| Shop color | In the settings only, not in the first setup |
+| Where does the logo appear? | Instead of the name in the store and invoice. The sample shop has no logo |
+| Can sales cancel a paid order? | Yes, within the period in the settings (3 days by default), and it is written in the order history. After that the button disappears |
+| Do shrinkage and damage reduce profit? | No, they are a separate line beside it |
+| Time zone | From the owner's device during setup, without a field |
+| The owner's account | Appears in Users without editing, and comes from the environment variables |
+| The backup button | Not drawn. Feature 20 designs it, and its place is the settings |
 
-## ما الحقيقي وما المثال
+## What is real and what is a sample
 
-- الأسماء والأرقام والعناوين واسم المحل أمثلة. النطاق `shop.example` غير موجود.
-- صور المنتجات مرسومة لهذا التصميم بسكربت، بلا مصدر خارجي.
-- رموز QR حقيقية وتُقرأ، لكنها تشير إلى `shop.example`.
-- شعار Google في زر الدخول ملك لـ Google، ويُستخدم وفق إرشادات زر الدخول عندها.
-- الكميات والمجموع والخصم وأجرة التوصيل واختيار اللون وعدد الملصقات والطباعة تعمل. الكاميرا والواتساب وزر «إرسال» الفاتورة واختيار الصور رسوم فقط.
-- اللغات في القائمة بعد العربية والإنكليزية أمثلة لإظهار التمرير، ولا ترجمة لها. اختيار لغة يغيّر الخانة فقط، ولغة العرض تتبدّل من المعرض.
-- صفحة «غير موجودة» تُفتح من المعرض. النموذج لا يمنع فتح رابط صفحة للرئيسي مع `role=sales`؛ المنع من السيرفر.
-- لا شيء يُحفظ. كل سطر في القوائم يفتح المثال المرسوم له: الطلبات تفتح ‎#1042‎، والمستخدمون يفتحون «علي»، والمنتجات تفتح الساعة أو الشاحن.
-- البحث في النموذج يعرف «سماعة» و«0770» فقط، وأي كلمة أخرى تفتح «لا توجد نتيجة».
-- الفاتورة هنا تتبع لغة المعرض. في النظام تكون بلغة صفحات الزبون.
+- Names, numbers, addresses and the shop name are samples. The domain `shop.example` does not exist.
+- The product pictures were drawn for this design by a script, with no outside source.
+- The QR codes are real and readable, but point to `shop.example`.
+- The Google logo on the sign-in button belongs to Google and is used under its sign-in button guidelines.
+- Quantities, the total, the discount, the delivery fee, choosing a color, the number of labels and printing all work. The camera, WhatsApp, the invoice's "Send" button and choosing pictures are drawings only.
+- Languages after Arabic and English in the list are samples to show scrolling, and have no translation. Choosing a language changes only the field. The display language is switched from the gallery.
+- The "not found" page opens from the gallery. The prototype does not stop a main-role page from being opened with `role=sales`. The server does that.
+- Nothing is saved. Every row in a list opens the example drawn for it: orders open #1042, users open "علي", and products open the watch or the charger.
+- Search in the prototype knows only "سماعة" and "0770". Any other word opens "No results".
+- The invoice here follows the gallery's language. In the system it uses the language of the customer pages.
