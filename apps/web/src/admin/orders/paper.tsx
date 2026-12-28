@@ -11,7 +11,9 @@ const papers = {
     },
     receipt: {
         sheet: 'w-fit justify-self-center p-[4mm]',
-        article: 'w-[72mm] pb-1 text-sm text-ink [--color-ink:black] [--color-line:black] [--color-muted:black]',
+        // On a scaled display, a line prints thicker than it was measured. A line in every row adds up to a second page.
+        article:
+            '[&_tbody_tr:not(:last-child)]:border-0 w-[72mm] pb-1 text-sm text-ink [--color-ink:black] [--color-line:black] [--color-muted:black]',
     },
 };
 
@@ -36,7 +38,9 @@ export function Paper({ size, language, dir, children }: PaperProps) {
     // CSS has no automatic page height, so the page of a receipt gets the height of what is on it.
     const receiptHeight = Math.ceil(height * millimetresPerPixel) + receiptMargin * 2;
     const page =
-        size === 'a4' ? 'margin: 15mm' : `size: 80mm ${String(receiptHeight)}mm; margin: ${String(receiptMargin)}mm`;
+        size === 'a4'
+            ? 'size: A4; margin: 15mm'
+            : `size: 80mm ${String(receiptHeight)}mm; margin: ${String(receiptMargin)}mm`;
     const { sheet, article } = papers[size];
     return (
         <div className={`rounded-lg bg-paper print:rounded-none print:p-0 ${sheet}`}>

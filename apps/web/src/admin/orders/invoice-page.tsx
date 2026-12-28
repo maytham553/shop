@@ -127,24 +127,29 @@ export function InvoicePage() {
                     <Amounts order={order} />
                 </Paper>
             </LocaleContext>
-            <div className="grid auto-cols-fr grid-flow-col gap-3 print:hidden">
-                <Button
-                    kind="primary"
-                    onClick={() => {
-                        print();
-                    }}
-                >
-                    <Icon name="print" />
-                    {translate('print')}
-                </Button>
-                {'share' in navigator && (
-                    <Button disabled={sharing.busy} onClick={() => void sharing.run(() => share(invoiceText(invoice)))}>
-                        <Icon name="share" />
-                        {translate('share')}
+            <div className="grid gap-3 print:hidden">
+                <div className="grid auto-cols-fr grid-flow-col gap-3">
+                    <Button
+                        kind="primary"
+                        onClick={() => {
+                            print();
+                        }}
+                    >
+                        <Icon name="print" />
+                        {translate('print')}
                     </Button>
-                )}
+                    {'share' in navigator && (
+                        <Button
+                            disabled={sharing.busy}
+                            onClick={() => void sharing.run(() => share(invoiceText(invoice)))}
+                        >
+                            <Icon name="share" />
+                            {translate('share')}
+                        </Button>
+                    )}
+                </div>
+                <ErrorNotice error={sharing.error} />
             </div>
-            <ErrorNotice error={sharing.error} />
         </Page>
     );
 }
