@@ -1,9 +1,16 @@
 import { createContext, use, type ReactNode } from 'react';
-import { Link, useMatches } from 'react-router';
+import { Link, useMatches, type RouteObject } from 'react-router';
 import { buttonStyle } from '../shared/button.tsx';
 import { ShopContext, useTranslate } from '../shared/context.tsx';
-import { Icon } from '../shared/icon.tsx';
-import type { Section } from './sections.ts';
+import { Icon, type IconName } from '../shared/icon.tsx';
+import type { TextKey } from '../shared/locale.ts';
+
+export interface Section {
+    title: TextKey;
+    icon: IconName;
+    path: string;
+    pages: RouteObject[];
+}
 
 export const SectionsContext = createContext<Section[]>([]);
 

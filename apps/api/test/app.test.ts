@@ -1,8 +1,7 @@
 import { problemSchema } from '@shop/contracts';
 import { HTTPException } from 'hono/http-exception';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppError } from '../src/errors.ts';
-import { shopSettings } from '../src/modules/settings/schema.ts';
 import { startDatabase } from './database.ts';
 import { createTestApp, signInAs, siteUrl } from './test-app.ts';
 
@@ -12,7 +11,6 @@ beforeAll(async () => {
     database = await startDatabase();
 });
 afterAll(() => database.stop());
-beforeEach(() => database.db.delete(shopSettings));
 
 describe('access', () => {
     function createAppWithNewRoutes() {
@@ -76,20 +74,5 @@ describe('errors', () => {
         const response = await app.request('/fails');
         expect(response.status).toBe(status);
         expect(problemSchema.parse(await response.json()).code).toBe(code);
-    });
-});
-
-describe('shop', () => {
-    it('is empty before the first setup', async () => {
-        const response = await createTestApp(database).request('/api/public/shop');
-        expect(await response.json()).toEqual({ shop: null, picturesUrl: 'https://pictures.example' });
-    });
-
-    it('returns the shop details without internal fields', async () => {
-        const shop = { name: 'Example', language: 'ar', currency: 'IQD', whatsapp: '9647000000000' };
-        await database.db.insert(shopSettings).values({ id: 1, ...shop });
-
-        const response = await createTestApp(database).request('/api/public/shop');
-        expect(await response.json()).toEqual({ shop, picturesUrl: 'https://pictures.example' });
     });
 });

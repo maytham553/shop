@@ -22,7 +22,14 @@ function hashToken(token: string) {
 function checkAccess(user: typeof users.$inferSelect | undefined, ownerEmail: string): SignedInUser {
     const isOwner = user?.email === ownerEmail;
     if (!user || (user.bannedAt && !isOwner)) throw new AppError('account_not_found');
-    return { id: user.id, email: user.email, name: user.name, role: isOwner ? 'main' : user.role };
+    return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: isOwner ? 'main' : user.role,
+        isOwner,
+        language: user.language,
+    };
 }
 
 async function findOrLinkUser(db: Database, { googleId, email, name }: GoogleAccount, ownerEmail: string) {
@@ -59,6 +66,10 @@ export async function findSignedInUser(db: Database, token: string, ownerEmail: 
         .where(eq(sessions.tokenHash, hashToken(token)));
     if (!found || found.sessions.expiresAt <= new Date()) throw new AppError('unauthenticated');
     return checkAccess(found.users, ownerEmail);
+}
+
+export async function setLanguage(db: Database, userId: number, language: string) {
+    await db.update(users).set({ language }).where(eq(users.id, userId));
 }
 
 export async function endSession(db: Database, token: string) {

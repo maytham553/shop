@@ -7,7 +7,7 @@ import { defineHandler } from 'hono/handler';
 import { z } from 'zod';
 import type { Database } from '../db/index.ts';
 import { AppError } from '../errors.ts';
-import { endSession, signIn } from '../modules/users/index.ts';
+import { endAllSessions, endSession, signIn } from '../modules/users/index.ts';
 import { readGoogleAccount } from './google.ts';
 import { cookieOptions, deleteSessionCookie, readSessionToken, setSessionCookie } from './session-cookie.ts';
 
@@ -73,11 +73,19 @@ export function signInRoutes({ db, google, siteUrl, ownerEmail }: SignInServices
 }
 
 export function signOutRoutes(db: Database) {
-    return new Hono().post(
-        '/',
-        defineHandler(async (c) => {
-            await endSession(db, readSessionToken(c));
-            deleteSessionCookie(c);
-        }),
-    );
+    return new Hono()
+        .post(
+            '/',
+            defineHandler(async (c) => {
+                await endSession(db, readSessionToken(c));
+                deleteSessionCookie(c);
+            }),
+        )
+        .post(
+            '/all',
+            defineHandler(async (c) => {
+                await endAllSessions(db, c.var.user.id);
+                deleteSessionCookie(c);
+            }),
+        );
 }

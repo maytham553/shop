@@ -127,7 +127,7 @@ How the hard cases are solved:
 | Stock-in and corrections | The routes are in `catalog`: it checks that the variants belong to the product and locks them, then calls `inventory` |
 | Product history | `catalog` merges price changes with entries from `inventory`. The order number is stored in the entry |
 | Search | One function in `catalog`, with two different responses for customers and staff |
-| Currency lock | Adding a product calls `settings` to set the lock flag. `settings` never asks about products |
+| Currency lock | Adding a product calls `lockCurrency(tx, currency)` in its own transaction, with the currency its price was typed in, so the product form sends that currency. A price typed before a currency change is refused with `currency_changed`. `settings` never asks about products |
 | Confirming an order | `catalog` locks the variants and returns price and name, then `inventory` deducts, in one transaction opened by `orders` |
 | Order profit | `orders` asks `inventory` for the cost of the orders |
 | Staff names | From `users`, by id |
@@ -184,14 +184,17 @@ These are hard to change after building, so no feature decides them again.
 - `/api/public/` is for everyone. `/api/main/` is for the main role alone, and others get 404. Everything else under `/api` is for any signed-in user. One check and one test cover all routes.
 - A route reads the signed-in user, with id and role, from `c.var.user`. The admin reads it from `UserContext`.
 - Every 401 opens the sign-in page from one place, `src/shared/api.ts`, so no screen handles it.
+- The signed-in user also carries `isOwner`. The owner alone can send the first setup.
+- `GET /api/public/shop` answers `shop: null` before the first setup, and the admin then shows the setup in place of every page. A product cannot be added before it, because `lockCurrency` finds no shop.
 - Logic throws `AppError` with an error code, and `app.ts` turns it into a response. Each feature adds its own codes.
 - A route names the schema of its input in `defineHandler({ query, param, json })`. Input that does not match answers 400 `invalid_input` by itself. Do not call `.parse()` on input: its error answers 500.
 - Logic functions take a `Database`, which is the connection or a transaction. Whoever owns the operation opens the transaction.
 - `createApp` receives everything the routes need from outside in one object: the database, the picture storage, the Google client, the site address and the owner's email.
 - Any address under `/admin/` without a dot opens the admin page, so links open and refresh directly. An address with a dot is a file, and a missing one gives 404.
 - A value inside a text is written `{n}` in the language file and passed by name: `translate('left', { n: 3 })`.
-- Admin navigation and data loading use React Router. A tab and its pages are added in `src/admin/sections.ts`.
-- A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. A money field goes inside a `<form>` saved by a submit button, without `noValidate`, because only that check stops an unclear amount from being saved as empty. The store uses ordinary links.
+- Admin navigation and data loading use React Router. A tab and its pages are added in `sectionsFor(role)` in `src/admin/sections.ts`, so a page of the main role does not exist for sales.
+- A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. A money field goes inside a `<form>` saved by a submit button, without `noValidate`, because only that check stops an unclear amount from being saved as empty. `useSaving` runs a save and holds its state and error. After a change to the shop or the person's language, `useReload` loads both again. The store uses ordinary links.
+- A picture is uploaded when it is chosen, and the form saves its path with the other fields.
 - Long lists load 50 rows, and the rest while scrolling.
 - The store shows customers the quantity left up to 20 only, not the real number.
 - `SITE_URL` in the environment is used for CSRF, the Google return address, links and QR codes.

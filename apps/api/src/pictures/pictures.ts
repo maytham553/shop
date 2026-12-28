@@ -4,7 +4,6 @@ import sharp from 'sharp';
 import { AppError } from '../errors.ts';
 import type { Storage } from './storage.ts';
 
-export const maxPictureBytes = 25 * 1024 * 1024;
 const maxPixels = 60_000_000;
 const maxWebpSide = 16_383;
 

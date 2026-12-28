@@ -5,6 +5,9 @@ export const errorCodes = [
     'not_found',
     'picture_unreadable',
     'picture_too_large',
+    'already_set_up',
+    'currency_locked',
+    'currency_changed',
     'unexpected',
 ] as const;
 

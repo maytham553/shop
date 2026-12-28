@@ -1,12 +1,47 @@
 import { z } from 'zod';
+import { accentColors, type AccentColor } from './accent.ts';
+import { latinDigits } from './digits.ts';
+import { languageCodeSchema } from './languages.ts';
 
-export const languageCodeSchema = z.string().regex(/^[a-z]{2,3}$/);
+export const maxShopName = 80;
 
-export const shopSchema = z.object({
-    name: z.string().min(1).max(80),
+export const whatsappSchema = z
+    .string()
+    .max(40)
+    .transform((typed) =>
+        latinDigits(typed)
+            .replace(/[\s\p{Cf}().-]/gu, '')
+            .replace(/^(\+|00)/, ''),
+    )
+    .pipe(z.string().regex(/^[1-9]\d{7,14}$/));
+
+export const shopSetupSchema = z.object({
+    name: z.string().trim().min(1).max(maxShopName),
     language: languageCodeSchema,
     currency: z.string().regex(/^[A-Z]{3}$/),
-    whatsapp: z.string().regex(/^\d{8,15}$/),
+    whatsapp: whatsappSchema,
+    logo: z
+        .string()
+        .regex(/^shop\/[\da-f]{12}$/)
+        .nullable(),
+    timeZone: z.string().max(100),
 });
 
-export type Shop = z.infer<typeof shopSchema>;
+export const shopSettingsSchema = shopSetupSchema.omit({ timeZone: true }).extend({
+    accent: z.enum(Object.keys(accentColors) as AccentColor[]),
+    deliveryFee: z.int().nonnegative(),
+    cancelDays: z.int().min(0).max(999),
+});
+
+export type ShopSetup = z.infer<typeof shopSetupSchema>;
+export type ShopSettings = z.infer<typeof shopSettingsSchema>;
+
+export interface Shop extends ShopSetup {
+    currencyDecimals: number;
+    accent: AccentColor;
+}
+
+export interface Currency {
+    code: string;
+    decimals: number;
+}

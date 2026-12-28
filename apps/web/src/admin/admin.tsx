@@ -14,9 +14,8 @@ import { ApiError } from '../shared/api.ts';
 import { buttonStyle } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
 import { LoadError, PageMessage } from '../shared/page-message.tsx';
-import { Page, SectionsContext } from './page.tsx';
+import { Page, SectionsContext, type Section } from './page.tsx';
 import { LoadingRows } from './rows.tsx';
-import type { Section } from './sections.ts';
 
 function CurrentPage() {
     const { state } = useNavigation();
