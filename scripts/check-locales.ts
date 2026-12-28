@@ -12,6 +12,10 @@ async function readLocale(file: string) {
     return JSON.parse(await readFile(new URL(file, folder), 'utf8')) as Locale;
 }
 
+function valueNames(text = '') {
+    return [...new Set(text.match(/\{\w+\}/g))].sort((a, b) => a.localeCompare(b)).join(' ');
+}
+
 function findProblems(locale: Locale, english: Locale) {
     const keys = Object.keys(english.text);
     return [
@@ -21,6 +25,9 @@ function findProblems(locale: Locale, english: Locale) {
         ...Object.keys(locale.text)
             .filter((key) => !keys.includes(key))
             .map((key) => `not in en.json: ${key}`),
+        ...keys
+            .filter((key) => locale.text[key] && valueNames(locale.text[key]) !== valueNames(english.text[key]))
+            .map((key) => `values differ from en.json: ${key}`),
     ];
 }
 

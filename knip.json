@@ -6,7 +6,7 @@
         "apps/api": { "project": ["src/**/*.ts", "test/**/*.ts"] },
         "apps/web": {
             "entry": ["src/*/main.tsx"],
-            "project": ["src/**/*.{ts,tsx,css}"]
+            "project": ["src/**/*.{ts,tsx,css}", "test/**/*.ts"]
         },
         "packages/contracts": { "project": ["src/**/*.ts"] }
     }
