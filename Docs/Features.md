@@ -390,7 +390,7 @@ One example, tested by features 7, 13 and 17:
 - Ready images built in CI, a Docker Compose file for production, and an optional tunnel.
 - Automatic migrations on update, and a health check.
 - The first version of the setup guide: domain, Google app, R2 and the owner's email.
-- A first measurement of memory and picture upload on the 2015 machine.
+- A first measurement of memory and picture upload on the server machine.
 
 This run is for trying only. The shop does not open to customers before feature 19.
 
@@ -403,11 +403,17 @@ This run is for trying only. The shop does not open to customers before feature 
 **Includes:**
 
 - Security headers, response compression and cache times.
-- Request limits on public routes and on sign-in, by the visitor's address from the proxy we set up, never from a header anyone can write.
-- The final measurement on the 2015 machine: memory and page speed.
-- The complete guide, including updating, with one command that copies the data by hand before an update. The guide says that the shop has no automatic backup yet.
+- Many public searches at once do not slow the rest of the shop. Requests are not limited by internet address, because many people share one.
+- The final measurement on the server machine: memory and page speed.
+- The complete guide, including updating, with one command that copies the data by hand before an update. The guide says that the shop has no automatic backup yet, and how to turn on Cloudflare's protection during an attack.
 
-**Done when:** a person who follows only the guide goes from an empty server to a first sale, an update keeps the data, and too many sign-in requests from one address are refused while another address still signs in.
+The server gets only trial data first. These must be in `main` before the shop opens to real customers:
+
+- A settlement of any size.
+- The report and the running-low list with many records.
+- Next pages in both searches.
+
+**Done when:** a person who follows only the guide goes from an empty server to a first sale, an update keeps the data, and the product list stays quick while many people search.
 
 ### 20. Backup and restore
 

@@ -6,7 +6,7 @@ From an empty Ubuntu machine to the first sale. Follow the steps in order, once.
 
 ## What you need
 
-- A machine that stays on, with 64-bit Ubuntu 26.04 or later and an internet connection. It needs 3 GB of memory and 20 GB of disk or more. A machine of 2015 is enough.
+- A machine that stays on, with 64-bit Ubuntu 26.04 or later and an internet connection. It needs 3 GB of memory and 20 GB of disk or more. An old machine is enough.
 - Your own domain, such as `example.com`.
 - A Google account for the owner.
 - A Cloudflare account. Its picture storage has a free monthly amount, but you must add a subscription to use it. See the [prices](https://developers.cloudflare.com/r2/pricing/).
@@ -57,7 +57,7 @@ The tunnel brings visitors from Cloudflare to your machine. You do not open any 
 
 The tunnel shows as not connected until step 7. More in [Cloudflare's guide](https://developers.cloudflare.com/tunnel/get-started/).
 
-**Without a tunnel:** the shop listens on `127.0.0.1:3000`, which only the machine itself can reach. Your own web server must receive HTTPS and pass it there. It must also limit how many requests one visitor can send, because the shop does this only with the tunnel. This guide does not explain that way.
+**Without a tunnel:** the shop listens on `127.0.0.1:3000`, which only the machine itself can reach. Your own web server must receive HTTPS and pass it there. This guide does not explain that way.
 
 ## 4. Make the picture storage
 
@@ -162,7 +162,6 @@ sudo docker compose logs --tail 50 api
 | The shop's address does not open | Read `sudo docker compose logs --tail 50 cloudflared`. If it says `token is not valid`, `requires the ID or name of the tunnel` or `Failed to get tunnel`, correct `TUNNEL_TOKEN` and start again. Otherwise check the route in step 3 |
 | `container` … `is unhealthy` when starting | Read the log of the part it names, `api`, `postgres` or `cloudflared`. The reason is in this table |
 | Google says `redirect_uri_mismatch` | The address in step 5 differs from `SITE_URL`. It may also be too new: wait and try again |
-| "Too many requests right now." | More than 30 sign-in requests, or 1,200 others, came from one internet address in a minute. Wait a minute |
 | "Account not found." | You signed in with an account other than `OWNER_EMAIL` |
 | A logo or picture is not saved | Read the log of `api`. Usually a value from step 4 is wrong |
 | A logo is saved but does not appear | `PICTURES_URL` is wrong, or its domain is not active yet in the bucket's settings |
@@ -170,6 +169,15 @@ sudo docker compose logs --tail 50 api
 After every change in `.env`, start again with `sudo docker compose up -d --wait`.
 
 **Order links from WhatsApp:** open them in the phone's normal browser, such as Chrome or Safari. Google refuses to sign in inside another app.
+
+## During an attack
+
+If somebody floods the shop with requests and it becomes very slow or stops answering:
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com), open your domain. On its overview page, under **Quick Actions**, turn on [**Under Attack Mode**](https://developers.cloudflare.com/fundamentals/reference/under-attack-mode/).
+2. Turn it off when the attack ends.
+
+While it is on, each visitor first sees a Cloudflare page for up to five seconds. A program that is not a browser cannot pass, so a link shared in WhatsApp may show no picture. This works only when visitors come through Cloudflare.
 
 ## Printing invoices
 
@@ -245,15 +253,7 @@ These were not tried on a real shop yet. Try them once, in this order:
 
 1. Every step of this guide on your machine, from the first one.
 2. The tunnel: the shop opens on a phone that is not on your network.
-3. The limit on sign-in. Run this on the shop's machine. It sends 100 requests, each with a false address:
-
-    ```sh
-    seq 100 | xargs -P 10 -I{} curl -s -o /dev/null -w '%{http_code}\n' -H 'X-Forwarded-For: 198.51.100.{}' https://shop.example.com/api/public/auth/google | sort | uniq -c
-    ```
-
-    Most of the answers must be `429`, which means refused. If there is none, run it again. While it refuses this machine, sign-in must still work on a phone that uses its own mobile internet.
-
-    Then run it once more with `CF-Connecting-IP` in place of `X-Forwarded-For`. The answers must be `403`, from Cloudflare, or mostly `429`. If they are all `302`, a false address passes the limit: tell us on the project's page.
+3. Cloudflare's protection in "During an attack". Turn it on, open the shop on a phone and see that the pictures appear and the admin works, then turn it off.
 4. Signing in with Google, as the owner and as a sales person.
 5. The picture storage: a logo and a product picture appear on a phone.
 6. A restart of the machine: the shop comes back by itself.

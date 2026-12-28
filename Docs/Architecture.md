@@ -99,7 +99,7 @@ These have no source. The reason is given:
 - Order state transitions live in one place: adding a state is one change.
 - One JSON file per language, and a missing text appears in English: adding languages stays easy.
 - Security in proportion: we take every protection that costs a line or a setting, and leave what complicates use or code without a clear risk to a small shop.
-- No Redis, queues or search service: the server is weak and there is one shop.
+- No Redis, queue service or search service: one shop does not need them.
 - Every new dependency has its reason stated in the PR.
 - The skill before a PR completes the automatic check and does not replace it.
 
@@ -360,25 +360,25 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - The original file is not kept. Adding a size above 1200 later means uploading the pictures again.
 - Accepted files are JPEG, PNG and WebP, up to 25 MB, 60 megapixels and 16,383 pixels on a side. The content decides, not the name.
 - Uploads go through `api`: it checks the file, resizes it and then uploads it. Storage keys never reach the browser.
-- The customer loads pictures directly from storage through the shop's domain, so they do not pass through the weak server. The `r2.dev` address is for trying things only: [Public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/).
+- The customer loads pictures directly from storage through the shop's domain, so they do not pass through the shop's machine. The `r2.dev` address is for trying things only: [Public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/).
 - A picture's folder has a random name and its content is never replaced. A new picture is a new folder, so pictures stay in the browser cache for long and an old version never appears.
 - The picture of a deleted product stays, because restoring needs it.
 
-## The weak server
+## The server
 
-- The target is a 2015 machine running Ubuntu.
+- We keep the code light and do not limit it: no service is held to an amount of memory or processor. An old machine with Ubuntu is enough, but it is not the target.
 - Docker Compose with one command: `api`, `postgres` and an optional `cloudflared`.
 - Building happens in CI. The machine downloads ready images and builds nothing.
 - The image holds no build of the API: Node removes the types itself when it starts. So `erasableSyntaxOnly` refuses syntax that Node cannot remove, and `packages/contracts` stays outside `node_modules`, where Node does not do it.
 - The image uses Node 26, supported until April 2029. `sharp` needs a processor with SSE4.2, and Node itself needs less. Node supports Alpine from Linux 6.12, so the guide asks for Ubuntu 26.04.
 - The image is Alpine. After many heavy pictures the API kept about 140 MB, and 530 MB on Debian, whose memory allocator returns less.
 - `src/headers.ts` puts the security headers on every answer. A page may load only from our own address, and pictures from `PICTURES_URL`. `unsafe-inline` is for styles alone: the shop's color and the `@page` rules. So a new outside address, or a script written inside a page, needs a change there.
-- `src/limits.ts` counts the requests of each visitor's address for one minute, in memory: 30 for sign-in, where one sign-in is two, and 1,200 for the rest. A file of a page is not counted, but the same file with a `?` is. Many customers can share one address of a phone network, so the limit stops a script and not a busy evening.
-- The visitor's address is read only from the header named in `ADDRESS_HEADER`. `compose.yaml` names `CF-Connecting-IP` when there is a tunnel token, because Cloudflare writes it and port 3000 is closed to others. A request without it is not counted: the health check and the store's own calls to `/api/public/`. Without a tunnel nothing is limited, because all visitors would look like one address.
+- Requests are not limited by internet address: in Iraq many people usually share one, so an address is not a person. During an attack the owner turns on Cloudflare's own protection, as the guide says.
+- The public search runs two at a time and the others wait (`src/queue.ts`, the same line as for pictures). With 10,000 products one search can take seconds, and thirty at once held every database connection, so the store and the admin waited too. The staff search does not stand in this line. The line holds 100. The next search gets an error at once, because it would wait longer than a customer does, and a line without an end would keep the search slow long after a flood.
 - Only `api` shares a network with `postgres`. `api` itself listens on `127.0.0.1`, and visitors come through the tunnel, where Cloudflare gives HTTPS.
 - All migrations of an update run in one transaction when `api` starts. If one fails, none stays, and the older version still opens.
 - On `SIGTERM` the API takes no new request and finishes the open ones. Docker waits 30 seconds. A sale is one transaction, so stopping never leaves half of it.
-- Pictures are processed once at upload, one after another.
-- A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). In the container, eight pictures sent together reached 720 MB. The limits in `deploy/compose.yaml` are 1 GB for `api`, 512 MB for `postgres` and 256 MB for `cloudflared`.
-- Tried on a development Mac in a nested Docker with 2 processors and 2.5 GB without swap, which leaves 0.5 GB of the 3 GB for Ubuntu. With 50,000 orders, the heaviest pictures, the report and store pages together for 35 seconds took `api` to 511 MB and `postgres` to 145 MB. When a container is stopped by its limit, the shop comes back by itself within seconds with its data. The tunnel was not running.
+- Pictures are processed once at upload, one after another. Four of the heaviest kind took about 800 MB one after another, and more than 2 GB together.
+- A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). In the container, eight pictures sent together reached 720 MB.
+- Tried on a development Mac in a nested Docker with 2 processors and 2.5 GB without swap, which leaves 0.5 GB of the 3 GB for Ubuntu. With 50,000 orders, the heaviest pictures, the report and store pages together for 35 seconds took `api` to 511 MB and `postgres` to 145 MB. The tunnel was not running.
 - We measure memory and page speed on the real machine before the first release.

@@ -12,7 +12,7 @@ Simplicity comes before everything. A screen, field or option without a clear be
 
 ## Goal
 
-A simple, light, open-source project that any small business owner can rely on. Each shop runs its own copy, and our shop is the first user. It runs on a weak server, such as a 2015 machine with Ubuntu.
+A simple, light, open-source project that any small business owner can rely on. Each shop runs its own copy, and our shop is the first user. It is light by itself, so an old machine with Ubuntu is enough.
 
 It is not made for one kind of goods. The examples and designs use electronics.
 
