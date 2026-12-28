@@ -24,11 +24,12 @@ A branch name starts with the kind of work:
 ## The path of a feature
 
 1. **Brief.** The tech lead starts the feature session with its section of `Features.md` and anything learned from earlier features.
-2. **Build.** The feature session writes the code and its tests, commits on its branch, and tries the screens in the browser: phone and laptop, Arabic and English, both roles.
-3. **Review loop.** It asks a new subagent with no memory of the work to review the change as a senior engineer. The subagent gets the diff, the feature section and the documents, not the author's reasoning. Real Critical and High findings are fixed, then another new subagent reviews. The loop ends when a round finds none, and after three rounds at most. What is left after three goes to the tech lead.
-4. **Separate review.** For features 0, 2, 7, 11, 12, 13, 14 and 17, the tech lead starts the reviewer session after the feature session says it is done. The reviewer reports. The feature session fixes.
-5. **Tech lead check.** The tech lead reads the whole diff against the quality bar below, merges `main` into the branch, runs `pnpm check` and the `pre-pr` skill, and tries the screens.
-6. **Merge.** The tech lead merges into the local `main`, runs `pnpm check` again there, and updates the feature's status in `Features.md`. One merge at a time.
+2. **Plan.** A session that waits for its turn reads the documents and sends the tech lead a short plan. It writes no code. When its turn comes, it reads what was merged since, corrects the plan if needed, then builds.
+3. **Build.** The feature session writes the code and its tests, commits on its branch, and tries the screens in the browser: phone and laptop, Arabic and English, both roles.
+4. **Review loop.** It asks a new subagent with no memory of the work to review the change as a senior engineer. The subagent gets the diff, the feature section and the documents, not the author's reasoning. Real Critical and High findings are fixed, then another new subagent reviews. The loop ends when a round finds none, and after three rounds at most. What is left after three goes to the tech lead.
+5. **Separate review.** For features 0, 2, 7, 11, 12, 13, 14 and 17, the tech lead starts the reviewer session after the feature session says it is done. The reviewer reports. The feature session fixes.
+6. **Tech lead check.** The tech lead reads the whole diff against the quality bar below, merges `main` into the branch, runs `pnpm check` and the `pre-pr` skill, and tries the screens.
+7. **Merge.** The tech lead merges into the local `main`, runs `pnpm check` again there, and updates the feature's status in `Features.md`. One merge at a time.
 
 Nothing is pushed anywhere without the owner's approval. The owner tries the product after features 8, 13 and 17.
 
@@ -68,7 +69,7 @@ Work that does not depend on the answer continues. An answer that changes a deci
 
 ## Working at the same time
 
-- Two features run together only if the table in `Features.md` allows it.
+- Two features run together only if the table in `Features.md` allows it. Feature 18 may run as a third, because its files are mostly its own.
 - Each worktree has its own database and ports, prepared by one command from feature 0.
 - If two branches add a migration, the second deletes its own file and generates it again after the first is merged, because Drizzle silently skips an older file. Hand-written SQL goes in its own migration.
 - Real keys are placed in `.env` by the owner. They are never sent in a message or stored in the repository.
