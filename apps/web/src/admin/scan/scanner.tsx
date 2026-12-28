@@ -109,6 +109,10 @@ function Scanner<Found>({ find, onFound, closeText, onClose, children }: Scanner
             ref={dialog}
             aria-labelledby={titleId}
             onClose={onClose}
+            // A press here would take the text cursor out of the search field, and closing gives back only its focus.
+            onMouseDown={(event) => {
+                event.preventDefault();
+            }}
             className="admin m-0 size-full max-h-none max-w-none bg-page text-ink"
         >
             <div className="mx-auto grid max-w-152 gap-4 px-4 pb-10 md:px-8 md:pt-6">
