@@ -1,9 +1,9 @@
 import { goodsPrice, pageSize, type OrderState, type Role } from '@shop/contracts';
-import { and, asc, count, desc, eq, gt, gte, lt, ne, not, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, lt, ne, not, or, sql, sum, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { listSaleVariants } from '../catalog/index.ts';
-import { orderCosts } from '../inventory/index.ts';
+import { orderCost } from '../inventory/index.ts';
 import { userNames } from '../users/index.ts';
 import { orderHistory, orderLines, orders } from './schema.ts';
 import { isEditable, openSteps } from './steps.ts';
@@ -64,17 +64,18 @@ export function isOneOf(ids: number[]) {
     return sql`${orders.id} = any(${sql.param(ids)}::int[])`;
 }
 
-export async function listSales(db: Database, since: Date) {
-    const sales = await db
-        .select({ id: orders.id, price: orders.price, userId: orderHistory.userId, at: orderHistory.at })
+export async function sumSales(db: Database, from: Date, before?: Date) {
+    return db
+        .select({
+            userId: orderHistory.userId,
+            sales: sum(orders.price).mapWith(Number),
+            profit: sum(sql`${orders.price} - ${orderCost(db, orders.id)}`).mapWith(Number),
+            orders: count(),
+        })
         .from(orders)
         .innerJoin(orderHistory, isCreated)
-        .where(and(ne(orders.state, 'cancelled'), gte(orderHistory.at, since)));
-    const costs = await orderCosts(
-        db,
-        sales.map(({ id }) => id),
-    );
-    return sales.map(({ id, ...sale }) => ({ ...sale, profit: sale.price - (costs.get(id) ?? 0) }));
+        .where(and(ne(orders.state, 'cancelled'), gte(orderHistory.at, from), before && lt(orderHistory.at, before)))
+        .groupBy(orderHistory.userId);
 }
 
 async function readOrders(db: Database, wanted: SQL | undefined, ...order: SQL[]) {
@@ -96,13 +97,16 @@ export async function countOrders(db: Database): Promise<Partial<Record<OrderSta
 }
 
 export async function getOrder(db: Database, id: number, role: Role) {
-    const [order] = await db.select().from(orders).where(eq(orders.id, id));
-    if (!order) throw new AppError('not_found');
+    const [found] = await db
+        .select({ order: orders, cost: orderCost(db, orders.id) })
+        .from(orders)
+        .where(eq(orders.id, id));
+    if (!found) throw new AppError('not_found');
+    const { order, cost } = found;
     const { version, kind, state, phone, place, price, deliveryFee } = order;
     const lines = await addPictures(db, await listLines(db, id));
     const goods = goodsPrice(lines);
     const seesProfit = role === 'main' && state !== 'cancelled';
-    const cost = seesProfit ? ((await orderCosts(db, [id])).get(id) ?? 0) : 0;
     return {
         id,
         version,

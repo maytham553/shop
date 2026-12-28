@@ -30,10 +30,16 @@ export const countsSchema = z.object({
         .refine(eachVariantOnce),
 });
 
+export const lowPageSchema = z.object({
+    left: z.coerce.number<string>().pipe(quantitySchema),
+    after: idInAddressSchema,
+});
+
 export const wholesaleSchema = z.object({ price: priceSchema });
 
 export const batchParamSchema = idParamSchema.extend({ batchId: idInAddressSchema });
 
 export type StockIn = z.infer<typeof stockInSchema>;
 export type Counts = z.infer<typeof countsSchema>;
+export type LowPage = z.infer<typeof lowPageSchema>;
 export type EntryKind = 'in' | 'sale' | 'return' | 'fix';

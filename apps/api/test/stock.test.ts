@@ -6,7 +6,7 @@ import { addSampleData } from '../seed/sample-data.ts';
 import type { Database } from '../src/db/index.ts';
 import { lockVariants } from '../src/modules/catalog/index.ts';
 import { variants } from '../src/modules/catalog/schema.ts';
-import { orderCosts, sell, takeBack } from '../src/modules/inventory/index.ts';
+import { orderCost, sell, takeBack } from '../src/modules/inventory/index.ts';
 import { entries } from '../src/modules/inventory/schema.ts';
 import { orders } from '../src/modules/orders/schema.ts';
 import { startDatabase } from './database.ts';
@@ -202,7 +202,11 @@ async function perBatch(variantId: number) {
 }
 
 async function costOf(orderNumber: number) {
-    return (await orderCosts(database.db, [orderNumber])).get(orderNumber);
+    const [order] = await database.db
+        .select({ cost: orderCost(database.db, orders.id) })
+        .from(orders)
+        .where(eq(orders.id, orderNumber));
+    return order?.cost;
 }
 
 it('passes the worked example', async () => {
@@ -343,7 +347,8 @@ describe('selling and returning', () => {
     it('writes nothing for an order change without lines', async () => {
         await sellOne();
         await returnOne();
-        expect(await costOf(lastOrder)).toBeUndefined();
+        expect(await database.db.$count(entries, eq(entries.orderNumber, lastOrder))).toBe(0);
+        expect(await costOf(lastOrder)).toBe(0);
     });
 });
 
