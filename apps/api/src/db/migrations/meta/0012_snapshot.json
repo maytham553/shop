@@ -1,5 +1,5 @@
 {
-  "id": "3e3b6e67-69c3-4bdd-ae17-e05c6fb9ef7f",
+  "id": "40ad8d73-2e3e-4abb-83eb-498fec677f65",
   "prevId": "f2e7835e-dad2-42e3-92b5-9dc5c088ef22",
   "version": "7",
   "dialect": "postgresql",
@@ -1220,7 +1220,7 @@
           "name": "admin_language",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "currency": {
           "name": "currency",

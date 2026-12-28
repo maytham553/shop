@@ -243,7 +243,7 @@ One example, tested by features 7, 13 and 17:
 - The products page with search, and the product page, both rendered on the server.
 - Choosing a color and value, with sold-out ones faded. A label link opens the product on its variant.
 - Title, description, canonical link, structured data, sitemap, and a preview when a link is shared.
-- The shop's language, color and logo.
+- The language of the customer pages, and the shop's color and logo.
 
 **Does not include:** the cart (10).
 
@@ -259,7 +259,7 @@ One example, tested by features 7, 13 and 17:
 
 - The cart on the customer's device, with prices and availability refreshed when it opens.
 - The delivery fee as a separate line.
-- The message text in the shop's language, and the link `/admin/new?c=…&i=…` without prices.
+- The message text in the language of the customer pages, and the link `/admin/new?c=…&i=…` without prices.
 - Writing and reading the link in one piece of code in `contracts`, used by 12.
 
 **Adds to existing screens:** "Add to cart" on the product page, and the cart icon.
