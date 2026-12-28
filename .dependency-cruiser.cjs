@@ -70,6 +70,13 @@ module.exports = {
             to: { path: ['/schema\\.ts$', 'node_modules/(drizzle-orm|pg)/'] },
         },
         {
+            name: 'api-without-development-code',
+            comment: 'The test sign-in and the sample data never reach production.',
+            severity: 'error',
+            from: { path: '^apps/api/src/' },
+            to: { path: '^apps/api/(dev|seed|test)/' },
+        },
+        {
             name: 'web-uses-api-types-only',
             comment: 'The web app may import only the App type from the API.',
             severity: 'error',

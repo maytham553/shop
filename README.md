@@ -16,9 +16,11 @@ pnpm dev
 
 `pnpm worktree:prepare` writes `.env` with free ports and starts a PostgreSQL container for this folder alone, so several git worktrees can run together. Running it again changes nothing. It keeps the other lines of `.env`, so a copied `.env` is safe once this command has run.
 
+`.env.example` explains the settings. A line that is new there is not added to an old `.env`: copy it by hand, or delete `.env` and run the command again.
+
 If another program takes one of the ports, delete the `COMPOSE_PROJECT_NAME` line from `.env` and run the command again. It chooses new ports and keeps the data.
 
-`pnpm dev` prints the address of the store. The admin is at `/admin/` under the same address, and `/dev/` shows every piece of the interface.
+`pnpm dev` prints the address of the store and of a test sign-in, where you choose a user without Google. Run `pnpm seed` first to have the users. The admin is at `/admin/` under the same address, and `/dev/` shows every piece of the interface.
 
 Before deleting a worktree, run this inside it to delete its database. The first command makes sure that `.env` belongs to this folder:
 
