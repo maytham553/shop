@@ -15,8 +15,8 @@ function start(list: HTMLElement, more: HTMLElement, link: HTMLAnchorElement) {
     let top = 0;
     let request: AbortController | null = null;
     const observer = new IntersectionObserver(
-        ([entry]) => {
-            if (entry?.isIntersecting) void addNext();
+        (reports) => {
+            if (reports.some(({ isIntersecting }) => isIntersecting)) void addNext();
         },
         { rootMargin: '0px 0px 200%' },
     );
