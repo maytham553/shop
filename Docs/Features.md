@@ -447,6 +447,6 @@ In no final order:
 - A public link where a customer follows their order.
 - Several delivery companies, with separate accounts.
 - Labels on a roll printer and in other sizes. Today they print on A4.
-- A privacy page, edited in the settings and linked at the bottom of the store: what we keep about customers (phone, address) and staff (email, history), and why. Perhaps with return rules. No terms of use for now.
+- A privacy page, edited in the settings, with a link in a place that customers reach, because the list of products loads on while they scroll: what we keep about customers (phone, address) and staff (email, history), and why. Perhaps with return rules. No terms of use for now.
 - Password sign-in.
 - Electronic payment.

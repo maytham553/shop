@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { newOrderCode } from '@shop/contracts';
+import { newOrderCode, pageSize } from '@shop/contracts';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addSampleData } from '../seed/sample-data.ts';
@@ -169,9 +169,9 @@ async function history(before?: number, user = main) {
 }
 
 async function wholeHistory() {
-    const rows = await history();
-    while (rows.length % 50 === 0) rows.push(...(await history(rows.at(-1)?.id)));
-    return rows;
+    const pages = [await history()];
+    while (pages.at(-1)?.length === pageSize) pages.push(await history(pages.at(-1)?.at(-1)?.id));
+    return pages.flat();
 }
 
 type Order = Parameters<typeof sell>[1];
@@ -578,10 +578,10 @@ describe('history', () => {
         await stockIn(1000, [watch, 1]);
         await stockIn(2000, [watch, 1]);
         await sellOne([watch, 2]);
-        for (let index = 0; index < 49; index += 1) await stockIn(3000, [watch, 1]);
+        for (let index = 0; index < pageSize - 1; index += 1) await stockIn(3000, [watch, 1]);
 
         const first = await history();
-        expect(first).toHaveLength(50);
+        expect(first).toHaveLength(pageSize);
         expect(first.at(-1)).toMatchObject({ kind: 'sale', quantity: -2 });
         expect(await history(first.at(-1)?.id)).toMatchObject([{ kind: 'in' }, { kind: 'in' }]);
     });
@@ -597,7 +597,7 @@ describe('history', () => {
     it('reaches an old stock-in page by page while rows are added, and corrects its price', async () => {
         const watch = await addOne();
         const oldest = await stockIn(1000, [watch, 500]);
-        for (let index = 0; index < 60; index += 1) {
+        for (let index = 0; index < 30; index += 1) {
             await stockIn(2000 + index, [watch, 1]);
             await sellOne([watch, 1]);
         }
@@ -607,7 +607,7 @@ describe('history', () => {
         const third = await history(second.at(-1)?.id);
         const ids = [...first, ...second, ...third].map(({ id }) => id);
         expect(ids).toEqual((await wholeHistory()).slice(1).map(({ id }) => id));
-        expect(new Set(ids).size).toBe(121);
+        expect(new Set(ids).size).toBe(61);
         expect(ids.at(-1)).toBe(oldest);
         await expectSaved(correctPrice(oldest, 1500));
     });

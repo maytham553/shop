@@ -7,6 +7,7 @@ import { Picture } from '../shared/picture.tsx';
 import { AddToCart } from './add-to-cart.tsx';
 import { productAddress } from './addresses.ts';
 import type { Product } from './api.ts';
+import { isPlainPress } from './plain-press.ts';
 
 type Variant = Product['variants'][number];
 
@@ -34,9 +35,9 @@ interface OptionProps {
 
 function Option({ address, isOpen, onOpen, className, children }: OptionProps) {
     function open(event: MouseEvent) {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!isPlainPress(event)) return;
         event.preventDefault();
-        history.replaceState(null, '', address);
+        history.replaceState(history.state, '', address);
         onOpen();
     }
 
