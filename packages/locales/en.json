@@ -243,6 +243,7 @@
         "error.product_changed": "Someone else changed this product. Open it again, then make your change.",
         "error.barcode_used": "A barcode here is already used by another product or color. Change one of them.",
         "items.deleted.none": "No deleted products",
-        "item.name.used": "This name is already used in the list."
+        "item.name.used": "This name is already used in the list.",
+        "item.value.name": "Value name"
     }
 }

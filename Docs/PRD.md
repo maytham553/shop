@@ -45,6 +45,7 @@ Example: `/admin/new?c=k7x2m9q4t8wz&i=57x2,61x1`
 - A product without colors or sizes does not show these options.
 - One price per product. If a size or type has a different price, it becomes a separate product.
 - Every color and size has its own count. Zero appears faded to the customer.
+- A saved color or size can be renamed. It keeps its count and its barcode.
 
 ### Product description
 

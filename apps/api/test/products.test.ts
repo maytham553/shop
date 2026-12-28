@@ -139,8 +139,9 @@ function mark<T extends { name: string | null; deleted: boolean }>(
     options: T[],
     name: string | null,
     deleted: boolean,
+    newName = name,
 ) {
-    return options.map((option) => (option.name === name ? { ...option, deleted } : option));
+    return options.map((option) => (option.name === name ? { ...option, deleted, name: newName } : option));
 }
 
 async function addWithHalfDeleted() {
@@ -329,6 +330,25 @@ describe('variant ids', () => {
     });
 });
 
+describe('renaming a saved value', () => {
+    it('keeps its variant id and barcode', async () => {
+        const product = await add({ optionName: 'Size', values: [value('4l')], barcode: 'renamed' });
+        const saved = await change(product, { values: mark(product.values, '4l', false, '41') });
+        expect(saved.values).toMatchObject([{ id: product.values[0]?.id, name: '41' }]);
+        expect(saved.variants).toEqual(product.variants);
+    });
+
+    it.each([
+        ['an empty name', ' '],
+        ['the name of another live value', ' XL '],
+    ])('refuses %s', async (_, name) => {
+        const product = await add({ optionName: 'Size', values: [value('41'), value('xl')] });
+        const renamed = { values: mark(product.values, '41', false, name) };
+        await expectProblem(sendChange(product, renamed), 400, 'invalid_input');
+        expect(await openToEdit()).toEqual(product);
+    });
+});
+
 describe('renaming to the name of a deleted one', () => {
     it('keeps both ids, and the deleted one cannot return while the name is used', async () => {
         const { before, less } = await addWithHalfDeleted();
@@ -484,6 +504,13 @@ describe('barcode', () => {
         await expectProblem(sendChange(deleted, back), 409, 'barcode_used');
         const restored = await change(deleted, { ...back, barcodes: [{ variantId: red, barcode: 'other' }] });
         expect(restored.variants[1]).toMatchObject({ id: red, barcode: 'other' });
+    });
+
+    it('stays when the first value is added without sending it', async () => {
+        const product = await add({ barcode: 'kept' });
+        const sized = await change(product, { optionName: 'Size', values: [value('41')], barcodes: [] });
+        const valueId = sized.values[0]?.id;
+        expect(sized.variants).toEqual([{ ...product.variants[0], valueId, barcode: 'kept' }]);
     });
 
     it('stops a deleted product from returning while another uses it', async () => {

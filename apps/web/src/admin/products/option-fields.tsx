@@ -32,7 +32,10 @@ interface OptionProps<T extends ValueDraft> extends OptionsProps<T> {
 }
 
 type NameInputProps = OptionProps<ValueDraft> &
-    Pick<ComponentProps<'input'>, 'aria-label' | 'placeholder' | 'maxLength' | 'required' | 'className' | 'autoFocus'>;
+    Pick<
+        ComponentProps<'input'>,
+        'aria-label' | 'placeholder' | 'maxLength' | 'size' | 'required' | 'className' | 'autoFocus'
+    >;
 
 function NameInput({ option, options, onChange, ...input }: Readonly<NameInputProps>) {
     const translate = useTranslate();
@@ -195,20 +198,17 @@ function Value({ option, options, onChange }: OptionProps<ValueDraft>) {
     const { id, name, deleted } = option;
     return (
         <li className="inline-flex max-w-full min-h-12 items-center rounded-md border border-edge bg-paper ps-4 font-medium">
-            {id === undefined ? (
-                <NameInput
-                    option={option}
-                    options={options}
-                    aria-label={translate('item.value.add')}
-                    maxLength={productLimits.optionName}
-                    required
-                    autoFocus
-                    className="w-20 self-stretch text-page-start aria-invalid:text-danger"
-                    onChange={onChange}
-                />
-            ) : (
-                <bdi className={`min-w-0 wrap-anywhere ${deleted ? 'opacity-45' : ''}`}>{name}</bdi>
-            )}
+            <NameInput
+                option={option}
+                options={options}
+                aria-label={translate('item.value.name')}
+                maxLength={productLimits.optionName}
+                size={Math.max(name.length, 6)}
+                required
+                autoFocus={id === undefined}
+                className="min-w-0 self-stretch text-page-start disabled:opacity-45 aria-invalid:text-danger"
+                onChange={onChange}
+            />
             <DeleteOrRestore
                 deleted={deleted}
                 deleteLabel={`${translate('remove')} ${name}`}
@@ -226,7 +226,7 @@ export function ValuesField({ options, onChange }: OptionsProps<ValueDraft>) {
     return (
         <div className="grid gap-4">
             {options.length > 0 && (
-                <ul className="flex flex-wrap gap-2">
+                <ul className="contain-inline-size flex flex-wrap gap-2">
                     {options.map((option) => (
                         <Value key={option.key} option={option} options={options} onChange={onChange} />
                     ))}

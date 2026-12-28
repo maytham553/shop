@@ -25,7 +25,7 @@ function shown(saved: ReturnType<typeof product>, change: { toggle?: boolean; ad
     const [first] = draft.values;
     if (change.toggle && first) draft.values = toggleOption(draft.values, first);
     if (change.add) draft.values = addOption(draft.values, { ...emptyValue, name: change.add });
-    return variantsToLabel(draft, saved).map(({ id }) => id);
+    return variantsToLabel(draft, saved.variants).map(({ id }) => id);
 }
 
 describe('the variants that can take a barcode', () => {
@@ -36,11 +36,9 @@ describe('the variants that can take a barcode', () => {
         ['a live value', live, {}, [11]],
         ['its only value deleted', live, { toggle: true }, [10]],
         ['its only value replaced by a new one', live, { toggle: true, add: '45' }, []],
-        ['its only value deleted and added again', live, { toggle: true, add: '41' }, []],
         ['no live value', deleted, {}, [10]],
-        ['its first live value', deleted, { add: '45' }, [10]],
+        ['its first live value', deleted, { add: '45' }, []],
         ['a deleted value restored', deleted, { toggle: true }, [11]],
-        ['a deleted value added again by name', deleted, { add: ' 41' }, []],
     ])('are right for a product with %s', (_, saved, change, expected) => {
         expect(shown(saved, change)).toEqual(expected);
     });
