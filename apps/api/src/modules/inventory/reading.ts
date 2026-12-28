@@ -1,5 +1,5 @@
-import { pageSize, type EntryKind } from '@shop/contracts';
-import { and, asc, desc, eq, inArray, lt, max, ne, sql, sum, type SQL } from 'drizzle-orm';
+import { lowStock, pageSize, type EntryKind } from '@shop/contracts';
+import { and, asc, desc, eq, gte, inArray, lt, lte, max, ne, sql, sum, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { batches, entries, wholesaleChanges } from './schema.ts';
@@ -11,6 +11,15 @@ export async function quantitiesOf(db: Database, variantIds: number[]) {
         .where(inArray(entries.variantId, variantIds))
         .groupBy(entries.variantId);
     return new Map(rows.map(({ variantId, quantity }) => [variantId, quantity]));
+}
+
+export async function listLowVariants(db: Database) {
+    const rows = await db
+        .select({ variantId: entries.variantId })
+        .from(entries)
+        .groupBy(entries.variantId)
+        .having(lte(sum(entries.quantity), lowStock));
+    return rows.map(({ variantId }) => variantId);
 }
 
 export async function latestPrices(db: Database, productIds: number[]) {
@@ -33,6 +42,14 @@ export async function orderCosts(db: Database, orderNumbers: number[]) {
         .where(inArray(entries.orderNumber, orderNumbers))
         .groupBy(entries.orderNumber);
     return new Map(rows.map(({ orderNumber, cost }) => [orderNumber, cost]));
+}
+
+export async function listLosses(db: Database, since: Date) {
+    return db
+        .select({ at: entries.at, cost: sql`-${entries.quantity} * ${batches.price}`.mapWith(Number) })
+        .from(entries)
+        .innerJoin(batches, eq(batches.id, entries.batchId))
+        .where(and(eq(entries.kind, 'fix'), lt(entries.quantity, 0), gte(entries.at, since)));
 }
 
 export async function findBatch(db: Database, productId: number, batchId: number) {

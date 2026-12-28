@@ -1,2 +1,2 @@
 export { mainSettingsRoutes, publicSettingsRoutes } from './routes.ts';
-export { getSettings, lockCurrency } from './settings.ts';
+export { getPeriodStarts, getSettings, lockCurrency } from './settings.ts';
