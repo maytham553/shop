@@ -1,11 +1,8 @@
 import { pageSize, plainCode } from '@shop/contracts';
-import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { listed, listVariants } from './catalog.ts';
 import { colors, products, variants } from './schema.ts';
-
-const nearlySame = 0.6;
-const oneMistake = 0.25;
 
 // A reader types through the computer's keyboard: in Arabic "?v=" becomes "؟ر=" on Windows and "؟د=" on a Mac.
 const labelLink = /(\d{1,9})[?؟]\p{L}=(\d{1,9})$/u;
@@ -52,8 +49,9 @@ async function findNamed(db: Database, typed: string) {
     const words = await simpleWords(db, typed);
     if (words.length === 0) return [];
     return db.transaction(async (tx) => {
-        const found = await findWords(tx, words, nearlySame);
-        return found.length > 0 ? found : findWords(tx, words, oneMistake);
+        await tx.execute(sql`set local pg_trgm.strict_word_similarity_threshold = 0.6`);
+        const found = await findWords(tx, words, matches);
+        return found.length > 0 ? found : findWords(tx, words, (word) => or(matches(word), mayMean(word)));
     });
 }
 
@@ -62,12 +60,11 @@ async function simpleWords(db: Database, typed: string) {
     return (rows[0]?.simple ?? '').split(' ').filter(Boolean);
 }
 
-async function findWords(tx: Database, words: string[], likeness: number) {
-    await tx.execute(sql`select set_config('pg_trgm.strict_word_similarity_threshold', ${String(likeness)}, true)`);
-    return tx
-        .select(listed(tx))
+async function findWords(db: Database, words: string[], match: (word: string) => SQL | undefined) {
+    return db
+        .select(listed(db))
         .from(products)
-        .where(and(isNull(products.deletedAt), ...words.map((word) => or(contains(word), isLike(word)))))
+        .where(and(isNull(products.deletedAt), ...words.map(match)))
         .orderBy(
             desc(sql`${and(...words.map(contains))}`),
             desc(sql`strict_word_similarity(${words.join(' ')}, ${products.searchText})`),
@@ -77,12 +74,34 @@ async function findWords(tx: Database, words: string[], likeness: number) {
         .limit(pageSize);
 }
 
-function contains(word: string) {
-    const pattern = word.length <= 2 ? `% ${word}%` : `%${word}%`;
+function isNumber(word: string) {
+    return /^\d/.test(word);
+}
+
+function hasText(text: string) {
+    const pattern = `%${text}%`;
     return sql`${products.searchText} like ${pattern}`;
 }
 
-function isLike(word: string) {
-    const isNumber = /^\d/.test(word);
-    return isNumber ? undefined : sql`${word} <<% ${products.searchText}`;
+function contains(word: string) {
+    return hasText(word.length <= 2 ? ` ${word}` : word);
+}
+
+function matches(word: string) {
+    return isNumber(word) ? contains(word) : or(contains(word), sql`${word} <<% ${products.searchText}`);
+}
+
+function mayMean(word: string) {
+    const unfinished = /^ا(?:ل(.?))?$/.exec(word);
+    if (unfinished) return hasText(` ${unfinished[1] ?? ''}`);
+    if (isNumber(word) || word.length < 4) return undefined;
+    const wrongLetters = word.length < 8 ? 1 : 2;
+    const swapped = Array.from(
+        word.slice(1),
+        (letter, at) => word.slice(0, at) + letter + word.charAt(at) + word.slice(at + 2),
+    );
+    return sql`exists (
+        select from unnest(string_to_array(${products.searchText}, ' ')) saved
+        where saved in ${swapped} or levenshtein_less_equal(left(saved, 255), ${word.slice(0, 255)}, ${wrongLetters}) <= ${wrongLetters}
+    )`;
 }
