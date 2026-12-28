@@ -24,6 +24,7 @@ It is not made for one kind of goods. The examples and designs use electronics.
 - No account and no sign-in.
 - The cart lives in `localStorage` on the customer's device. Nothing reaches the shop before the WhatsApp message.
 - "Buy" opens WhatsApp on the shop's number with a ready message holding the products, the total and the link. The customer sends it.
+- A very long message names the first products only, then says how many others there are. The total and the link are always whole, and the staff see every product through the link.
 - No banners, pop-ups or ratings.
 
 ### The link in the message

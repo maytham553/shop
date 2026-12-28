@@ -110,9 +110,9 @@ Vite describes its SSR interface as low level and meant for library authors, alt
 How the store is rendered:
 
 - `renderStore` in `apps/web/src/store/server.tsx` turns a request into a complete page. It reads its data through the `/api/public/` routes, inside the same process, so a page cannot show more than those routes answer.
-- `apps/web/store/` holds two HTML templates: `page.html` without a script, and `product.html` with the script of the product page. Vite writes the names of the built files into them.
+- `apps/web/store/` holds three HTML templates: `page.html`, `product.html` with the script of the product page, and `cart.html` with the script of the cart. The first two also have `cart-count.ts`, a small script without React for the number on the cart icon. Vite writes the names of the built files into them.
 - In production, `src/web.ts` in the API loads the built `renderStore` from `apps/web/dist/server`. In development, a plugin in `apps/web/vite.config.ts` calls the same function from its source, and every edit reloads the page. `pnpm build` makes both the browser files and the server file. `src/start.ts`, the start of production, opens the store once and stops with a message if the build is missing or too old to work.
-- Only the product view runs in the browser, to change the color and value without loading a page. Its data is in `data-island`, so everything there is public. Each color and value is also an ordinary link to its variant, which works before the script arrives.
+- The cart is drawn in the browser alone, because the server never knows it. The product view also runs there, to add to the cart and to change the color and value without loading a page. Its data is in `data-island`, so everything there is public. Each color and value is also an ordinary link to its variant, which works before the script arrives.
 - The browser keeps the price text that the server wrote, because browsers write some currencies differently.
 - A page is never cached. A file with a hash in its name, and the font, are kept forever, so a new font file needs a new name.
 
@@ -155,7 +155,8 @@ These are hard to change after building, so no feature decides them again.
 - Product page `/products/12`, variant label `/products/12?v=57`, order from the invoice `/admin/orders/1042`.
 - The order number is its row id, starting at 1001. Gaps are fine.
 - The cart code is 12 random characters and is unique across orders, including cancelled ones. A manual order also has a code, created when the screen opens, which prevents a double press.
-- The maximum is 20 pieces per variant and 30 variants per cart, defined in `contracts` next to the link code. It does not apply to orders entered by staff.
+- The maximum is 20 pieces per variant and 30 variants per cart, `cartLimits` in `contracts` next to the link code. It does not apply to orders entered by staff.
+- `cart-link.ts` in `contracts` writes and reads the link, without zod. `readCartLink` takes a `URLSearchParams`, never throws, and gives the code and lines, or null for a missing or repeated `c` or `i` and for any value outside the limits. Other parameters are ignored.
 
 ### Product and variants
 
@@ -240,6 +241,10 @@ These are hard to change after building, so no feature decides them again.
 - The store shows customers the quantity left up to 20 only, not the real number (`maxShownLeft`). `/api/public/products` lists the products with `soldOut` and `next`, the id for the next page.
 - `/products/12?v=57` opens on that variant when it is live, even if it is sold out. Otherwise the first variant in stock opens.
 - Before the first setup the store answers 503, so search engines come back later. A health check uses `/api/public/shop`.
+- The cart lives in two texts in `localStorage`: `cart` (`57x2,61x1`) and `cart-sent`, the last link opened in WhatsApp. The link reader checks both, so a broken value is an empty cart. `src/store/cart.ts` is the only file that touches them.
+- "Buy" uses the code of `cart-sent` again when the products and quantities are the same, and makes a new one otherwise. Emptying the cart removes both texts.
+- The cart page asks `GET /api/public/products/variants?ids=57,61` (30 at most) for today's names, prices and quantities. A deleted variant has `left: 0`, so the customer sees it as sold out. When fewer pieces are left, the page shows and sends the lower number, and the saved one does not change.
+- WhatsApp publishes no length limit for `wa.me`. `message.ts` keeps the address under 8,000 characters by naming fewer products.
 - `SITE_URL` in the environment is used for CSRF, the Google return address, links and QR codes.
 
 ### Tests
