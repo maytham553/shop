@@ -68,6 +68,7 @@ The script stops if a text is missing in one language, a text is no longer used,
 - A quantity never goes above the stock left, in the cart or in the order.
 - An order from a link is always a delivery, so the choice does not appear. The same goes for a broken link, whose products are added by hand.
 - A cancelled order has no profit and no invoice.
+- The invoice shows the time of the order after its date, which the screens do not draw.
 - The screens show the invoice on A4 only. The 80 mm receipt has the same content in one narrow column, in black, with the QR under the name of the shop.
 - The whole address and notes field is printed on the invoice, and a hint under it says so.
 - The state is the filter in the list. The list opens on "New".
