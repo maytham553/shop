@@ -4,6 +4,8 @@ const statuses = {
     invalid_input: 400,
     unauthenticated: 401,
     not_found: 404,
+    picture_unreadable: 400,
+    picture_too_large: 413,
     unexpected: 500,
 } as const satisfies Record<ErrorCode, number>;
 
