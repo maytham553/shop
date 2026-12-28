@@ -184,7 +184,7 @@ Rules:
 - A sale entry points to its batch. The price is not copied.
 - A sale from two batches makes two entries. A return goes back to the same batch.
 - Order profit = goods price after discount − the cost of its pieces. The delivery fee is not included.
-- Shrinkage and damage (a downward correction) is a separate line in the report, at cost.
+- Shrinkage and damage is a separate line in the report, at cost: downward corrections less upward ones. So a typing mistake that was corrected disappears when the pieces return to batches of the same price. With different prices a small difference stays. The line can go below zero.
 - An upward correction is attached to the latest batch. If there is no batch, a stock-in is required.
 - This is profit on goods. Rent and salaries are not part of it.
 - A price correction keeps the old price, the new price, who and when.

@@ -220,11 +220,11 @@ These are hard to change after building, so no feature decides them again.
 
 - `GET /api/main/reports` calculates every number from the data on each request. Nothing is stored or cached by day.
 - All its reads run in one read-only `repeatable read` transaction, because an order that is cancelled between two of them could show its sale without its cost.
-- `getPeriodStarts` in `settings` gives the start of today and of this month in the shop's time zone, and every number uses these two moments. Where a clock goes back over midnight, as in Havana, the day starts at the second midnight, so one hour a year counts on the day before.
+- `getPeriodStarts` in `settings` gives the start of today, of this month and of last month in the shop's time zone, and every number uses these three moments. Last month ends where this month starts. Where a clock goes back over midnight, as in Havana, the day starts at the second midnight, so one hour a year counts on the day before.
 - Sales, profit and staff come from `listSales` in `orders`: every order that is not cancelled, on the date and for the person of its `created` row. Profit uses `orderCosts`, as the order page does.
-- Losses are the downward `fix` entries at today's price of their batch, on the date of the entry.
+- Losses are the `fix` entries at today's price of their batch, on the date of the entry. A downward entry adds and an upward one takes away. So a mistake of last month that is corrected this month gives a number below zero this month.
 - "Running low" lists every live variant with `lowStock` pieces or fewer. A variant that never had a stock entry is not in it.
-- With 50,000 orders and 200,000 entries, 3,700 of the orders in this month, the report takes about 40 ms on a development Mac, and 93 ms as the first request after a restart of PostgreSQL. So the dates have no index.
+- With 50,000 orders and 200,000 entries, 3,750 of the orders in this month and 4,000 in last month, the report takes about 60 ms on a development Mac, and about 150 ms as the first request after a restart of PostgreSQL. So the dates have no index.
 
 ### Stored values
 
