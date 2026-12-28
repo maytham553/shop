@@ -386,9 +386,10 @@ describe('the list', () => {
             insert into order_history (order_number, user_id, kind) select id, ${main.id}, 'created' from added`);
         const page = (query: string) => read<{ orders: { id: number }[] }>(`/api/orders?state=${query}`);
         const { orders: top } = await page('out');
-        const { orders: rest } = await page(`out&before=${String(top.at(-1)?.id)}`);
-        const ids = [...top, ...rest].map(({ id }) => id);
-        expect([top.length, rest.length]).toEqual([50, 10]);
+        const { orders: middle } = await page(`out&before=${String(top.at(-1)?.id)}`);
+        const { orders: rest } = await page(`out&before=${String(middle.at(-1)?.id)}`);
+        const ids = [...top, ...middle, ...rest].map(({ id }) => id);
+        expect([top.length, middle.length, rest.length]).toEqual([25, 25, 10]);
         expect(ids).toEqual([...ids].sort((a, b) => b - a));
         expect((await page('new')).orders[0]).toMatchObject({ id: first, place: 'Karrada', total: 1250 });
         expect(await read('/api/orders/counts')).toMatchObject({ counts: { out: 60 } });

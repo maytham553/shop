@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { newOrderCode } from '@shop/contracts';
+import { newOrderCode, pageSize } from '@shop/contracts';
 import { eq, sql, type SQL } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { entries } from '../src/modules/inventory/schema.ts';
@@ -341,12 +341,12 @@ it('lists every low variant once over the pages, also when the last one shown le
         (await read<{ low: Low[] }>(`/api/main/reports/low?left=${String(left)}&after=${String(id)}`)).low;
     const last = low.first.at(-1) as Low;
     await stockIn(10_000, 3, last.id, last.productId);
-    const second = await next(last);
-    const third = await next(second.at(-1) as Low);
-    expect([low.first.length, second.length, third.length]).toEqual([50, 50, 20]);
-    const shown = [...low.first, ...second, ...third].map(({ id, left }) => ({ id, left }));
+    const pages = [low.first];
+    while (pages.at(-1)?.length === pageSize) pages.push(await next(pages.at(-1)?.at(-1) as Low));
+    expect(pages.map(({ length }) => length)).toEqual([25, 25, 25, 25, 20]);
+    const shown = pages.flat().map(({ id, left }) => ({ id, left }));
     expect(shown).toEqual(live.toSorted((a, b) => a.left - b.left || a.id - b.id));
-    expect(await next(third.at(-1) as Low)).toEqual([]);
+    expect(await next(pages.at(-1)?.at(-1) as Low)).toEqual([]);
 });
 
 it('shows zeros in a shop without sales', async () => {

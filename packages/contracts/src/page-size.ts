@@ -1,1 +1,1 @@
-export const pageSize = 50;
+export const pageSize = 25;

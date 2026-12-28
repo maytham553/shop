@@ -142,9 +142,9 @@ it('refuses a text it cannot search', async () => {
     expect(await names('ab '.repeat(66))).toEqual([]);
 });
 
-it('answers with the best 50', async () => {
-    for (let count = 0; count < 51; count += 1) await add({ name: `Sticker ${String(count)}` });
-    expect(await names('sticker')).toHaveLength(50);
+it('answers with one page of the best', async () => {
+    for (let count = 0; count <= pageSize; count += 1) await add({ name: `Sticker ${String(count)}` });
+    expect(await names('sticker')).toHaveLength(pageSize);
     expect(await names('sticker 7')).toEqual(['Sticker 7']);
 });
 
@@ -551,7 +551,7 @@ describe('page by page', () => {
             expect((await publicPages(typed)).flat(), typed).toEqual(ids);
         }
         const { variants, hasMore } = await orderForm('crayon');
-        expect([variants.length, hasMore]).toEqual([50, true]);
+        expect([variants.length, hasMore]).toEqual([pageSize, true]);
     });
 
     it('keeps the order of the best ones over several pages', async () => {
@@ -565,23 +565,26 @@ describe('page by page', () => {
     });
 
     it('does not search more widely when the exact results end', async () => {
-        const exact = await addMany('Pencil', 50);
+        const exact = await addMany('Pencil', pageSize);
         await addMany('Pencik', 3);
         expect(await pages('pencil')).toEqual([exact, []]);
         expect(await publicPages('pencil')).toEqual([exact]);
         expect(await orderForm('pencil')).toMatchObject({ hasMore: false });
     });
 
-    it.each([49, 50, 51])('puts a scanned product first and only there, with %i others', async (count) => {
-        const barcode = String(880_000 + count);
-        const older = await addMany(`Ticket ${barcode}`, 20);
-        const scanned = await add({ name: `Ticket ${barcode}`, barcode });
-        const others = [...(await addMany(`Ticket ${barcode}`, count - 20)), ...older];
-        const first = [scanned, ...others.slice(0, 50)];
-        const rest = others.slice(50);
-        expect(await publicPages(barcode)).toEqual(rest.length > 0 ? [first, rest] : [first]);
-        expect((await pages(barcode)).flat()).toEqual([scanned, ...others]);
-    });
+    it.each([pageSize - 1, pageSize, pageSize + 1])(
+        'puts a scanned product first and only there, with %i others',
+        async (count) => {
+            const barcode = String(880_000 + count);
+            const older = await addMany(`Ticket ${barcode}`, 20);
+            const scanned = await add({ name: `Ticket ${barcode}`, barcode });
+            const others = [...(await addMany(`Ticket ${barcode}`, count - 20)), ...older];
+            const first = [scanned, ...others.slice(0, pageSize)];
+            const rest = others.slice(pageSize);
+            expect(await publicPages(barcode)).toEqual(rest.length > 0 ? [first, rest] : [first]);
+            expect((await pages(barcode)).flat()).toEqual([scanned, ...others]);
+        },
+    );
 
     it('does not search more widely because the only match was scanned', async () => {
         await add({ name: 'Globex', barcode: 'globex' });
@@ -590,14 +593,14 @@ describe('page by page', () => {
     });
 
     it('continues after a deleted product, with a new one in its place', async () => {
-        const ids = await addMany('Notebook', 60);
+        const ids = await addMany('Notebook', pageSize + 10);
         const first = await search('notebook');
         const last = first.at(-1)?.id;
         expect((await sendJson(main, 'DELETE', `/api/main/products/${String(last)}`)).status).toBe(204);
         await add({ name: 'Notebook' });
         const later = await add({ name: 'My notebook' });
         const rest = await search('notebook', sales, `&before=${String(last)}`);
-        expect(rest.map(({ id }) => id)).toEqual([...ids.slice(50), later]);
+        expect(rest.map(({ id }) => id)).toEqual([...ids.slice(pageSize), later]);
     });
 
     it('is empty after a product that never existed', async () => {

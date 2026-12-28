@@ -1,3 +1,4 @@
+import { pageSize } from '@shop/contracts';
 import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { colors, optionValues, products, variants } from '../src/modules/catalog/schema.ts';
@@ -591,19 +592,21 @@ describe('lists', () => {
         expect(await ids('/api/main/products/deleted')).not.toContain(lastId);
     });
 
-    it('gives 50 rows, then the rest, while a product is added between them', async () => {
+    it('gives one page of rows, then the rest, while a product is added between them', async () => {
         const ids = Array.from({ length: 60 }, (_, index) => lastId + index);
         await database.db.insert(products).values(ids.map((id) => ({ id, name: 'Watch', price: 1 })));
         lastId += 60;
         const page = async (query = '') => (await read(`/api/products${query}`)).products as { id: number }[];
         const first = await page();
-        expect(first).toHaveLength(50);
+        expect(first).toHaveLength(pageSize);
 
         await add();
-        const all = [...first];
-        while (all.length % 50 === 0) all.push(...(await page(`?before=${String(all.at(-1)?.id)}`)));
+        const pages = [first];
+        while (pages.at(-1)?.length === pageSize) {
+            pages.push(await page(`?before=${String(pages.at(-1)?.at(-1)?.id)}`));
+        }
         const everyLive = await database.db.select().from(products).where(isNull(products.deletedAt));
-        expect(all.map(({ id }) => id)).toEqual(
+        expect(pages.flat().map(({ id }) => id)).toEqual(
             everyLive
                 .map(({ id }) => id)
                 .filter((id) => id !== lastId)
