@@ -20,6 +20,14 @@ describe('showing money', () => {
         expect(visible(formatMoney(amount, 'ar', currency))).toBe(arabic);
     });
 
+    it.each([
+        [-96_000, dinar, '-96,000'],
+        [-1999, dollar, '-19.99'],
+    ])('shows %s without its currency, for a table that names it once', (amount, currency, shown) => {
+        expect(visible(formatMoney(amount, 'en', currency, 'decimal'))).toBe(shown);
+        expect(visible(formatMoney(amount, 'ar', currency, 'decimal'))).toBe(shown);
+    });
+
     it('uses the given decimals, because browsers disagree about the dinar', () => {
         expect(visible(formatMoney(5, 'en', { currency: 'IQD', currencyDecimals: 3 }))).toBe('IQD 0.005');
         expect(visible(currencySymbol('ar', dinar))).toBe('د.ع.');

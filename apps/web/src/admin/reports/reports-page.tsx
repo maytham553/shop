@@ -7,7 +7,7 @@ import { Page } from '../page.tsx';
 import { Left } from '../products/left.tsx';
 import { Row, Rows } from '../rows.tsx';
 import type { loadReport } from './load.ts';
-import { ReportRow, ReportTable } from './report-table.tsx';
+import { AmountRow, ReportRow, ReportTable } from './report-table.tsx';
 
 export function ReportsPage() {
     const translate = useTranslate();
@@ -16,17 +16,17 @@ export function ReportsPage() {
         <Page title={translate('nav.reports')} narrow>
             <section>
                 <ReportTable title={translate('rep.summary')}>
-                    <ReportRow
+                    <AmountRow
                         name={translate('rep.sales')}
-                        today={<Money amount={today.sales} />}
-                        month={<Money amount={month.sales} />}
-                        lastMonth={<Money amount={lastMonth.sales} />}
+                        today={today.sales}
+                        month={month.sales}
+                        lastMonth={lastMonth.sales}
                     />
-                    <ReportRow
+                    <AmountRow
                         name={translate('profit')}
-                        today={<Money amount={today.profit} />}
-                        month={<Money amount={month.profit} />}
-                        lastMonth={<Money amount={lastMonth.profit} />}
+                        today={today.profit}
+                        month={month.profit}
+                        lastMonth={lastMonth.profit}
                     />
                     <ReportRow
                         name={translate('nav.orders')}
@@ -34,11 +34,11 @@ export function ReportsPage() {
                         month={month.orders}
                         lastMonth={lastMonth.orders}
                     />
-                    <ReportRow
+                    <AmountRow
                         name={translate('rep.lost')}
-                        today={<Money amount={today.losses} />}
-                        month={<Money amount={month.losses} />}
-                        lastMonth={<Money amount={lastMonth.losses} />}
+                        today={today.losses}
+                        month={month.losses}
+                        lastMonth={lastMonth.losses}
                     />
                 </ReportTable>
                 <p className="mt-3 px-4 text-sm text-muted md:px-6">{translate('rep.nofee')}</p>
@@ -54,12 +54,12 @@ export function ReportsPage() {
             {staff.length > 0 && (
                 <ReportTable title={translate('rep.staff')}>
                     {staff.map((person) => (
-                        <ReportRow
+                        <AmountRow
                             key={person.id}
                             name={<bdi>{person.name}</bdi>}
-                            today={<Money amount={person.today} />}
-                            month={<Money amount={person.month} />}
-                            lastMonth={<Money amount={person.lastMonth} />}
+                            today={person.today}
+                            month={person.month}
+                            lastMonth={person.lastMonth}
                         />
                     ))}
                 </ReportTable>
