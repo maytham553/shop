@@ -2,6 +2,7 @@ import type { EntryKind } from '@shop/contracts';
 import { bigint, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { historyColumns } from '../../db/history.ts';
 import { products, variants } from '../catalog/schema.ts';
+import { orders } from '../orders/schema.ts';
 import { users } from '../users/schema.ts';
 
 export const batches = pgTable(
@@ -36,7 +37,7 @@ export const entries = pgTable(
             .references(() => variants.id),
         kind: text().$type<EntryKind>().notNull(),
         quantity: integer().notNull(),
-        orderNumber: integer('order_number'),
+        orderNumber: integer('order_number').references(() => orders.id),
         note: text(),
     },
     (table) => [

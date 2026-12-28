@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { newOrderCode } from '@shop/contracts';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addSampleData } from '../seed/sample-data.ts';
@@ -7,6 +8,7 @@ import { lockVariants } from '../src/modules/catalog/index.ts';
 import { variants } from '../src/modules/catalog/schema.ts';
 import { orderCosts, sell, takeBack } from '../src/modules/inventory/index.ts';
 import { entries } from '../src/modules/inventory/schema.ts';
+import { orders } from '../src/modules/orders/schema.ts';
 import { startDatabase } from './database.ts';
 import { memoryStorage } from './storage.ts';
 import { createTestApp, expectProblem, ownerEmail, sendJson, signInAs } from './test-app.ts';
@@ -45,7 +47,7 @@ let database: Awaited<ReturnType<typeof startDatabase>>;
 let main: User;
 let sales: User;
 let productId = 0;
-let lastOrder = 1000;
+let lastOrder = 0;
 
 beforeAll(async () => {
     database = await startDatabase();
@@ -57,10 +59,16 @@ beforeAll(async () => {
     productId = 500;
 });
 afterAll(() => database.stop());
-beforeEach(() => {
+beforeEach(async () => {
     productId += 1;
-    lastOrder += 1;
+    await startOrder();
 });
+
+async function startOrder() {
+    const order = { code: newOrderCode(), kind: 'direct', state: 'paid', price: 0 } as const;
+    const [added] = await database.db.insert(orders).values(order).returning();
+    lastOrder = added?.id ?? 0;
+}
 
 function send(method: string, path: string, body?: unknown, user = main) {
     return sendJson(user, method, `/api/main/products${path}`, body);
@@ -322,7 +330,7 @@ describe('selling and returning', () => {
         await stockIn(2000, [watch, 2]);
         await sellOne([watch, 2]);
         const first = lastOrder;
-        lastOrder += 1;
+        await startOrder();
         await sellOne([watch, 1]);
         const second = lastOrder;
         lastOrder = first;
