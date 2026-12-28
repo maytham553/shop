@@ -211,7 +211,7 @@ These are hard to change after building, so no feature decides them again.
 - What the delivery company owes is every `delivered` order at its saved price, without the fee. `GET /api/main/orders/owed` gives them in one list without pages, 1,000 at most (`orderLimits.settled`), so "all" on the screen is every row in the list and the total is the sum of the selected rows.
 - `POST /api/main/orders/state` moves many orders to `paid`, or back to `delivered`, in one transaction. It sends each order with the version that was read. One old version answers 409 `order_changed` and nothing moves, so the total on the screen is exactly what moved. "Undo" sends the versions that the payment answered with.
 - `moveOrders` is the only function that writes a state, for one order or many. It locks the rows by ascending id. "Paid" writes the history kind `paid`, and the return from it writes `unpaid`.
-- The settlement screen selects every order except those the person unselected. It remembers these while they open an order or another filter, and forgets them after a payment or a complete reload. When the list was loaded again, the button waits a second, because the total may be new.
+- The settlement screen selects every order except those the person unselected. It remembers these until a complete reload, also after a payment, so opening an order and coming back never selects an unpaid one. When the list was loaded again, the button waits a second, because the total may be new.
 - Orders and returns can read a deleted variant. Lists, search and new sales do not show it.
 
 ### Stored values

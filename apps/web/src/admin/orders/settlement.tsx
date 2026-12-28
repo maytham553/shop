@@ -15,10 +15,8 @@ import { ErrorNotice, useSaving } from '../saving.tsx';
 import { moveOrders, type OwedOrder } from './load.ts';
 import { OrderRow } from './order-row.tsx';
 
-const none: ReadonlySet<number> = new Set();
-
 // Kept outside the screen, so opening an order and coming back does not select the unpaid ones again.
-let keptUnselected = none;
+let keptUnselected: ReadonlySet<number> = new Set();
 
 function isOrderChanged(error: unknown) {
     return error instanceof ApiError && error.code === 'order_changed';
@@ -41,8 +39,8 @@ export function Settlement({ orders }: SettlementProps) {
     const amount = selected.reduce((sum, { price }) => sum + price, 0);
 
     useEffect(() => {
-        keptUnselected = paid ? none : unselected;
-    }, [paid, unselected]);
+        keptUnselected = unselected;
+    }, [unselected]);
 
     function select(id: number, wanted: boolean) {
         const next = new Set(unselected);
