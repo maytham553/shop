@@ -12,7 +12,7 @@ How a feature is built, reviewed and merged. What to build is in [`Features.md`]
 | Feature | `F07 Stock` | Builds one feature, tests it, runs its review loop, fixes findings | Touch another feature or change an agreed decision |
 | Reviewer | `F07 Review` | Reviews one finished feature with fresh eyes and reports | Change code |
 
-Session names start with the feature number in two digits. One feature has one session, one worktree and one branch, `f07-stock`.
+Session names start with the feature number in two digits. One feature has one session, one worktree and one branch, `feature/f07-stock`.
 
 ## The path of a feature
 
@@ -48,7 +48,7 @@ The owner reads this code personally. `pnpm check` is the floor, not the goal.
 - **Tests that prove behavior.** They test what the feature promises through the public door, and fail if that breaks. No tests that repeat the code.
 - **No comments** unless the code cannot be understood without them.
 - **Nothing left behind.** No unused code, temporary files, TODOs or debugging output.
-- **Clean history.** Small commits, each with one purpose and a message that says why. Messages, comments and code never mention tools or assistants, and carry no co-author or "generated with" lines.
+- **Clean history.** Small commits, each with one purpose and a message that says why. Messages, comments, branch names and code never mention tools or assistants, and carry no co-author or "generated with" lines.
 
 ## Questions
 
