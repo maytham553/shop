@@ -144,7 +144,7 @@ function mark<T extends { name: string | null; deleted: boolean }>(
     return options.map((option) => (option.name === name ? { ...option, deleted, name: newName } : option));
 }
 
-async function addWithHalfDeleted() {
+async function addWithHalfDeleted(deletedColor = 'Red', deletedValue = '45') {
     const product = await add({
         optionName: 'Size',
         colors: [color('Black'), color('Red')],
@@ -152,10 +152,17 @@ async function addWithHalfDeleted() {
     });
     const before = await liveVariants();
     const less = await change(product, {
-        colors: mark(product.colors, 'Red', true),
-        values: mark(product.values, '45', true),
+        colors: mark(product.colors, deletedColor, true),
+        values: mark(product.values, deletedValue, true),
     });
     return { before, less };
+}
+
+function nameAllRed45(product: EditedProduct) {
+    return change(product, {
+        colors: product.colors.map((c) => ({ ...c, name: 'Red' })),
+        values: product.values.map((v) => ({ ...v, name: '45' })),
+    });
 }
 
 async function read(path: string, user = main) {
@@ -353,10 +360,7 @@ describe('renaming a saved value', () => {
 describe('renaming to the name of a deleted one', () => {
     it('keeps both ids, and the deleted one cannot return while the name is used', async () => {
         const { before, less } = await addWithHalfDeleted();
-        const renamed = await change(less, {
-            colors: less.colors.map((c) => ({ ...c, name: 'Red' })),
-            values: less.values.map((v) => ({ ...v, name: '45' })),
-        });
+        const renamed = await nameAllRed45(less);
         expect(await liveVariants()).toEqual({ 'Red 45': before['Black 41'] });
 
         for (const back of [
@@ -365,6 +369,37 @@ describe('renaming to the name of a deleted one', () => {
         ]) {
             await expectProblem(sendChange(renamed, back), 400, 'invalid_input');
         }
+    });
+});
+
+describe('adding a name that two deleted ones have', () => {
+    const allDeleted = (product: EditedProduct) => ({
+        colors: [...product.colors.map((c) => ({ ...c, deleted: true })), color('Red')],
+        values: [...product.values.map((v) => ({ ...v, deleted: true })), value('45')],
+    });
+
+    it.each([
+        ['Black', '41', 'Red 45'],
+        ['Red', '45', 'Black 41'],
+    ])('restores the one that was live before the edit, not %s %s', async (oldColor, oldValue, last) => {
+        const { before, less } = await addWithHalfDeleted(oldColor, oldValue);
+        const renamed = await nameAllRed45(less);
+        await change(renamed, allDeleted(renamed));
+        expect(await liveVariants()).toEqual({ 'Red 45': before[last] });
+    });
+
+    it.each([
+        ['Black', '41', 'Red 45'],
+        ['Red', '45', 'Black 41'],
+    ])('restores the one deleted last, not %s %s', async (oldColor, oldValue, last) => {
+        const { before, less } = await addWithHalfDeleted(oldColor, oldValue);
+        const renamed = await nameAllRed45(less);
+        const none = await change(renamed, {
+            colors: [...renamed.colors.map((c) => ({ ...c, deleted: true })), color('Blue')],
+            values: renamed.values.map((v) => ({ ...v, deleted: true })),
+        });
+        await change(none, allDeleted(none));
+        expect(await liveVariants()).toEqual({ 'Red 45': before[last] });
     });
 });
 

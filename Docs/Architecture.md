@@ -153,7 +153,7 @@ These are hard to change after building, so no feature decides them again.
 - Four tables: the product, its colors (optional name, with the picture), its values, and its variants (color, optional value, barcode).
 - A simple product has one color without a name. Naming it later changes neither the variant id nor its quantity.
 - Adding the first value gives it to the existing variants. Later values make new variants.
-- Deleting a color or value hides its variants with their quantities, and restoring brings them back. Adding the same deleted one again restores it. The last color cannot be deleted.
+- Deleting a color or value hides its variants with their quantities, and restoring brings them back. Adding the same deleted one again restores it. If several have that name, the one that was live before the edit returns, or else the one deleted last. The last color cannot be deleted.
 - Two live colors, or two live values, cannot have the same name. Names are compared without outer spaces and letter case. Renaming one to the name of a deleted one keeps both ids, and the deleted one cannot return while its name is used.
 - The barcode belongs to the variant and is unique among those not deleted.
 - `variants.deleted_at` is calculated, never set by hand: a variant is live only when its product, color and value are. `matchVariants` in `catalog` does it after every change, so restoring one never shows what another still hides.
