@@ -85,7 +85,7 @@ function namesItsOption({ optionName, values }: Pick<z.infer<typeof productSchem
 }
 
 export const newProductSchema = productSchema
-    .extend({ id: idSchema, currency: z.string(), barcode: barcodeSchema })
+    .extend({ id: idSchema, currency: textSchema, barcode: barcodeSchema })
     .refine(namesItsOption);
 
 export const productChangesSchema = productSchema

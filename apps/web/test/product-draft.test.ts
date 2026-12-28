@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addOption, draftOf, emptyValue, toggleOption, variantsToLabel } from '../src/admin/products/draft.ts';
+import {
+    addOption,
+    changeOption,
+    draftOf,
+    emptyValue,
+    toggleOption,
+    variantsToLabel,
+} from '../src/admin/products/draft.ts';
 
 const color = { id: 1, name: 'Black', picture: 'products/1/0123456789ab', deleted: false };
 const withoutValue = { id: 10, colorId: 1, valueId: null, barcode: null };
@@ -27,6 +34,14 @@ function shown(saved: ReturnType<typeof product>, change: { toggle?: boolean; ad
     if (change.add) draft.values = addOption(draft.values, { ...emptyValue, name: change.add });
     return variantsToLabel(draft, saved.variants).map(({ id }) => id);
 }
+
+it('gives a deleted value its saved name back when its field was emptied', () => {
+    const { values } = draftOf(product({ id: 5, name: '41', deleted: false }));
+    const deleteNamed = (name: string) =>
+        changeOption(values, 5, { name }).flatMap((value, _, all) => toggleOption(all, value));
+    expect(deleteNamed(' ')).toMatchObject([{ name: '41', deleted: true }]);
+    expect(deleteNamed('42')).toMatchObject([{ name: '42', deleted: true }]);
+});
 
 describe('the variants that can take a barcode', () => {
     const live = product({ id: 5, name: '41', deleted: false });

@@ -5,6 +5,7 @@ export interface ValueDraft {
     key: number;
     id: number | undefined;
     name: string;
+    savedName: string;
     deleted: boolean;
 }
 
@@ -25,8 +26,8 @@ export interface ProductDraft {
 
 export const newVariant = 0;
 
-export const emptyColor = { id: undefined, name: '', picture: '', deleted: false };
-export const emptyValue = { id: undefined, name: '', deleted: false };
+export const emptyColor = { id: undefined, name: '', savedName: '', picture: '', deleted: false };
+export const emptyValue = { id: undefined, name: '', savedName: '', deleted: false };
 
 export const emptyDraft: ProductDraft = {
     name: '',
@@ -46,8 +47,11 @@ export function draftOf(product: ProductToEdit): ProductDraft {
         description: product.description ?? '',
         optionName: product.optionName ?? '',
         searchWords: product.searchWords ?? '',
-        colors: product.colors.map((color) => ({ ...color, key: color.id, name: color.name ?? '' })),
-        values: product.values.map((value) => ({ ...value, key: value.id })),
+        colors: product.colors.map((color) => {
+            const name = color.name ?? '';
+            return { ...color, key: color.id, name, savedName: name };
+        }),
+        values: product.values.map((value) => ({ ...value, key: value.id, savedName: value.name })),
         barcodes: Object.fromEntries(product.variants.map(({ id, barcode }) => [id, barcode ?? ''])),
     };
 }
@@ -65,9 +69,9 @@ export function changeOption<T extends ValueDraft>(options: T[], key: number, ch
     return options.map((option) => (option.key === key ? { ...option, ...change } : option));
 }
 
-export function toggleOption<T extends ValueDraft>(options: T[], { key, id, deleted }: T) {
+export function toggleOption<T extends ValueDraft>(options: T[], { key, id, name, savedName, deleted }: T) {
     if (id === undefined) return options.filter((option) => option.key !== key);
-    return options.map((option) => (option.key === key ? { ...option, deleted: !deleted } : option));
+    return changeOption(options, key, { deleted: !deleted, name: name.trim() ? name : savedName } as Partial<T>);
 }
 
 export function isRepeated(options: ValueDraft[], { key, name }: ValueDraft) {

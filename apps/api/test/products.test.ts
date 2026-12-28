@@ -220,6 +220,7 @@ describe('adding', () => {
     it.each([
         ['no name', () => ({ name: ' ' })],
         ['a character the database cannot keep', () => ({ searchWords: 'a\0b' })],
+        ['a currency with such a character', () => ({ currency: 'a\0' })],
         ['no picture', () => ({ colors: [{ ...color(''), picture: '' }] })],
         ['a picture of another product', () => ({ colors: [color('', lastId + 1)] })],
         ['a picture outside the products', () => ({ colors: [{ ...color(''), picture: 'shop/0123456789ab' }] })],
