@@ -7,6 +7,7 @@ import { loadLocale, type Locale } from '../shared/locale.ts';
 import { PageMessage } from '../shared/page-message.tsx';
 import { RefusedError, storeApi, type StoreApi } from './api.ts';
 import { productAddress } from './addresses.ts';
+import type { CartIslandData } from './cart-view.tsx';
 import { HiddenHead, pictureAddress, ProductData, PublicHead } from './head.tsx';
 import { ProductIsland } from './product-island.tsx';
 import { Products } from './products.tsx';
@@ -18,7 +19,7 @@ interface Page {
     title: string;
     head: ReactNode;
     body: ReactNode;
-    isInteractive?: boolean;
+    template?: 'product' | 'cart';
 }
 
 interface Store {
@@ -49,7 +50,7 @@ export const renderStore: RenderStore = async (request, { siteUrl, callApi, read
         page = failedPage(url, siteUrl, locale, shop);
     }
 
-    const template = await readTemplate(page.isInteractive ? 'product' : 'page');
+    const template = await readTemplate(page.template ?? 'page');
     const head = renderToStaticMarkup(
         <>
             <title>{page.title}</title>
@@ -76,6 +77,7 @@ async function openPage(url: URL, store: Store) {
     const productId = /^\/products\/([^/]+)$/.exec(url.pathname)?.[1];
     try {
         if (url.pathname === '/') return await productsPage(url, store);
+        if (url.pathname === '/cart') return cartPage(store);
         if (productId) return await productPage(productId, url.searchParams.get('v'), store);
     } catch (error) {
         if (!(error instanceof RefusedError)) throw error;
@@ -111,6 +113,32 @@ async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop 
     };
 }
 
+function shopDetails({ name, currency, currencyDecimals, timeZone }: Shop) {
+    return { name, currency, currencyDecimals, timeZone };
+}
+
+function cartPage({ siteUrl, picturesUrl, locale: { translate }, shop }: Store): Page {
+    const data: CartIslandData = {
+        shop: { ...shopDetails(shop), whatsapp: shop.whatsapp, deliveryFee: shop.deliveryFee },
+        picturesUrl,
+        siteUrl,
+    };
+    return {
+        status: 200,
+        title: `${translate('cart.title')} · ${shop.name}`,
+        head: <HiddenHead />,
+        body: (
+            <StoreFrame shop={shop} back>
+                <div id="cart" data-island={JSON.stringify(data)} className="flex flex-1 flex-col gap-4">
+                    <h1>{translate('cart.title')}</h1>
+                    <noscript>{translate('cart.script')}</noscript>
+                </div>
+            </StoreFrame>
+        ),
+        template: 'cart',
+    };
+}
+
 async function productPage(id: string, variantId: string | null, store: Store): Promise<Page> {
     const { api, siteUrl, picturesUrl, locale, shop } = store;
     const { product } = await api.product(id);
@@ -122,12 +150,7 @@ async function productPage(id: string, variantId: string | null, store: Store): 
     if (!firstVariant) throw new Error(`Product ${id} has no variants`);
     const firstColor = product.colors.find((color) => color.id === firstVariant.colorId);
     const data = {
-        shop: {
-            name: shop.name,
-            currency: shop.currency,
-            currencyDecimals: shop.currencyDecimals,
-            timeZone: shop.timeZone,
-        },
+        shop: shopDetails(shop),
         picturesUrl,
         product,
         firstVariant,
@@ -153,7 +176,7 @@ async function productPage(id: string, variantId: string | null, store: Store): 
                 <div id="product" data-island={JSON.stringify(data)} dangerouslySetInnerHTML={{ __html: island }} />
             </StoreFrame>
         ),
-        isInteractive: true,
+        template: 'product',
     };
 }
 

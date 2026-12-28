@@ -9,7 +9,7 @@ import { listProductIds } from './modules/catalog/index.ts';
 interface StoreServices {
     siteUrl: string;
     callApi: (path: string) => Response | Promise<Response>;
-    readTemplate: (name: 'page' | 'product') => Promise<string>;
+    readTemplate: (name: 'page' | 'product' | 'cart') => Promise<string>;
 }
 
 export type RenderStore = (request: Request, services: StoreServices) => Promise<Response>;

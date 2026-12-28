@@ -64,6 +64,19 @@ export function StoreFrame({ shop, back = false, searched, children }: StoreFram
                             <SearchForm searched={searched} />
                         </div>
                     )}
+                    <a
+                        href="/cart"
+                        title={translate('cart.title')}
+                        className={`relative ms-auto -me-3 md:me-0 ${searched === undefined ? '' : 'md:ms-0'} ${buttonStyle('icon')}`}
+                    >
+                        <Icon name="cart" />
+                        <span className="sr-only">{translate('cart.title')}</span>
+                        <span
+                            id="cart-count"
+                            hidden
+                            className="absolute inset-e-0 top-px h-5.25 min-w-5.25 rounded-full bg-accent px-1.25 text-[0.8125rem] leading-5.25 font-semibold text-on-accent"
+                        />
+                    </a>
                 </div>
             </header>
             <main className={`flex flex-1 flex-col gap-4 pt-4 pb-10 md:pt-8 ${width}`}>

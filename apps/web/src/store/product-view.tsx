@@ -1,8 +1,10 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
+import { ActionBar } from '../shared/action-bar.tsx';
 import { Badge } from '../shared/badge.tsx';
 import { useTranslate } from '../shared/context.tsx';
 import { Money } from '../shared/money.tsx';
 import { Picture } from '../shared/picture.tsx';
+import { AddToCart } from './add-to-cart.tsx';
 import { productAddress } from './addresses.ts';
 import type { Product } from './api.ts';
 
@@ -137,6 +139,9 @@ export function ProductView({ product, firstVariant }: ProductViewProps) {
                             ))}
                     </Options>
                 )}
+                <ActionBar>
+                    <AddToCart key={open.id} variant={open} />
+                </ActionBar>
                 {product.description && (
                     <p className="mt-2 wrap-anywhere whitespace-pre-line text-muted">
                         <bdi>{product.description}</bdi>

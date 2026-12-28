@@ -20,10 +20,12 @@ export function storeApi(callApi: CallApi) {
         shop: () => read(shop.$get()),
         products: (before: string | null) => read(products.$get({ query: before === null ? {} : { before } })),
         search: (q: string) => read(products.search.$get({ query: { q } })),
+        cartVariants: (ids: string) => read(products.variants.$get({ query: { ids } })),
         product: (id: string) => read(products[':id'].$get({ param: { id } })),
     };
 }
 
 export type StoreApi = ReturnType<typeof storeApi>;
 export type ListedProduct = Awaited<ReturnType<StoreApi['search']>>['products'][number];
+export type CartVariant = Awaited<ReturnType<StoreApi['cartVariants']>>['variants'][number];
 export type Product = Awaited<ReturnType<StoreApi['product']>>['product'];
