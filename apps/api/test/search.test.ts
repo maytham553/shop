@@ -222,6 +222,13 @@ describe('a code from a reader', () => {
         expect(others[0]).not.toHaveProperty('variant');
     });
 
+    it('finds a box that is saved with 13 digits and read with 12, and the other way', async () => {
+        const typed = await add({ name: 'Imported', barcode: '036000291452' });
+        const scanned = await add({ name: 'Canned', barcode: '0041196910759' });
+        for (const code of ['036000291452', '0036000291452']) expect((await search(code))[0]?.id).toBe(typed);
+        for (const code of ['041196910759', '0041196910759']) expect((await search(code))[0]?.id).toBe(scanned);
+    });
+
     it('shows the wholesale price to the main role only', async () => {
         expect(await search('shirt', main)).toMatchObject([{ left: 7, wholesale: 700 }]);
         const [product] = await search('shirt');

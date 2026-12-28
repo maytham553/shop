@@ -1,11 +1,8 @@
-import { pageSize, plainCode } from '@shop/contracts';
+import { pageSize, plainCode, readLabelLink } from '@shop/contracts';
 import { and, desc, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { listed, listVariants } from './catalog.ts';
 import { colors, products, variants } from './schema.ts';
-
-// A reader types through the computer's keyboard: in Arabic "?v=" becomes "؟ر=" on Windows and "؟د=" on a Mac.
-const labelLink = /(\d{1,9})[?؟]\p{L}=(\d{1,9})$/u;
 
 export interface FoundProduct {
     id: number;
@@ -22,8 +19,7 @@ export async function findProducts(db: Database, typed: string): Promise<FoundPr
 }
 
 async function findScanned(db: Database, typed: string) {
-    const code = plainCode(typed);
-    const link = labelLink.exec(code);
+    const label = readLabelLink(typed);
     const [found] = await db
         .select({ ...listed(db), variantId: variants.id })
         .from(variants)
@@ -32,9 +28,9 @@ async function findScanned(db: Database, typed: string) {
         .where(
             and(
                 isNull(variants.deletedAt),
-                link
-                    ? and(eq(products.id, Number(link[1])), eq(variants.id, Number(link[2])))
-                    : eq(variants.barcode, code),
+                label
+                    ? and(eq(products.id, label.productId), eq(variants.id, label.variantId))
+                    : eq(variants.barcode, plainCode(typed)),
             ),
         );
     if (!found) return [];

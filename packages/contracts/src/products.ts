@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { cartLimits } from './cart-link.ts';
-import { latinDigits } from './digits.ts';
 import { idInAddressSchema, idSchema } from './ids.ts';
+import { readLabelLink } from './label-link.ts';
+import { plainCode } from './plain-code.ts';
 import { priceSchema } from './prices.ts';
 import { optionalText, textSchema } from './texts.ts';
 
@@ -35,11 +36,11 @@ function fitTogether(options: Option[], max: number) {
     );
 }
 
-export function plainCode(typed: string) {
-    return latinDigits(typed).replace(/[\s\p{C}]/gu, '');
-}
-
-const barcodeSchema = z.string().transform(plainCode).pipe(optionalText(productLimits.barcode));
+export const barcodeSchema = z
+    .string()
+    .transform(plainCode)
+    .refine((code) => !readLabelLink(code))
+    .pipe(optionalText(productLimits.barcode));
 
 const colorsSchema = z
     .array(

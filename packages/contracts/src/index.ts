@@ -5,6 +5,7 @@ export { errorCodes, type ErrorCode } from './error-codes.ts';
 export { problemSchema, type Problem } from './errors.ts';
 export { goodsPrice } from './goods-price.ts';
 export { idParamSchema } from './ids.ts';
+export { readLabelLink, writeLabelLink } from './label-link.ts';
 export { accountLanguageSchema } from './languages.ts';
 export { newOrderCode } from './order-code.ts';
 export {
@@ -27,10 +28,11 @@ export {
 export { pageSize } from './page-size.ts';
 export { pictureWidths } from './picture-widths.ts';
 export { pictureUploadSchema } from './pictures.ts';
+export { plainCode } from './plain-code.ts';
 export {
+    barcodeSchema,
     cartVariantsSchema,
     newProductSchema,
-    plainCode,
     productChangesSchema,
     productLimits,
     productPageSchema,
