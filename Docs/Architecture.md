@@ -23,6 +23,8 @@ apps/
   web/            React with Vite: served by api itself, with no second server
     src/store/      customer screens, rendered on the server, in a small separate bundle
     src/admin/      admin screens, static files
+    src/shared/     pieces that both use
+    src/dev/        a page that shows every piece, in development only
   mobile/         later
 packages/
   contracts/      Zod schemas for requests and responses, enums and error codes
@@ -57,7 +59,7 @@ The sources were read on 2026-12-28. A rule without a source belongs under "Our 
 
 ### Data
 
-8. **Money is a whole number in the currency's smallest unit.** 19.99 dollars is stored as 1999. The number of decimals comes from the currency code through `Intl.NumberFormat`: 2 for the dollar, 0 for the Iraqi dinar, 3 for the Kuwaiti dinar. Conversion happens in two places only: the input field and the display. The shop's currency locks after the first product. [Stripe: Currencies](https://docs.stripe.com/currencies)
+8. **Money is a whole number in the currency's smallest unit.** 19.99 dollars is stored as 1999. The number of decimals comes from the currency code through `Intl.NumberFormat`: 2 for the dollar, 0 for the Iraqi dinar, 3 for the Kuwaiti dinar. Only the API asks for it and sends it with the shop, because browsers disagree: Safari gives the dinar 3. Conversion happens in two places only: the input field and the display. The shop's currency locks after the first product. [Stripe: Currencies](https://docs.stripe.com/currencies)
 9. **Time is `timestamptz`, stored in UTC and shown in the shop's time zone.** [PostgreSQL: Date/Time](https://www.postgresql.org/docs/current/datatype-datetime.html)
 10. **Stock entries are never edited. A correction is an opposite entry.** [ERPNext: Immutable Ledger](https://docs.frappe.io/erpnext/immutable-ledger-in-erpnext)
 11. **Confirming an order is one transaction that locks the variants with `FOR UPDATE`, in a fixed order to prevent deadlocks.** [PostgreSQL: Explicit Locking](https://www.postgresql.org/docs/current/explicit-locking.html)
@@ -183,7 +185,8 @@ These are hard to change after building, so no feature decides them again.
 - `createApp` receives everything the routes need from outside in one object: the database now, then configuration and picture storage from the features that use them.
 - Any address under `/admin/` without a dot opens the admin page, so links open and refresh directly. An address with a dot is a file, and a missing one gives 404.
 - A value inside a text is written `{n}` in the language file and passed by name: `translate('left', { n: 3 })`.
-- Admin navigation and data loading use React Router. Forms use React and the `contracts` schemas. The store uses ordinary links.
+- Admin navigation and data loading use React Router. A tab and its pages are added in `src/admin/sections.ts`.
+- A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. The store uses ordinary links.
 - Long lists load 50 rows, and the rest while scrolling.
 - The store shows customers the quantity left up to 20 only, not the real number.
 - `SITE_URL` in the environment is used for CSRF, the Google return address, links and QR codes.

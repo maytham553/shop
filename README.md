@@ -18,7 +18,7 @@ pnpm dev
 
 If another program takes one of the ports, delete the `COMPOSE_PROJECT_NAME` line from `.env` and run the command again. It chooses new ports and keeps the data.
 
-`pnpm dev` prints the address of the store. The admin is at `/admin/` under the same address.
+`pnpm dev` prints the address of the store. The admin is at `/admin/` under the same address, and `/dev/` shows every piece of the interface.
 
 Before deleting a worktree, run this inside it to delete its database. The first command makes sure that `.env` belongs to this folder:
 
