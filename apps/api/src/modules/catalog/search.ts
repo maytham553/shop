@@ -83,20 +83,20 @@ function hasText(text: string) {
     return sql`${products.searchText} like ${pattern}`;
 }
 
-function withoutArticle(word: string) {
-    return /^ال(..+)$/.exec(word)?.[1];
+function readings(word: string) {
+    const bare = /^(?:ال|لل)(..+)$/.exec(word)?.[1];
+    const read = bare ? [word, bare] : [word];
+    return [...read, ...read.filter((form) => /^...+ات$/.test(form)).map((form) => form.replace(/ات$/, 'ه'))];
 }
 
 function contains(word: string) {
     if (word.length <= 2) return or(hasText(` ${word}`), hasText(` ال${word}`));
-    const bare = withoutArticle(word);
-    return or(hasText(word), bare ? hasText(` ${bare}`) : undefined);
+    return or(hasText(word), ...readings(word).map((form) => hasText(` ${form}`)));
 }
 
 function matches(word: string) {
     if (isNumber(word)) return contains(word);
-    const bare = withoutArticle(word);
-    return or(contains(word), isLike(word), bare ? isLike(bare) : undefined);
+    return or(contains(word), ...readings(word).map(isLike));
 }
 
 function isLike(word: string) {
@@ -106,18 +106,18 @@ function isLike(word: string) {
 function mayMean(word: string) {
     const unfinished = /^ا(?:ل(.?))?$/.exec(word);
     if (unfinished) return hasText(` ${unfinished[1] ?? ''}`);
-    return or(isMistyped(word), isMistyped(withoutArticle(word) ?? ''));
+    return or(...readings(word).map(isMistyped));
 }
 
 function isMistyped(word: string) {
     if (isNumber(word) || word.length < 4) return undefined;
-    const pattern = `%${word}%`;
+    const splitAnywhere = ` ${word.replace(/(?<=.)(?=.)/gu, ' ?')}`;
     const wrongLetters = word.length < 8 ? 1 : 2;
     const swapped = Array.from(
         word.slice(1),
         (letter, at) => word.slice(0, at) + letter + word.charAt(at) + word.slice(at + 2),
     );
-    return sql`(replace(${products.searchText}, ' ', '') like ${pattern} or exists (
+    return sql`(${products.searchText} ~ ${splitAnywhere} or exists (
         select from unnest(string_to_array(${products.searchText}, ' ')) saved
         where saved in ${swapped} or levenshtein_less_equal(left(saved, 255), ${word.slice(0, 255)}, ${wrongLetters}) <= ${wrongLetters}
     ))`;

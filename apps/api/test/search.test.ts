@@ -86,7 +86,9 @@ describe('finds a name written differently', () => {
         ['ساعة', ['ساعة ذكية']],
         ['الساعه الذكيه', ['ساعة ذكية']],
         ['ساعات', ['ساعة ذكية']],
-        ['سماعات', ['سماعة رأس لاسلكية']],
+        ['سماعات', ['سماعة رأس لاسلكية', 'سمّاعة أذن لاسلكيّة']],
+        ['السماعات', ['سماعة رأس لاسلكية', 'سمّاعة أذن لاسلكيّة']],
+        ['للسيارة', ['شاحن سيارة ٢٠ واط']],
         ['ووتش ساعة', ['ساعة ذكية']],
         ['کیبل', ['كيبل USB-C']],
         ['كيبل usb', ['كيبل USB-C']],
@@ -411,6 +413,20 @@ describe('in a full shop', () => {
         'nokia',
         'keyboard',
         'شاحن طابعة',
+        'طابعات',
+        'ثلاجات',
+        'غسالات',
+        'مكيفات',
+        'عبايات',
+        'مكسرات',
+        'حلويات',
+        'حيوانات',
+        'نباتات',
+        'بطاقات',
+        'معدات',
+        'للكلاب',
+        'للحديقة',
+        'للبنات',
         '20001',
         '%',
         '_',
@@ -450,6 +466,20 @@ describe('in a full shop', () => {
     ])('finds two words typed as one: %s', async (typed, name) => {
         await add({ name });
         expect(await names(typed)).toEqual([name]);
+    });
+
+    it('reads "لل" and the ending "ات" as other forms of the word', async () => {
+        await add({ name: 'دشداشة رجالية' });
+        expect(await names('دشداشات')).toEqual(['دشداشة رجالية']);
+        expect(await names('للأطفال')).toEqual(['لعبة أطفال']);
+    });
+
+    it.each([
+        ['بنات', 'جبنة بيضاء'],
+        ['رملات', 'مكسرات مكرملة'],
+    ])('does not find a word inside another: %s', async (typed, name) => {
+        await add({ name });
+        expect(await names(typed)).toEqual([]);
     });
 
     it('does not cut "ماء" to the start of "ماوس"', async () => {
