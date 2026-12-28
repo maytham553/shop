@@ -257,6 +257,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
   ```
 
   The database stores `products/12/k7x2m9`, and the code adds the size.
+- `GET /api/public/shop` returns `picturesUrl`, the public address of the storage, beside the shop. Every other response holds only the stored path. The interface keeps `picturesUrl` in one React context, and `<Picture>` in `apps/web/src/shared` builds the full address.
 - Three WebP versions are made once at upload: 240 for thumbnails, colors and the cart, 600 for the product list, and 1200 for the product page. A picture smaller than a size is not enlarged.
 - Compression is WebP at quality 80 (lossy), not lossless: the difference is usually not visible in product pictures and the size is much smaller. We compare it with the original on real pictures before the first release. Phone data inside the picture, such as location, is removed.
 - We do not use Cloudflare Images for conversion: it works only with a domain on Cloudflare, and its free plan is 5,000 conversions a month, after which new sizes return an error: [Pricing](https://developers.cloudflare.com/images/pricing/).

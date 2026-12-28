@@ -48,7 +48,7 @@ describe('errors', () => {
 describe('shop', () => {
     it('is empty before the first setup', async () => {
         const response = await createApp({ ...database, storage: memoryStorage() }).request('/api/public/shop');
-        expect(await response.json()).toEqual({ shop: null });
+        expect(await response.json()).toEqual({ shop: null, picturesUrl: 'https://pictures.example' });
     });
 
     it('returns the shop details without internal fields', async () => {
@@ -56,6 +56,6 @@ describe('shop', () => {
         await database.db.insert(shopSettings).values({ id: 1, ...shop });
 
         const response = await createApp({ ...database, storage: memoryStorage() }).request('/api/public/shop');
-        expect(await response.json()).toEqual({ shop });
+        expect(await response.json()).toEqual({ shop, picturesUrl: 'https://pictures.example' });
     });
 });

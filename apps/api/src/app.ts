@@ -27,6 +27,6 @@ export function createApp({ db, storage }: Services) {
         return problemResponse('unexpected');
     });
     return app
-        .route('/api/public/shop', publicSettingsRoutes(db))
+        .route('/api/public/shop', publicSettingsRoutes(db, storage.url))
         .route('/api/main/products', mainCatalogRoutes(db, storage));
 }
