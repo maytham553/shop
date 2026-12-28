@@ -5,4 +5,6 @@ export interface SignedInUser {
     email: string;
     name: string | null;
     role: Role;
+    isOwner: boolean;
+    language: string | null;
 }

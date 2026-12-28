@@ -58,3 +58,35 @@ it('lets in one person who signs in for the first time on several devices at onc
     const devices = Array.from({ length: 5 }, () => signIn(database.db, account, ownerEmail));
     expect(await Promise.all(devices)).toHaveLength(5);
 });
+
+it('signs one person out of all their devices', async () => {
+    const otherDevice = await signInAs(app, database.db, 'sales');
+    const main = await signInAs(app, database.db, 'main');
+    expect((await sales.request('/api/sign-out/all', { method: 'POST' })).status).toBe(204);
+
+    await expectRefusal('unauthenticated');
+    expect((await otherDevice.request('/api/me')).status).toBe(401);
+    expect((await main.request('/api/me')).status).toBe(200);
+});
+
+it('saves the admin language of one person', async () => {
+    const main = await signInAs(app, database.db, 'main');
+    const choose = (language: string) =>
+        sales.request('/api/me/language', {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ language }),
+        });
+
+    expect((await choose('ar')).status).toBe(204);
+    expect((await choose('../ar')).status).toBe(400);
+    expect(await (await sales.request('/api/me')).json()).toMatchObject({ user: { language: 'ar' } });
+    expect(await (await main.request('/api/me')).json()).toMatchObject({ user: { language: null } });
+});
+
+it('tells the owner from another main user', async () => {
+    const owner = await signInAs(app, database.db, 'owner');
+    const main = await signInAs(app, database.db, 'main');
+    expect(await (await owner.request('/api/me')).json()).toMatchObject({ user: { role: 'main', isOwner: true } });
+    expect(await (await main.request('/api/me')).json()).toMatchObject({ user: { role: 'main', isOwner: false } });
+});

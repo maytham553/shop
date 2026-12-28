@@ -27,10 +27,7 @@ export function useTranslate() {
     return useLocale().translate;
 }
 
-export type ShopDetails = Pick<Shop, 'name' | 'currency'> & {
-    currencyDecimals: number;
-    timeZone: string;
-};
+export type ShopDetails = Pick<Shop, 'name' | 'currency' | 'currencyDecimals' | 'timeZone'>;
 
 export const ShopContext = createContext<ShopDetails | null>(null);
 

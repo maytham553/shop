@@ -6,7 +6,7 @@ import { requireUser, signInRoutes, signOutRoutes } from './auth/index.ts';
 import type { Database } from './db/index.ts';
 import { AppError, problemResponse } from './errors.ts';
 import { mainCatalogRoutes } from './modules/catalog/index.ts';
-import { publicSettingsRoutes } from './modules/settings/index.ts';
+import { mainSettingsRoutes, publicSettingsRoutes } from './modules/settings/index.ts';
 import { accountRoutes } from './modules/users/index.ts';
 import type { Storage } from './pictures/storage.ts';
 
@@ -34,8 +34,9 @@ export function createApp({ db, storage, google, siteUrl, ownerEmail }: Services
     });
     return app
         .route('/api/public/shop', publicSettingsRoutes(db, storage.url))
+        .route('/api/main/settings', mainSettingsRoutes(db, storage))
         .route('/api/main/products', mainCatalogRoutes(db, storage))
         .route('/api/public/auth', signInRoutes({ db, google, siteUrl, ownerEmail }))
         .route('/api/sign-out', signOutRoutes(db))
-        .route('/api/me', accountRoutes());
+        .route('/api/me', accountRoutes(db));
 }

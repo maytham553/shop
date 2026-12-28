@@ -12,7 +12,16 @@ export async function addSampleData(db: Database, ownerEmail: string) {
 async function addShop(db: Database) {
     await db
         .insert(shopSettings)
-        .values({ id: 1, name: 'محلي', language: 'ar', currency: 'IQD', whatsapp: '9647000000000' })
+        .values({
+            id: 1,
+            name: 'محلي',
+            language: 'ar',
+            currency: 'IQD',
+            currencyDecimals: 0,
+            timeZone: 'Asia/Baghdad',
+            whatsapp: '9647000000000',
+            deliveryFee: 6000,
+        })
         .onConflictDoNothing();
 }
 

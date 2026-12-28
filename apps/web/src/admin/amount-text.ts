@@ -1,6 +1,7 @@
+import { latinDigits } from '@shop/contracts';
+
 export function parseAmount(typed: string, decimals: number) {
-    const text = typed
-        .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) % 16))
+    const text = latinDigits(typed)
         .replaceAll('٫', '.')
         .replace(/[\s\p{Cf}]/gu, '');
     if (text === '') return null;

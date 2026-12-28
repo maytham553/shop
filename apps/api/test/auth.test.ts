@@ -81,7 +81,14 @@ describe('sign-in with Google', () => {
             /; Path=\/; Expires=.*; HttpOnly; Secure; SameSite=Lax$/,
         );
         expect(await readMe(cookie)).toEqual({
-            user: { id: expect.any(Number) as number, email: 'sales@example.com', name: 'Ali', role: 'sales' },
+            user: {
+                id: expect.any(Number) as number,
+                email: 'sales@example.com',
+                name: 'Ali',
+                role: 'sales',
+                isOwner: false,
+                language: null,
+            },
         });
     });
 

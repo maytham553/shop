@@ -7,6 +7,9 @@ const statuses = {
     not_found: 404,
     picture_unreadable: 400,
     picture_too_large: 413,
+    already_set_up: 409,
+    currency_locked: 409,
+    currency_changed: 409,
     unexpected: 500,
 } as const satisfies Record<ErrorCode, number>;
 
