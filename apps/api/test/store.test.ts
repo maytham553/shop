@@ -318,7 +318,10 @@ describe('products page', () => {
         expect(html).toContain('name="q" value="loudspeaker"');
         expect(html).toContain('content="noindex"');
         for (const page of [html, await open('/')]) {
-            expect(page.match(/<script[^>]*>/g)).toEqual(['<script type="module" src="/src/store/cart-count.ts">']);
+            expect(page.match(/<script[^>]*>/g)).toEqual([
+                '<script type="module" src="/src/store/cart-count.ts">',
+                '<script type="module" src="/src/store/more-products.ts">',
+            ]);
         }
     });
 
@@ -370,6 +373,7 @@ describe('products page', () => {
             expect(html).toContain(`<link rel="canonical" href="${siteUrl}${next}"/>`);
             seen.push(...[...html.matchAll(/href="\/products\/(\d+)"/g)].map(([, id]) => Number(id)));
             next = /href="(\/\?before=\d+)"/.exec(html)?.[1];
+            expect(html.includes('Try again')).toBe(next !== undefined);
         }
         const all = Array.from({ length: lastId }, (_, index) => lastId - index).filter((id) => !hidden.has(id));
         expect(seen).toEqual(all);
@@ -385,7 +389,7 @@ describe('products page', () => {
 
 it('leads to every result of a search through ordinary links', async () => {
     const ids: number[] = [];
-    while (ids.length < pageSize * 2 + 1) ids.unshift(await add({ name: 'Café & co' }));
+    while (ids.length < pageSize * 2) ids.unshift(await add({ name: 'Café & co' }));
     const seen: number[] = [];
     let next: string | undefined = '/?q=caf%C3%A9+%26+co';
     while (next) {

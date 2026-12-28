@@ -50,6 +50,7 @@ export function StoreFrame({ shop, back = false, searched, children }: StoreFram
                 <div className={`flex min-h-15 items-center gap-3 py-1.5 ${width}`}>
                     {back && (
                         <a
+                            id="back"
                             href="/"
                             aria-label={translate('back')}
                             title={translate('back')}

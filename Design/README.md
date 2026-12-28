@@ -48,6 +48,7 @@ The script stops if a text is missing in one language, a text is no longer used,
 
 ### Customer
 
+- The list of products loads on while the customer scrolls, so nothing important stands below it.
 - The cart shows the quantity, and the product page does not ask for it.
 - The minus becomes a bin at 1, so there is no separate delete button.
 - The delivery fee is a separate line above the total in the cart and the message. If it is zero in the settings, the line does not appear.

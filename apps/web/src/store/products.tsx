@@ -2,6 +2,7 @@ import { Badge } from '../shared/badge.tsx';
 import { buttonStyle } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
 import { Money } from '../shared/money.tsx';
+import { Notice } from '../shared/notice.tsx';
 import { PageMessage } from '../shared/page-message.tsx';
 import { Picture } from '../shared/picture.tsx';
 import { moreAddress, productAddress } from './addresses.ts';
@@ -55,15 +56,24 @@ export function Products({ products, next, searched }: ProductsProps) {
     }
     return (
         <>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-5">
+            <ul
+                id="products"
+                className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-5"
+            >
                 {products.map((product, index) => (
                     <Tile key={product.id} product={product} eager={index < firstOnScreen} />
                 ))}
             </ul>
             {next !== null && (
-                <a href={moreAddress(searched, next)} className={`mt-4 self-center ${buttonStyle()}`}>
-                    {translate('store.more')}
-                </a>
+                <div id="more" className="group mt-4 grid justify-items-center gap-4">
+                    <div className="hidden group-data-failed:block">
+                        <Notice tone="danger">{translate('error.body')}</Notice>
+                    </div>
+                    <a href={moreAddress(searched, next)} className={buttonStyle()}>
+                        <span className="group-data-failed:hidden">{translate('store.more')}</span>
+                        <span className="hidden group-data-failed:inline">{translate('retry')}</span>
+                    </a>
+                </div>
             )}
         </>
     );
