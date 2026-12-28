@@ -64,9 +64,11 @@ export function Page({ title, back, action, narrow = false, children }: PageProp
     const shopName = use(ShopContext)?.name ?? translate('admin.title');
     const width = `mx-auto w-full px-4 md:px-8 ${narrow ? 'max-w-152' : 'max-w-296'}`;
     return (
-        <div className={`admin flex min-h-dvh flex-col bg-page ${back ? '' : 'has-tabs max-md:pb-16'}`}>
+        <div
+            className={`admin flex min-h-dvh flex-col bg-page print:block print:min-h-0 print:bg-paper ${back ? '' : 'has-tabs max-md:pb-16'}`}
+        >
             <title>{title ?? shopName}</title>
-            <header className="sticky top-0 z-5 border-b border-line bg-page">
+            <header className="sticky top-0 z-5 border-b border-line bg-page print:hidden">
                 <div className="hidden min-h-15 items-center bg-paper px-[max(--spacing(8),calc((100%-74rem)/2+--spacing(8)))] py-1.5 md:flex">
                     <bdi className="text-lg font-semibold">{shopName}</bdi>
                     <Tabs place="top" />
@@ -94,7 +96,11 @@ export function Page({ title, back, action, narrow = false, children }: PageProp
                     {action}
                 </div>
             </header>
-            <main className={`grid flex-1 content-start gap-8 pt-4 pb-10 md:pt-8 ${width}`}>{children}</main>
+            <main
+                className={`grid flex-1 content-start gap-8 pt-4 pb-10 md:pt-8 print:block print:max-w-none print:p-0 ${width}`}
+            >
+                {children}
+            </main>
             {!back && <Tabs place="bottom" />}
         </div>
     );
