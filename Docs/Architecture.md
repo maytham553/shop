@@ -189,6 +189,7 @@ These are hard to change after building, so no feature decides them again.
 - `/api/public/` is for everyone. `/api/main/` is for the main role alone, and others get 404. Everything else under `/api` is for any signed-in user. One check and one test cover all routes.
 - A route reads the signed-in user, with id and role, from `c.var.user`. The admin reads it from `UserContext`.
 - Every 401 opens the sign-in page from one place, `src/shared/api.ts`, so no screen handles it.
+- The routes under `/api/main/users` answer 404 for the owner's id, to everyone. The list returns the owner apart from the users, from `OWNER_EMAIL`, even before the first sign-in.
 - The signed-in user also carries `isOwner`. The owner alone can send the first setup.
 - `GET /api/public/shop` answers `shop: null` before the first setup, and the admin then shows the setup in place of every page. A product cannot be added before it, because `lockCurrency` finds no shop.
 - Logic throws `AppError` with an error code, and `app.ts` turns it into a response. Each feature adds its own codes.
@@ -198,6 +199,7 @@ These are hard to change after building, so no feature decides them again.
 - Any address under `/admin/` without a dot opens the admin page, so links open and refresh directly. An address with a dot is a file, and a missing one gives 404.
 - A value inside a text is written `{n}` in the language file and passed by name: `translate('left', { n: 3 })`.
 - Admin navigation and data loading use React Router. A tab and its pages are added in `sectionsFor(role)` in `src/admin/sections.ts`, so a page of the main role does not exist for sales.
+- A loader that gets `not_found` or `invalid_input` shows "Page not found", so a wrong id in an address needs no check in the screen. The button on that page loads the admin again, which also brings the right tabs to a person whose role changed while the page was open.
 - A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. A money field goes inside a `<form>` saved by a submit button, without `noValidate`, because only that check stops an unclear amount from being saved as empty. `useSaving` runs a save and holds its state and error. After a change to the shop or the person's language, `useReload` loads both again. The store uses ordinary links.
 - A picture is uploaded when it is chosen, and the form saves its path with the other fields.
 - Long lists load 50 rows (`pageSize`), and the rest while scrolling. The newest id comes first, and `?before=<id>` gives the next rows, so nothing repeats while rows are added. `LongRows` in the admin does the loading.

@@ -42,6 +42,7 @@
         "error.already_set_up": "The shop is already set up. Reload the page.",
         "error.currency_locked": "The currency is locked because the shop has products.",
         "error.currency_changed": "The shop currency has changed. Reload the page.",
+        "error.user_exists": "This email is already in the list of users.",
         "error.unexpected": "Something went wrong. Please try again.",
         "nav.orders": "Orders",
         "nav.products": "Products",

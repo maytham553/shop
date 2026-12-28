@@ -33,8 +33,16 @@ async function addUsers(db: Database, ownerEmail: string) {
         .insert(users)
         .values([
             { email: ownerEmail, role: 'main' },
-            { email: 'main@example.com', name: 'سارة', role: 'main' },
-            { email: 'sales@example.com', name: 'علي', role: 'sales' },
+            { email: 'main@example.com', name: 'سارة', role: 'main', googleId: 'sample-main' },
+            { email: 'sales@example.com', name: 'علي', role: 'sales', googleId: 'sample-sales' },
+            { email: 'new@example.com', role: 'sales' },
+            {
+                email: 'banned@example.com',
+                name: 'حسن',
+                role: 'sales',
+                googleId: 'sample-banned',
+                bannedAt: new Date(),
+            },
         ])
         .onConflictDoNothing();
 }

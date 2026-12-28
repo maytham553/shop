@@ -34,7 +34,7 @@ function NotFound() {
         <Page>
             <PageMessage icon="search" title={translate('missing.title')}>
                 {first && (
-                    <Link to={first.path} className={buttonStyle('primary')}>
+                    <Link to={first.path} reloadDocument className={buttonStyle('primary')}>
                         {translate(first.title)}
                     </Link>
                 )}

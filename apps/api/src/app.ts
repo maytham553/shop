@@ -7,7 +7,7 @@ import type { Database } from './db/index.ts';
 import { AppError, problemResponse } from './errors.ts';
 import { catalogRoutes, mainCatalogRoutes } from './modules/catalog/index.ts';
 import { mainSettingsRoutes, publicSettingsRoutes } from './modules/settings/index.ts';
-import { accountRoutes } from './modules/users/index.ts';
+import { accountRoutes, mainUserRoutes } from './modules/users/index.ts';
 import type { Storage } from './pictures/storage.ts';
 
 export type App = ReturnType<typeof createApp>;
@@ -37,6 +37,7 @@ export function createApp({ db, storage, google, siteUrl, ownerEmail }: Services
         .route('/api/main/settings', mainSettingsRoutes(db, storage))
         .route('/api/products', catalogRoutes(db))
         .route('/api/main/products', mainCatalogRoutes(db, storage))
+        .route('/api/main/users', mainUserRoutes(db, ownerEmail))
         .route('/api/public/auth', signInRoutes({ db, google, siteUrl, ownerEmail }))
         .route('/api/sign-out', signOutRoutes(db))
         .route('/api/me', accountRoutes(db));
