@@ -10,11 +10,12 @@ interface MoneyFieldProps {
     readonly hint?: string;
     readonly error?: string | undefined;
     readonly required?: boolean;
+    readonly disabled?: boolean;
     readonly value: number | null;
     readonly onChange: (value: number | null) => void;
 }
 
-export function MoneyField({ label, hint, error, required, value, onChange }: MoneyFieldProps) {
+export function MoneyField({ label, hint, error, required, disabled, value, onChange }: MoneyFieldProps) {
     const { language, translate } = useLocale();
     const shop = useShop();
     const decimals = shop.currencyDecimals;
@@ -31,6 +32,7 @@ export function MoneyField({ label, hint, error, required, value, onChange }: Mo
                 <UnitInput
                     unit={currencySymbol(language, shop)}
                     required={required}
+                    disabled={disabled}
                     ref={(input) => input?.setCustomValidity(problem || (error ?? ''))}
                     inputMode={decimals === 0 ? 'numeric' : 'decimal'}
                     autoComplete="off"

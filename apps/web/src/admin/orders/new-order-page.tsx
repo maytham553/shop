@@ -60,12 +60,13 @@ function CustomerFields({ phone, place, onChange }: CustomerFieldsProps) {
 }
 
 interface PriceFieldProps {
+    readonly disabled: boolean;
     readonly goods: number;
     readonly price: number | null;
     readonly onChange: (price: number | null) => void;
 }
 
-function PriceField({ goods, price, onChange }: PriceFieldProps) {
+function PriceField({ disabled, goods, price, onChange }: PriceFieldProps) {
     const { language, translate } = useLocale();
     const shop = useShop();
     const tooHigh = price !== null && price > goods;
@@ -75,6 +76,7 @@ function PriceField({ goods, price, onChange }: PriceFieldProps) {
             hint={translate('order.final.hint')}
             error={tooHigh ? translate('order.final.high', { m: formatMoney(goods, language, shop) }) : undefined}
             required
+            disabled={disabled}
             value={price}
             onChange={onChange}
         />
@@ -178,6 +180,7 @@ export function NewOrderPage() {
                         </Fact>
                     </Facts>
                     <PriceField
+                        disabled={lines.length === 0}
                         goods={goods}
                         price={price}
                         onChange={(typed) => {
