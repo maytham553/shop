@@ -38,6 +38,21 @@ export function FieldsPage() {
                     value={price}
                     onChange={setPrice}
                 />
+                <div className="flex gap-2">
+                    {[130_000, null].map((amount) => (
+                        <Button
+                            key={amount}
+                            onMouseDown={(event) => {
+                                event.preventDefault();
+                            }}
+                            onClick={() => {
+                                setPrice(amount);
+                            }}
+                        >
+                            {amount === null ? translate('remove') : <Money amount={amount} />}
+                        </Button>
+                    ))}
+                </div>
                 {saved !== null && (
                     <Notice tone="ok" icon="check">
                         <Money amount={saved} />
