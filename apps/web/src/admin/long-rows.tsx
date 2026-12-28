@@ -40,7 +40,7 @@ function LoadMore({ load }: LoadMoreProps) {
 
 interface LongRowsProps<T extends { id: number }> {
     readonly first: T[];
-    readonly loadAfter: (id: number) => Promise<T[]>;
+    readonly loadAfter: (id: number, last: T) => Promise<T[]>;
     readonly children: (row: T) => ReactNode;
 }
 
@@ -49,8 +49,8 @@ export function LongRows<T extends { id: number }>({ first, loadAfter, children 
     if (list.first !== first) setList({ first, rows: first, complete: first.length < pageSize });
     const last = list.rows.at(-1);
 
-    async function loadNext(id: number) {
-        const next = await loadAfter(id);
+    async function loadNext(last: T) {
+        const next = await loadAfter(last.id, last);
         setList((current) =>
             current.first === first
                 ? { first, rows: [...current.rows, ...next], complete: next.length < pageSize }
@@ -61,7 +61,7 @@ export function LongRows<T extends { id: number }>({ first, loadAfter, children 
     return (
         <>
             <Rows>{list.rows.map((row) => children(row))}</Rows>
-            {last && !list.complete && <LoadMore key={last.id} load={() => loadNext(last.id)} />}
+            {last && !list.complete && <LoadMore key={last.id} load={() => loadNext(last)} />}
         </>
     );
 }

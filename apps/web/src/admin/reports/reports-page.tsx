@@ -3,10 +3,11 @@ import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
 import { Money } from '../../shared/money.tsx';
 import { Picture } from '../../shared/picture.tsx';
+import { LongRows } from '../long-rows.tsx';
 import { Page } from '../page.tsx';
 import { Left } from '../products/left.tsx';
 import { Row, Rows } from '../rows.tsx';
-import type { loadReport } from './load.ts';
+import { loadLow, type loadReport } from './load.ts';
 import { AmountRow, ReportRow, ReportTable } from './report-table.tsx';
 
 export function ReportsPage() {
@@ -64,11 +65,13 @@ export function ReportsPage() {
                     ))}
                 </ReportTable>
             )}
-            {low.length > 0 && (
+            {low.count > 0 && (
                 <section className="grid gap-3">
-                    <h2>{translate('rep.low')}</h2>
-                    <Rows>
-                        {low.map(({ id, productId, name, label, picture, left }) => (
+                    <h2>
+                        {translate('rep.low')} <span className="font-normal text-muted tabular-nums">{low.count}</span>
+                    </h2>
+                    <LongRows first={low.first} loadAfter={loadLow}>
+                        {({ id, productId, name, label, picture, left }) => (
                             <Row
                                 key={id}
                                 to={`/products/${String(productId)}`}
@@ -77,8 +80,8 @@ export function ReportsPage() {
                                 detail={label && <bdi>{label}</bdi>}
                                 end={<Left left={left} />}
                             />
-                        ))}
-                    </Rows>
+                        )}
+                    </LongRows>
                 </section>
             )}
         </Page>

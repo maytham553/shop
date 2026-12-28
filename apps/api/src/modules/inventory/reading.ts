@@ -1,5 +1,5 @@
 import { lowStock, pageSize, type EntryKind } from '@shop/contracts';
-import { and, asc, desc, eq, gte, inArray, lt, lte, max, ne, sql, sum, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, lte, max, ne, sql, sum, type AnyColumn, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { batches, entries, wholesaleChanges } from './schema.ts';
@@ -13,13 +13,14 @@ export async function quantitiesOf(db: Database, variantIds: number[]) {
     return new Map(rows.map(({ variantId, quantity }) => [variantId, quantity]));
 }
 
-export async function listLowVariants(db: Database) {
-    const rows = await db
-        .select({ variantId: entries.variantId })
+export function lowVariants(db: Database) {
+    const left = sum(entries.quantity);
+    return db
+        .select({ variantId: entries.variantId, left: left.as('left') })
         .from(entries)
         .groupBy(entries.variantId)
-        .having(lte(sum(entries.quantity), lowStock));
-    return rows.map(({ variantId }) => variantId);
+        .having(lte(left, lowStock))
+        .as('low');
 }
 
 export async function latestPrices(db: Database, productIds: number[]) {
@@ -31,25 +32,22 @@ export async function latestPrices(db: Database, productIds: number[]) {
     return new Map(rows.map(({ productId, price }) => [productId, price]));
 }
 
-export async function orderCosts(db: Database, orderNumbers: number[]) {
-    const rows = await db
-        .select({
-            orderNumber: entries.orderNumber,
-            cost: sql`-sum(${entries.quantity} * ${batches.price})`.mapWith(Number),
-        })
+export function orderCost(db: Database, orderNumber: AnyColumn) {
+    const cost = db
+        .select({ cost: sql`-sum(${entries.quantity} * ${batches.price})` })
         .from(entries)
         .innerJoin(batches, eq(batches.id, entries.batchId))
-        .where(inArray(entries.orderNumber, orderNumbers))
-        .groupBy(entries.orderNumber);
-    return new Map(rows.map(({ orderNumber, cost }) => [orderNumber, cost]));
+        .where(eq(entries.orderNumber, orderNumber));
+    return sql`coalesce(${cost}, 0)`.mapWith(Number);
 }
 
-export async function listLosses(db: Database, since: Date) {
-    return db
-        .select({ at: entries.at, cost: sql`-${entries.quantity} * ${batches.price}`.mapWith(Number) })
+export async function sumLosses(db: Database, from: Date, before?: Date) {
+    const [losses] = await db
+        .select({ cost: sql`coalesce(-sum(${entries.quantity} * ${batches.price}), 0)`.mapWith(Number) })
         .from(entries)
         .innerJoin(batches, eq(batches.id, entries.batchId))
-        .where(and(eq(entries.kind, 'fix'), gte(entries.at, since)));
+        .where(and(eq(entries.kind, 'fix'), gte(entries.at, from), before && lt(entries.at, before)));
+    return losses?.cost ?? 0;
 }
 
 export async function findBatch(db: Database, productId: number, batchId: number) {

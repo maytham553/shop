@@ -3,10 +3,10 @@ export {
     findBatch,
     latestPrices,
     listBatches,
-    listLosses,
-    listLowVariants,
     listMoves,
     listWholesaleChanges,
-    orderCosts,
+    lowVariants,
+    orderCost,
     quantitiesOf,
+    sumLosses,
 } from './reading.ts';

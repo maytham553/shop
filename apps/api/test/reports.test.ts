@@ -18,13 +18,21 @@ interface Period {
     losses: number;
 }
 
+interface Low {
+    id: number;
+    productId: number;
+    name: string;
+    label: string;
+    left: number;
+}
+
 interface Report {
     today: Period;
     month: Period;
     lastMonth: Period;
     owed: number;
     staff: { name: string; today: number; month: number; lastMonth: number }[];
-    low: { name: string; label: string; left: number }[];
+    low: { count: number; first: Low[] };
 }
 
 let database: Awaited<ReturnType<typeof startDatabase>>;
@@ -307,13 +315,56 @@ it('lists what is sold out or running low, the fewest first', async () => {
     await saved(sendJson(main, 'PUT', path, { ...product, ...texts, colors: edited, barcodes: [], hidePieces: true }));
 
     const { low } = await report();
-    expect(low.map(({ name, label, left }) => [name, label, left])).toEqual([
+    expect(low.count).toBe(3);
+    expect(low.first.map(({ name, label, left }) => [name, label, left])).toEqual([
         ['Watch', '', 0],
         ['Phone', 'Blue', 1],
         ['Phone', 'Black', 3],
     ]);
 });
 
+it('lists every low variant once over the pages, also when the last one shown leaves the list', async () => {
+    const colors = Array.from({ length: 20 }, (_, index) => `Color ${String(index)}`);
+    const live: { id: number; left: number }[] = [];
+    for (let productId = 11; productId <= 17; productId += 1) {
+        const added = await addProduct(productId, 'Phone', colors);
+        const lines = added.map((variantId) => ({ variantId, quantity: 1 + (variantId % 3) }));
+        const stock = { code: randomUUID(), price: 10_000, note: '', lines };
+        await saved(sendJson(main, 'POST', `/api/main/products/${String(productId)}/stock`, stock));
+        if (productId === 14) await saved(sendJson(main, 'DELETE', '/api/main/products/14'));
+        else live.push(...lines.map(({ variantId, quantity }) => ({ id: variantId, left: quantity })));
+    }
+    const { low } = await report();
+    expect(low.count).toBe(120);
+
+    const next = async ({ left, id }: Low) =>
+        (await read<{ low: Low[] }>(`/api/main/reports/low?left=${String(left)}&after=${String(id)}`)).low;
+    const last = low.first.at(-1) as Low;
+    await stockIn(10_000, 3, last.id, last.productId);
+    const second = await next(last);
+    const third = await next(second.at(-1) as Low);
+    expect([low.first.length, second.length, third.length]).toEqual([50, 50, 20]);
+    const shown = [...low.first, ...second, ...third].map(({ id, left }) => ({ id, left }));
+    expect(shown).toEqual(live.toSorted((a, b) => a.left - b.left || a.id - b.id));
+    expect(await next(third.at(-1) as Low)).toEqual([]);
+});
+
+it('shows zeros in a shop without sales', async () => {
+    const empty = { today: nothing, month: nothing, lastMonth: nothing, owed: 0, staff: [] };
+    expect(await report()).toEqual({ ...empty, low: { count: 0, first: [] } });
+});
+
+it('adds up large amounts exactly', async () => {
+    await stockIn(5001, 100_000);
+    await stockIn(5001, 100_000);
+    await sell(100_000, 2_000_000_000);
+    await sell(99_999, 1_999_980_000);
+    await correctCount(1, 0);
+    const sold = { sales: 3_999_980_000, profit: 2_999_785_001, orders: 2, losses: 5001 };
+    expect((await report()).month).toEqual(sold);
+});
+
 it('is not found for sales', async () => {
     await expectProblem(sales.request('/api/main/reports'), 404, 'not_found');
+    await expectProblem(sales.request('/api/main/reports/low?left=0&after=1'), 404, 'not_found');
 });
