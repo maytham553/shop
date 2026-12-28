@@ -1,8 +1,5 @@
 import { z } from 'zod';
-
-export const errorCodes = ['invalid_input', 'unauthenticated', 'not_found', 'unexpected'] as const;
-
-export type ErrorCode = (typeof errorCodes)[number];
+import { errorCodes } from './error-codes.ts';
 
 export const problemSchema = z.object({
     title: z.string(),
