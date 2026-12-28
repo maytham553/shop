@@ -7,7 +7,11 @@ import { publicSettingsRoutes } from './modules/settings/index.ts';
 
 export type App = ReturnType<typeof createApp>;
 
-export function createApp(db: Database) {
+interface Services {
+    db: Database;
+}
+
+export function createApp({ db }: Services) {
     const app = new Hono();
     app.use('/api/*', requireUser);
     app.notFound(() => problemResponse('not_found'));

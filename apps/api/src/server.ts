@@ -9,7 +9,7 @@ const config = readConfig(process.env);
 const db = connect(config.DATABASE_URL);
 await runMigrations(db);
 
-const app = createApp(db);
+const app = createApp({ db });
 app.use('*', serveStatic({ root: fileURLToPath(new URL('../../web/dist', import.meta.url)) }));
 
 serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
