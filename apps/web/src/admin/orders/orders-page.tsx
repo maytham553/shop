@@ -81,7 +81,7 @@ function OrdersInState() {
 
 export function OrdersPage() {
     const translate = useTranslate();
-    const { typed, owed } = useLoaderData<typeof loadOrdersPage>();
+    const { typed, orders, owed } = useLoaderData<typeof loadOrdersPage>();
     return (
         <Page
             title={translate('nav.orders')}
@@ -99,7 +99,7 @@ export function OrdersPage() {
                 ) : (
                     <>
                         <Filters />
-                        {owed ? <Settlement orders={owed} /> : <OrdersInState />}
+                        {owed ? <Settlement orders={orders} owed={owed} /> : <OrdersInState />}
                     </>
                 )}
             </div>

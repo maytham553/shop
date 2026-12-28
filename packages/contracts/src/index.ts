@@ -17,7 +17,8 @@ export {
     orderSearchSchema,
     orderStates,
     orderStepSchema,
-    settlementSchema,
+    owedSchema,
+    paymentSchema,
     phoneSchema,
     type NewOrder,
     type OrderChange,
@@ -25,8 +26,7 @@ export {
     type OrderKind,
     type OrderState,
     type OrderStep,
-    type SeenOrder,
-    type Settlement,
+    type Payment,
 } from './orders.ts';
 export { pageSize } from './page-size.ts';
 export { pictureWidths } from './picture-widths.ts';

@@ -1,2 +1,2 @@
-export { amountOwed, listSales } from './reading.ts';
+export { listSales, readOwed } from './reading.ts';
 export { mainOrderRoutes, orderRoutes } from './routes.ts';

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { useRevalidator } from 'react-router';
 import { ActionBar } from '../../shared/action-bar.tsx';
 import { ApiError } from '../../shared/api.ts';
@@ -10,14 +10,20 @@ import { Money } from '../../shared/money.tsx';
 import { Notice } from '../../shared/notice.tsx';
 import type { TextKey } from '../../shared/locale.ts';
 import { PageMessage } from '../../shared/page-message.tsx';
+import { LongRows } from '../long-rows.tsx';
 import { usePauseAfter } from '../pause.ts';
-import { Rows } from '../rows.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
-import { moveOrders, type OwedOrder } from './load.ts';
+import {
+    getUnselected,
+    keepUnselected,
+    loadOrders,
+    payOwed,
+    undoPayment,
+    type ListedOrder,
+    type Owed,
+} from './load.ts';
 import { OrderRow } from './order-row.tsx';
-
-// Kept outside the screen, so opening an order and coming back does not select the unpaid ones again.
-let keptUnselected: ReadonlySet<number> = new Set();
+import { countSelected } from './selected.ts';
 
 function isOrderChanged(error: unknown) {
     return error instanceof ApiError && error.code === 'order_changed';
@@ -34,34 +40,64 @@ function MoveError({ error, changed }: MoveErrorProps) {
     return <Notice tone="danger">{translate(changed)}</Notice>;
 }
 
-interface SettlementProps {
-    readonly orders: OwedOrder[];
+interface OwedRowProps {
+    readonly order: ListedOrder;
+    readonly selected: boolean;
+    readonly onSelect: (order: ListedOrder, wanted: boolean) => void;
 }
 
-export function Settlement({ orders }: SettlementProps) {
+const OwedRow = memo(function OwedRow({ order, selected, onSelect }: OwedRowProps) {
+    return (
+        <OrderRow
+            order={order}
+            amount={order.price}
+            before={
+                <label className="-ms-3 grid size-12 flex-none cursor-pointer place-items-center">
+                    <input
+                        type="checkbox"
+                        aria-label={`#${String(order.id)}`}
+                        className="size-6 cursor-pointer accent-accent"
+                        checked={selected}
+                        onChange={(event) => {
+                            onSelect(order, event.target.checked);
+                        }}
+                    />
+                </label>
+            }
+        />
+    );
+});
+
+interface SettlementProps {
+    readonly orders: ListedOrder[];
+    readonly owed: Owed;
+}
+
+export function Settlement({ orders, owed }: SettlementProps) {
     const translate = useTranslate();
     const { revalidate } = useRevalidator();
     const paying = useSaving();
     const undoing = useSaving();
     const busy = paying.busy || undoing.busy;
-    const [unselected, setUnselected] = useState(keptUnselected);
-    const [paid, setPaid] = useState<{ orders: Pick<OwedOrder, 'id' | 'version'>[]; amount: number } | null>(null);
-    const [opened] = useState(orders);
-    const paused = usePauseAfter(orders);
+    const [unselected, setUnselected] = useState(getUnselected);
+    const [paid, setPaid] = useState<{ id: number; amount: number } | null>(null);
+    const [opened] = useState(owed);
+    const paused = usePauseAfter(owed);
     const disabled = busy || paused;
-    const selected = orders.filter(({ id }) => !unselected.has(id));
-    const amount = selected.reduce((sum, { price }) => sum + price, 0);
+    const { count, amount } = countSelected(owed, unselected);
 
     useEffect(() => {
-        keptUnselected = unselected;
+        keepUnselected(unselected);
     }, [unselected]);
 
-    function select(id: number, wanted: boolean) {
-        const next = new Set(unselected);
-        if (wanted) next.delete(id);
-        else next.add(id);
-        setUnselected(next);
-    }
+    const select = useCallback(({ id, price }: ListedOrder, wanted: boolean) => {
+        setUnselected((current) => {
+            const next = new Map(current);
+            if (wanted) next.delete(id);
+            else next.set(id, price);
+            return next;
+        });
+    }, []);
 
     async function move(work: () => Promise<void>) {
         try {
@@ -76,8 +112,8 @@ export function Settlement({ orders }: SettlementProps) {
     async function pay() {
         setPaid(null);
         undoing.clear();
-        const moved = selected.map(({ id, version }) => ({ id, version }));
-        setPaid({ orders: await moveOrders('paid', moved), amount });
+        const { id } = await payOwed({ proof: owed.proof, count, amount, excluded: [...unselected.keys()] });
+        setPaid({ id, amount });
         window.scrollTo({ top: 0 });
     }
 
@@ -85,7 +121,7 @@ export function Settlement({ orders }: SettlementProps) {
         if (!paid) return;
         paying.clear();
         try {
-            await moveOrders('delivered', paid.orders);
+            await undoPayment(paid.id);
         } catch (error) {
             if (isOrderChanged(error)) setPaid(null);
             throw error;
@@ -111,41 +147,29 @@ export function Settlement({ orders }: SettlementProps) {
             )}
             {orders.length > 0 ? (
                 <>
-                    <div inert={busy || (paused && orders !== opened)}>
-                        <Rows>
-                            {orders.map((order) => (
-                                <OrderRow
+                    <div inert={busy || (paused && owed !== opened)}>
+                        <LongRows first={orders} loadAfter={(before) => loadOrders('delivered', before)}>
+                            {(order) => (
+                                <OwedRow
                                     key={order.id}
                                     order={order}
-                                    amount={order.price}
-                                    before={
-                                        <label className="-ms-3 grid size-12 flex-none cursor-pointer place-items-center">
-                                            <input
-                                                type="checkbox"
-                                                aria-label={`#${String(order.id)}`}
-                                                className="size-6 cursor-pointer accent-accent"
-                                                checked={!unselected.has(order.id)}
-                                                onChange={(event) => {
-                                                    select(order.id, event.target.checked);
-                                                }}
-                                            />
-                                        </label>
-                                    }
+                                    selected={!unselected.has(order.id)}
+                                    onSelect={select}
                                 />
-                            ))}
-                        </Rows>
+                            )}
+                        </LongRows>
                     </div>
-                    <ActionBar>
+                    <ActionBar alwaysInView>
                         {payError}
                         <Facts>
-                            <Fact name={`${translate('settle.sum')} (${String(selected.length)})`} strong>
+                            <Fact name={`${translate('settle.sum')} (${String(count)})`} strong>
                                 <Money amount={amount} />
                             </Fact>
                         </Facts>
                         <p className="text-sm text-muted">{translate('settle.hint')}</p>
                         <Button
                             kind="primary"
-                            disabled={disabled || selected.length === 0}
+                            disabled={disabled || count === 0}
                             onClick={() => void paying.run(() => move(pay))}
                         >
                             {translate('status.paid')}

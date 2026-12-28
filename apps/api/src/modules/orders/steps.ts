@@ -1,4 +1,4 @@
-import type { OrderChange, OrderState, Role } from '@shop/contracts';
+import type { OrderChange, OrderKind, OrderState, Role } from '@shop/contracts';
 import { and, eq, inArray, max, sql } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
@@ -7,11 +7,12 @@ import { orderHistory, type orders } from './schema.ts';
 
 type Order = typeof orders.$inferSelect;
 
-interface Step {
+export interface Step {
     from: OrderState;
     to: OrderState;
     by: Role[];
-    when?: (db: Database, order: Order) => boolean | Promise<boolean>;
+    only?: OrderKind;
+    when?: (db: Database, order: Order) => Promise<boolean>;
     history?: OrderChange;
 }
 
@@ -21,7 +22,7 @@ const steps: Step[] = [
     { from: 'new', to: 'out', by: everyone },
     { from: 'out', to: 'delivered', by: everyone },
     { from: 'delivered', to: 'paid', by: ['main'] },
-    { from: 'paid', to: 'delivered', by: ['main'], when: isDelivery, history: 'unpaid' },
+    { from: 'paid', to: 'delivered', by: ['main'], only: 'delivery', history: 'unpaid' },
     { from: 'new', to: 'cancelled', by: everyone },
     { from: 'out', to: 'cancelled', by: everyone },
     { from: 'delivered', to: 'cancelled', by: everyone },
@@ -36,22 +37,29 @@ export async function openSteps(db: Database, order: Order, role: Role) {
     return open;
 }
 
-export async function checkStep(db: Database, order: Order, to: OrderState, role: Role): Promise<OrderChange> {
-    const step = steps.find((known) => known.from === order.state && known.to === to);
-    if (!step || !(await isOpen(db, step, order, role))) throw new AppError('step_refused');
-    return step.history ?? to;
+export async function checkStep(db: Database, order: Order, to: OrderState, role: Role) {
+    const step = findStep(order.state, to, role);
+    if (!(await isOpen(db, step, order, role))) throw new AppError('step_refused');
+    return step;
 }
 
-async function isOpen(db: Database, { from, by, when }: Step, order: Order, role: Role) {
-    return from === order.state && by.includes(role) && (!when || (await when(db, order)));
+export function findStep(from: OrderState, to: OrderState, role: Role) {
+    const step = steps.find((known) => known.from === from && known.to === to && known.by.includes(role));
+    if (!step) throw new AppError('step_refused');
+    return step;
+}
+
+async function isOpen(db: Database, { from, by, only, when }: Step, order: Order, role: Role) {
+    return (
+        from === order.state &&
+        by.includes(role) &&
+        (!only || only === order.kind) &&
+        (!when || (await when(db, order)))
+    );
 }
 
 export function isEditable(order: Order) {
     return order.state === 'new';
-}
-
-function isDelivery(_db: Database, order: Order) {
-    return order.kind === 'delivery';
 }
 
 async function isWithinCancelPeriod(db: Database, order: Order) {

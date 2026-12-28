@@ -7,7 +7,7 @@ import type { ListedOrder } from './load.ts';
 import { StateBadge } from './state-badge.tsx';
 
 interface OrderRowProps {
-    readonly order: Omit<ListedOrder, 'total'>;
+    readonly order: ListedOrder;
     readonly amount: number;
     readonly before?: ReactNode;
     readonly searched?: boolean;
