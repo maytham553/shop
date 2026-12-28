@@ -214,6 +214,16 @@ These are hard to change after building, so no feature decides them again.
 - The settlement screen selects every order except those the person unselected. It remembers these until a complete reload, also after a payment, so opening an order and coming back never selects an unpaid one. When the list was loaded again, the button waits a second, because the total may be new.
 - Orders and returns can read a deleted variant. Lists, search and new sales do not show it.
 
+### Reports
+
+- `GET /api/main/reports` calculates every number from the data on each request. Nothing is stored or cached by day.
+- All its reads run in one read-only `repeatable read` transaction, because an order that is cancelled between two of them could show its sale without its cost.
+- `getPeriodStarts` in `settings` gives the start of today and of this month in the shop's time zone, and every number uses these two moments. Where a clock goes back over midnight, as in Havana, the day starts at the second midnight, so one hour a year counts on the day before.
+- Sales, profit and staff come from `listSales` in `orders`: every order that is not cancelled, on the date and for the person of its `created` row. Profit uses `orderCosts`, as the order page does.
+- Losses are the downward `fix` entries at today's price of their batch, on the date of the entry.
+- "Running low" lists every live variant with `lowStock` pieces or fewer. A variant that never had a stock entry is not in it.
+- With 50,000 orders and 200,000 entries, 3,700 of the orders in this month, the report takes about 40 ms on a development Mac, and 93 ms as the first request after a restart of PostgreSQL. So the dates have no index.
+
 ### Stored values
 
 - Order state: `new`, `out`, `delivered`, `paid`, `cancelled`.

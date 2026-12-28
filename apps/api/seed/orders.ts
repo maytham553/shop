@@ -1,6 +1,7 @@
 import { goodsPrice, newOrderCode, type OrderState } from '@shop/contracts';
 import type { Database } from '../src/db/index.ts';
 import { findSaleVariants } from '../src/modules/catalog/sale.ts';
+import { correctProductCounts } from '../src/modules/catalog/stock.ts';
 import { changeState, confirmOrder } from '../src/modules/orders/orders.ts';
 
 interface Sample {
@@ -35,7 +36,7 @@ const samples: Sample[] = [
     },
 ];
 
-export async function addOrders(db: Database, userId: number) {
+export async function addOrders(db: Database, mainId: number, salesId: number) {
     for (const { steps = [], pieces, discount = 0, phone, place = '', code = newOrderCode() } of samples) {
         const lines = [];
         for (const [product, label, quantity] of pieces) {
@@ -44,6 +45,7 @@ export async function addOrders(db: Database, userId: number) {
             lines.push({ variantId: variant.id, quantity, price: variant.price });
         }
         const order = { code, lines, price: goodsPrice(lines) - discount };
+        const userId = phone ? salesId : mainId;
         const { id } = await confirmOrder(
             db,
             phone ? { ...order, kind: 'delivery', phone, place, deliveryFee: 6000 } : { ...order, kind: 'direct' },
@@ -53,4 +55,11 @@ export async function addOrders(db: Database, userId: number) {
             await changeState(db, id, { version: index + 1, state }, { id: userId, role: 'sales' });
         }
     }
+}
+
+export async function addLoss(db: Database, userId: number) {
+    const [variant] = await findSaleVariants(db, 'سماعة رأس');
+    if (!variant) throw new Error('The sample product for the loss is missing');
+    const lines = [{ variantId: variant.id, recorded: variant.left, counted: variant.left - 1 }];
+    await correctProductCounts(db, variant.productId, { note: 'مكسورة', lines }, userId);
 }

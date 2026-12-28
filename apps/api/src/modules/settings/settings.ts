@@ -32,6 +32,17 @@ export async function getSettings(db: Database) {
     return settings;
 }
 
+export async function getPeriodStarts(db: Database) {
+    const startOf = (period: 'day' | 'month') =>
+        sql`date_trunc(${period}, now(), ${shopSettings.timeZone})`.mapWith((start: string) => new Date(start));
+    const [starts] = await db
+        .select({ today: startOf('day'), month: startOf('month') })
+        .from(shopSettings)
+        .where(onlyRow);
+    if (!starts) throw new AppError('not_found');
+    return starts;
+}
+
 export async function setUpShop(db: Database, setup: ShopSetup) {
     const zones = await db.execute(sql`select from pg_timezone_names where name = ${setup.timeZone}`);
     if (zones.rowCount === 0) throw new AppError('invalid_input');
