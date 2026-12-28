@@ -1,8 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import type { Database } from '../src/db/index.ts';
+import { getProduct } from '../src/modules/catalog/catalog.ts';
 import { addPicture, addProduct } from '../src/modules/catalog/editing.ts';
+import { listHistory } from '../src/modules/catalog/history.ts';
 import { products } from '../src/modules/catalog/schema.ts';
+import { addProductStock } from '../src/modules/catalog/stock.ts';
+import { correctWholesale } from '../src/modules/inventory/index.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import type { Storage } from '../src/pictures/storage.ts';
 
@@ -12,6 +17,7 @@ const samples = [
         price: 18_000,
         barcode: '6290000000017',
         colors: [{ name: '', drawing: 'charger-white' }],
+        stock: [{ price: 11_000, pieces: [3] }],
     },
     {
         name: 'سماعة رأس لاسلكية',
@@ -21,6 +27,7 @@ const samples = [
             { name: 'أبيض', drawing: 'headphones-white' },
             { name: 'أزرق', drawing: 'headphones-blue' },
         ],
+        stock: [{ price: 30_000, pieces: [4, 0, 6] }],
     },
     {
         name: 'كيبل USB-C',
@@ -41,14 +48,24 @@ const samples = [
             { name: 'وردي', drawing: 'watch-rose' },
         ],
         values: ['41', '45'],
+        stock: [
+            { price: 16_000, correctPrice: 61_000, pieces: [5, 2, 2, 0, 0, 1] },
+            { price: 63_000, pieces: [0, 0, 0, 5, 3, 0] },
+        ],
     },
 ];
 
-export async function addProducts(db: Database, storage: Storage) {
+interface SampleStock {
+    price: number;
+    correctPrice?: number;
+    pieces: number[];
+}
+
+export async function addProducts(db: Database, storage: Storage, userId: number) {
     const [existing] = await db.select().from(products).limit(1);
     const [shop] = await db.select().from(shopSettings);
     if (existing || !shop) return;
-    for (const { colors, values = [], ...sample } of samples) {
+    for (const { colors, values = [], stock = [], ...sample } of samples) {
         const { id, pictures } = await addDrawings(
             db,
             storage,
@@ -69,6 +86,18 @@ export async function addProducts(db: Database, storage: Storage) {
             })),
             values: values.map((name) => ({ name, deleted: false })),
         });
+        await addSampleStock(db, id, stock, userId);
+    }
+}
+
+async function addSampleStock(db: Database, productId: number, stock: SampleStock[], userId: number) {
+    const { variants } = await getProduct(db, productId, 'main');
+    for (const { price, correctPrice, pieces } of stock) {
+        const lines = variants.map(({ id }, index) => ({ variantId: id, quantity: pieces[index] ?? 0 }));
+        const stockIn = { code: randomUUID(), price, note: null, lines: lines.filter(({ quantity }) => quantity > 0) };
+        await addProductStock(db, productId, stockIn, userId);
+        const [added] = await listHistory(db, productId, 'main');
+        if (added && correctPrice !== undefined) await correctWholesale(db, productId, added.id, correctPrice, userId);
     }
 }
 
