@@ -159,8 +159,9 @@ export function LanguageField({ label, value, onChange }: LanguageFieldProps) {
                             open(true);
                         }}
                         {...control}
+                        aria-labelledby={`${control.id}-label ${control.id}-value`}
                     >
-                        {chosen && <LanguageName {...chosen} />}
+                        <span id={`${control.id}-value`}>{chosen && <LanguageName {...chosen} />}</span>
                         <Icon name="down" className="size-5.5 text-muted" />
                     </button>
                     {panel && (
@@ -168,6 +169,7 @@ export function LanguageField({ label, value, onChange }: LanguageFieldProps) {
                             className={`absolute inset-x-0 z-6 rounded-md border border-edge bg-paper p-2 shadow-[0_4px_12px] shadow-ink/10 ${panel.above ? 'bottom-[calc(100%+4px)]' : 'top-[calc(100%+4px)]'}`}
                         >
                             <LanguagePanel
+                                key={String(panel.focusSearch)}
                                 value={value}
                                 focusSearch={panel.focusSearch}
                                 onPick={(code) => {

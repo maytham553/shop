@@ -24,7 +24,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
     const note = error ?? hint;
     return (
         <div className="grid gap-1.5">
-            <label htmlFor={id} className="font-medium">
+            <label id={`${id}-label`} htmlFor={id} className="font-medium">
                 {label}
             </label>
             {children({ id, 'aria-describedby': note && `${id}-note`, 'aria-invalid': error !== undefined })}
