@@ -115,7 +115,8 @@ async function confirmedAt(id: number, at: SQL) {
     await database.db.update(orderHistory).set({ at }).where(eq(orderHistory.orderNumber, id));
 }
 
-const startOfLastMonth = sql`(date_trunc('month', now() at time zone 'Asia/Baghdad') - interval '1 month') at time zone 'Asia/Baghdad'`;
+const startOfLastMonth = (zone = 'Asia/Baghdad') =>
+    sql`(date_trunc('month', now() at time zone ${zone}) - interval '1 month') at time zone ${zone}`;
 
 const nothing = { sales: 0, profit: 0, orders: 0, losses: 0 };
 
@@ -186,8 +187,8 @@ describe('the periods', () => {
         };
         expect(await ordersAt(startOf('month'))).toEqual([1, 0]);
         expect(await ordersAt(sql`${startOf('month')} - interval '1 second'`)).toEqual([0, 1]);
-        expect(await ordersAt(startOfLastMonth)).toEqual([0, 1]);
-        expect(await ordersAt(sql`${startOfLastMonth} - interval '1 second'`)).toEqual([0, 0]);
+        expect(await ordersAt(startOfLastMonth())).toEqual([0, 1]);
+        expect(await ordersAt(sql`${startOfLastMonth()} - interval '1 second'`)).toEqual([0, 0]);
     });
 
     it('move with the time zone', async () => {
@@ -199,6 +200,12 @@ describe('the periods', () => {
 
         await confirmedAt(id, kiritimati);
         expect((await report()).today.orders).toBe(1);
+
+        const lastMonth = startOfLastMonth('Pacific/Kiritimati');
+        await confirmedAt(id, lastMonth);
+        expect((await report()).lastMonth.orders).toBe(1);
+        await confirmedAt(id, sql`${lastMonth} - interval '1 second'`);
+        expect((await report()).lastMonth.orders).toBe(0);
     });
 
     it('count losses on the date of the entry', async () => {
@@ -211,7 +218,7 @@ describe('the periods', () => {
         expect((await report()).today).toEqual(nothing);
         await move(sql`${startOf('month')} - interval '1 second'`);
         expect(await report()).toMatchObject({ month: nothing, lastMonth: lost });
-        await move(sql`${startOfLastMonth} - interval '1 second'`);
+        await move(sql`${startOfLastMonth()} - interval '1 second'`);
         expect((await report()).lastMonth).toEqual(nothing);
     });
 });
@@ -253,7 +260,7 @@ it('gives each order to the person who created it, the highest first', async () 
 
     const [former] = await database.db.insert(users).values({ email: 'former@example.com', role: 'sales' }).returning();
     const old = await sell(1, 15_000, main);
-    const created = { at: startOfLastMonth, userId: former?.id };
+    const created = { at: startOfLastMonth(), userId: former?.id };
     await database.db.update(orderHistory).set(created).where(eq(orderHistory.orderNumber, old));
 
     const { staff, month, lastMonth } = await report();
