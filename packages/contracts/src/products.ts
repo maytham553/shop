@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { latinDigits } from './digits.ts';
 import { idInAddressSchema, idSchema } from './ids.ts';
+import { priceSchema } from './prices.ts';
+import { optionalText, textSchema } from './texts.ts';
 
 export const productLimits = {
     name: 120,
@@ -29,15 +31,6 @@ function fitTogether(options: Option[], max: number) {
         kept.length <= max &&
         kept.every(({ name }, index) => kept.findIndex((other) => sameName(other.name, name)) === index)
     );
-}
-
-const textSchema = z
-    .string()
-    .trim()
-    .refine((text) => !text.includes('\0'));
-
-function optionalText(max: number) {
-    return textSchema.max(max).transform((text) => text || null);
 }
 
 const barcodeSchema = z
@@ -72,7 +65,7 @@ const valuesSchema = z
 
 const productSchema = z.object({
     name: textSchema.min(1).max(productLimits.name),
-    price: z.int().nonnegative(),
+    price: priceSchema,
     description: optionalText(productLimits.description),
     optionName: optionalText(productLimits.optionName),
     searchWords: optionalText(productLimits.searchWords),
@@ -89,7 +82,11 @@ export const newProductSchema = productSchema
     .refine(namesItsOption);
 
 export const productChangesSchema = productSchema
-    .extend({ version: z.int(), barcodes: z.array(z.object({ variantId: idSchema, barcode: barcodeSchema })) })
+    .extend({
+        version: z.int(),
+        barcodes: z.array(z.object({ variantId: idSchema, barcode: barcodeSchema })),
+        hidePieces: z.boolean(),
+    })
     .refine(namesItsOption);
 
 export const productPageSchema = z.object({ before: idInAddressSchema.optional() });

@@ -1,4 +1,6 @@
 import { Link, useLoaderData } from 'react-router';
+import { lowStock } from '@shop/contracts';
+import { Badge } from '../../shared/badge.tsx';
 import { buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
@@ -10,6 +12,17 @@ import { Page } from '../page.tsx';
 import { Row } from '../rows.tsx';
 import { useIsMain } from '../user.ts';
 import { loadProducts } from './load.ts';
+
+interface LeftProps {
+    readonly left: number;
+}
+
+function Left({ left }: LeftProps) {
+    const translate = useTranslate();
+    if (left === 0) return <Badge tone="danger">{translate('store.out')}</Badge>;
+    const text = translate('left', { n: left });
+    return left <= lowStock ? <Badge tone="warn">{text}</Badge> : <span className="text-sm text-muted">{text}</span>;
+}
 
 export function ProductsPage() {
     const translate = useTranslate();
@@ -29,13 +42,25 @@ export function ProductsPage() {
                 </PageMessage>
             ) : (
                 <LongRows first={first} loadAfter={loadProducts}>
-                    {({ id, name, price, picture }) => (
+                    {({ id, name, price, picture, left, wholesale }) => (
                         <Row
                             key={id}
                             to={`/products/${String(id)}`}
                             start={<Picture path={picture} alt="" use="thumb" />}
                             title={<bdi>{name}</bdi>}
-                            end={<Money amount={price} className="font-semibold" />}
+                            detail={
+                                typeof wholesale === 'number' && (
+                                    <span className="text-sm">
+                                        {translate('wholesale')}: <Money amount={wholesale} />
+                                    </span>
+                                )
+                            }
+                            end={
+                                <>
+                                    <Money amount={price} className="font-semibold" />
+                                    <Left left={left} />
+                                </>
+                            }
                         />
                     )}
                 </LongRows>

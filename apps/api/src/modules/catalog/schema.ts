@@ -1,5 +1,6 @@
 import { isNull } from 'drizzle-orm';
 import { bigint, index, integer, pgSequence, pgTable, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core';
+import { historyColumns } from '../../db/history.ts';
 import { users } from '../users/schema.ts';
 
 export const productIds = pgSequence('product_ids');
@@ -63,16 +64,15 @@ export const variants = pgTable(
 export const priceChanges = pgTable(
     'price_changes',
     {
-        id: integer().primaryKey().generatedAlwaysAsIdentity(),
+        ...historyColumns(),
+        userId: integer('user_id')
+            .notNull()
+            .references(() => users.id),
         productId: integer('product_id')
             .notNull()
             .references(() => products.id),
         oldPrice: bigint('old_price', { mode: 'number' }).notNull(),
         newPrice: bigint('new_price', { mode: 'number' }).notNull(),
-        userId: integer('user_id')
-            .notNull()
-            .references(() => users.id),
-        at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     },
-    (table) => [index().on(table.productId)],
+    (table) => [index().on(table.productId, table.id)],
 );

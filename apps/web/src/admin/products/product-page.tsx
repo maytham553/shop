@@ -2,25 +2,23 @@ import { useState } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 import { api } from '../../shared/api.ts';
 import { Button, buttonStyle } from '../../shared/button.tsx';
-import { useLocale, useShop, useTranslate } from '../../shared/context.tsx';
-import { DateTime } from '../../shared/date-time.tsx';
+import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
-import { formatMoney, Money } from '../../shared/money.tsx';
+import { Money } from '../../shared/money.tsx';
 import { Notice } from '../../shared/notice.tsx';
 import { Picture } from '../../shared/picture.tsx';
 import { ConfirmDialog } from '../confirm-dialog.tsx';
 import { Fact, Facts } from '../facts.tsx';
 import { Page } from '../page.tsx';
-import { Row, Rows, rowsStyle } from '../rows.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
 import { useIsMain } from '../user.ts';
-import type { loadProduct } from './load.ts';
+import { History } from './history.tsx';
+import type { loadProductPage, Product } from './load.ts';
+import { Quantities } from './quantities.tsx';
 
-type Product = Awaited<ReturnType<typeof loadProduct>>;
-
-function Details({ price, optionName, colors, values }: Readonly<Product>) {
+function Details({ price, left, wholesale, ...options }: Readonly<Product>) {
     const translate = useTranslate();
-    const [first] = colors;
+    const [first] = options.colors;
     return (
         <div className="grid content-start gap-8">
             <div className="flex items-center gap-5">
@@ -30,50 +28,19 @@ function Details({ price, optionName, colors, values }: Readonly<Product>) {
                         <Fact name={translate('price')} strong>
                             <Money amount={price} />
                         </Fact>
-                        {values.length > 0 && (
-                            <Fact name={<bdi>{optionName}</bdi>}>
-                                {values.map(({ id, name }, index) => (
-                                    <span key={id}>
-                                        {index > 0 && ' · '}
-                                        <bdi>{name}</bdi>
-                                    </span>
-                                ))}
+                        <Fact name={translate('stock.left')}>
+                            <b className="font-semibold tabular-nums">{left}</b>
+                        </Fact>
+                        {typeof wholesale === 'number' && (
+                            <Fact name={translate('wholesale.last')}>
+                                <Money amount={wholesale} />
                             </Fact>
                         )}
                     </Facts>
                 </div>
             </div>
-            {first?.name && (
-                <Rows>
-                    {colors.map(({ id, name, picture }) => (
-                        <Row key={id} start={<Picture path={picture} alt="" use="thumb" />} title={<bdi>{name}</bdi>} />
-                    ))}
-                </Rows>
-            )}
+            <Quantities {...options} />
         </div>
-    );
-}
-
-function History({ history }: Readonly<Pick<Product, 'history'>>) {
-    const { language, translate } = useLocale();
-    const shop = useShop();
-    return (
-        <section className="grid gap-3">
-            <h2>{translate('history')}</h2>
-            <ul className={rowsStyle}>
-                {history.map(({ id, oldPrice, newPrice, at, by }) => (
-                    <li key={id} className="py-2.5">
-                        {translate('log.price', {
-                            m_a: formatMoney(oldPrice, language, shop),
-                            m_b: formatMoney(newPrice, language, shop),
-                        })}
-                        <div className="text-sm text-muted">
-                            <bdi>{by}</bdi> · <DateTime at={at} />
-                        </div>
-                    </li>
-                ))}
-            </ul>
-        </section>
     );
 }
 
@@ -104,9 +71,16 @@ function Actions({ id, deleted }: Readonly<Pick<Product, 'id' | 'deleted'>>) {
                 </Button>
             ) : (
                 <>
+                    <Link to={`/products/${param.id}/stock`} className={buttonStyle('primary')}>
+                        <Icon name="plus" />
+                        {translate('stock.in')}
+                    </Link>
                     <Link to={`/products/${param.id}/edit`} className={buttonStyle()}>
                         <Icon name="edit" />
                         {translate('edit')}
+                    </Link>
+                    <Link to={`/products/${param.id}/counts`} className={buttonStyle()}>
+                        {translate('stock.fix')}
                     </Link>
                     <Button
                         kind="danger"
@@ -137,7 +111,7 @@ function Actions({ id, deleted }: Readonly<Pick<Product, 'id' | 'deleted'>>) {
 export function ProductPage() {
     const translate = useTranslate();
     const isMain = useIsMain();
-    const product = useLoaderData<typeof loadProduct>();
+    const { product, history } = useLoaderData<typeof loadProductPage>();
     return (
         <Page title={product.name} back={product.deleted ? '/products/deleted' : '/products'}>
             {product.deleted && (
@@ -145,12 +119,13 @@ export function ProductPage() {
                     {translate('item.deleted')}
                 </Notice>
             )}
+            {product.wholesale === null && !product.deleted && <Notice icon="info">{translate('item.nostock')}</Notice>}
             <div
                 className={`grid gap-6 ${isMain ? 'lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-8' : 'max-w-180'}`}
             >
                 <Details {...product} />
                 {isMain && <Actions id={product.id} deleted={product.deleted} />}
-                {product.history.length > 0 && <History history={product.history} />}
+                {history.length > 0 && <History productId={product.id} first={history} />}
             </div>
         </Page>
     );

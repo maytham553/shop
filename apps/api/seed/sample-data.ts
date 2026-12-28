@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import type { Database } from '../src/db/index.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { users } from '../src/modules/users/schema.ts';
@@ -8,7 +9,8 @@ export async function addSampleData(db: Database, storage: Storage, ownerEmail: 
     await db.transaction(async (tx) => {
         await addShop(tx);
         await addUsers(tx, ownerEmail);
-        await addProducts(tx, storage);
+        const [user] = await tx.select().from(users).where(eq(users.googleId, 'sample-main'));
+        if (user) await addProducts(tx, storage, user.id);
     });
 }
 

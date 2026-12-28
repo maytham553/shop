@@ -2,8 +2,9 @@ import { pageSize, type Role } from '@shop/contracts';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
+import { latestPrices, quantitiesOf } from '../inventory/index.ts';
 import { userNames } from '../users/index.ts';
-import { colors, optionValues, priceChanges, products, variants } from './schema.ts';
+import { colors, optionValues, products, variants } from './schema.ts';
 
 function listed(db: Database) {
     const firstPicture = db
@@ -24,13 +25,37 @@ function after(before: number | undefined) {
     return before === undefined ? undefined : lt(products.id, before);
 }
 
-export async function listProducts(db: Database, before?: number) {
-    return db
+export async function listProducts(db: Database, role: Role, before?: number) {
+    const rows = await db
         .select(listed(db))
         .from(products)
         .where(and(isNull(products.deletedAt), after(before)))
         .orderBy(desc(products.id))
         .limit(pageSize);
+    const ids = rows.map(({ id }) => id);
+    const left = await countLeft(db, ids);
+    const wholesale = role === 'main' ? await latestPrices(db, ids) : undefined;
+    return rows.map((row) => ({
+        ...row,
+        left: left(row.id),
+        ...(wholesale && { wholesale: wholesale.get(row.id) ?? null }),
+    }));
+}
+
+async function countLeft(db: Database, productIds: number[]) {
+    const live = await db
+        .select({ id: variants.id, productId: colors.productId })
+        .from(variants)
+        .innerJoin(colors, eq(colors.id, variants.colorId))
+        .where(and(inArray(colors.productId, productIds), isNull(variants.deletedAt)));
+    const quantities = await quantitiesOf(
+        db,
+        live.map(({ id }) => id),
+    );
+    return (productId: number) =>
+        live
+            .filter((variant) => variant.productId === productId)
+            .reduce((total, { id }) => total + (quantities.get(id) ?? 0), 0);
 }
 
 export async function listDeletedProducts(db: Database, before?: number) {
@@ -77,38 +102,65 @@ async function listOptions(db: Database, productId: number) {
     };
 }
 
-async function listPriceChanges(db: Database, productId: number) {
-    const changes = await db
-        .select()
-        .from(priceChanges)
-        .where(eq(priceChanges.productId, productId))
-        .orderBy(desc(priceChanges.id));
-    const names = await userNames(
-        db,
-        changes.map(({ userId }) => userId),
-    );
-    return changes.map(({ id, oldPrice, newPrice, at, userId }) => ({
-        id,
-        oldPrice,
-        newPrice,
-        at,
-        by: names.get(userId),
+export async function listVariants(db: Database, productId: number) {
+    const rows = await db
+        .select({
+            id: variants.id,
+            colorId: variants.colorId,
+            valueId: variants.valueId,
+            barcode: variants.barcode,
+            color: colors.name,
+            value: optionValues.name,
+            picture: colors.picture,
+        })
+        .from(variants)
+        .innerJoin(colors, eq(colors.id, variants.colorId))
+        .leftJoin(optionValues, eq(optionValues.id, variants.valueId))
+        .where(eq(colors.productId, productId))
+        .orderBy(asc(variants.colorId), asc(variants.valueId));
+    return rows.map(({ color, value, ...variant }) => ({
+        ...variant,
+        label: [color, value].filter(Boolean).join(' · '),
     }));
 }
 
+export async function checkVisible(db: Database, id: number, role: Role) {
+    const product = await findProduct(db, id);
+    if (product.deletedAt && role !== 'main') throw new AppError('not_found');
+    return product;
+}
+
 export async function getProduct(db: Database, id: number, role: Role) {
-    const { name, price, optionName, deletedAt } = await findProduct(db, id);
-    if (deletedAt && role !== 'main') throw new AppError('not_found');
+    const { name, price, deletedAt } = await checkVisible(db, id, role);
     const options = await listOptions(db, id);
+    const liveColors = options.colors.filter(({ deleted }) => !deleted);
+    const liveValues = options.values.filter(({ deleted }) => !deleted);
+    const shown = (await listVariants(db, id)).filter(
+        ({ colorId, valueId }) =>
+            liveColors.some((color) => color.id === colorId) &&
+            (liveValues.length === 0 ? valueId === null : liveValues.some((value) => value.id === valueId)),
+    );
+    const quantities = await quantitiesOf(
+        db,
+        shown.map((variant) => variant.id),
+    );
     return {
         id,
         name,
         price,
-        optionName,
         deleted: deletedAt !== null,
-        colors: options.colors.filter(({ deleted }) => !deleted),
-        values: options.values.filter(({ deleted }) => !deleted),
-        history: await listPriceChanges(db, id),
+        colors: liveColors,
+        values: liveValues,
+        variants: shown.map(({ id: variantId, colorId, valueId, label, picture }) => ({
+            id: variantId,
+            colorId,
+            valueId,
+            label,
+            picture,
+            quantity: quantities.get(variantId) ?? 0,
+        })),
+        left: [...quantities.values()].reduce((total, quantity) => total + quantity, 0),
+        ...(role === 'main' && { wholesale: (await latestPrices(db, [id])).get(id) ?? null }),
     };
 }
 
@@ -116,7 +168,6 @@ export async function getProductToEdit(db: Database, id: number) {
     const { version, name, price, description, optionName, searchWords, deletedAt } = await findProduct(db, id);
     if (deletedAt) throw new AppError('not_found');
     const options = await listOptions(db, id);
-    const colorIds = options.colors.map((color) => color.id);
     return {
         id,
         version,
@@ -126,15 +177,11 @@ export async function getProductToEdit(db: Database, id: number) {
         optionName,
         searchWords,
         ...options,
-        variants: await db
-            .select({
-                id: variants.id,
-                colorId: variants.colorId,
-                valueId: variants.valueId,
-                barcode: variants.barcode,
-            })
-            .from(variants)
-            .where(inArray(variants.colorId, colorIds))
-            .orderBy(asc(variants.colorId), asc(variants.valueId)),
+        variants: (await listVariants(db, id)).map(({ id: variantId, colorId, valueId, barcode }) => ({
+            id: variantId,
+            colorId,
+            valueId,
+            barcode,
+        })),
     };
 }

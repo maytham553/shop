@@ -26,4 +26,15 @@ export {
     type ShopSetup,
     whatsappSchema,
 } from './shop.ts';
+export {
+    batchParamSchema,
+    countsSchema,
+    lowStock,
+    stockInSchema,
+    stockLimits,
+    wholesaleSchema,
+    type Counts,
+    type EntryKind,
+    type StockIn,
+} from './stock.ts';
 export { newUserSchema, userRoleSchema, type NewUser, type Role, type SignedInUser } from './users.ts';

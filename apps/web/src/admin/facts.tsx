@@ -18,7 +18,7 @@ export function Fact({ name, strong = false, children }: FactProps) {
     return (
         <div className={`flex justify-between gap-4 ${strong ? 'text-lg font-semibold' : ''}`}>
             <dt className={strong ? '' : 'text-muted'}>{name}</dt>
-            <dd className="min-w-0 text-end wrap-anywhere">{children}</dd>
+            <dd className="text-end wrap-anywhere">{children}</dd>
         </div>
     );
 }

@@ -11,6 +11,11 @@ export const errorCodes = [
     'product_exists',
     'product_changed',
     'barcode_used',
+    'pieces_hidden',
+    'stock_exists',
+    'count_changed',
+    'stock_in_needed',
+    'not_enough_stock',
     'user_exists',
     'unexpected',
 ] as const;
