@@ -3,15 +3,18 @@ import { HTTPException } from 'hono/http-exception';
 import { requireUser } from './auth/index.ts';
 import type { Database } from './db/index.ts';
 import { AppError, problemResponse } from './errors.ts';
+import { mainCatalogRoutes } from './modules/catalog/index.ts';
 import { publicSettingsRoutes } from './modules/settings/index.ts';
+import type { Storage } from './pictures/storage.ts';
 
 export type App = ReturnType<typeof createApp>;
 
 interface Services {
     db: Database;
+    storage: Storage;
 }
 
-export function createApp({ db }: Services) {
+export function createApp({ db, storage }: Services) {
     const app = new Hono();
     app.use('/api/*', requireUser);
     app.notFound(() => problemResponse('not_found'));
@@ -23,5 +26,7 @@ export function createApp({ db }: Services) {
         console.error(error);
         return problemResponse('unexpected');
     });
-    return app.route('/api/public/shop', publicSettingsRoutes(db));
+    return app
+        .route('/api/public/shop', publicSettingsRoutes(db))
+        .route('/api/main/products', mainCatalogRoutes(db, storage));
 }
