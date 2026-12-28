@@ -24,7 +24,7 @@ export function ReportTable({ title, children }: ReportTableProps) {
                         </th>
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-line text-[0.9375rem] max-[22rem]:text-[0.8125rem] md:text-base">
+                <tbody className="divide-y divide-line text-[0.9375rem] max-[25rem]:text-[0.8125rem] md:text-base">
                     {children}
                 </tbody>
             </table>
