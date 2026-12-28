@@ -347,7 +347,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 ## Pictures
 
 - Pictures live in S3-compatible storage, not on the server's disk. We use Cloudflare R2, and any compatible service works by changing settings only.
-- We only upload. No picture is deleted, because restoring needs the old ones. Any other S3 operation needs a check first, because R2 does not support all of S3: [S3 API compatibility](https://developers.cloudflare.com/r2/api/s3/api/).
+- We only upload, and read the logo for the browser tab's icon. No picture is deleted, because restoring needs the old ones. Any S3 operation other than `PutObject` and `GetObject` needs a check first, because R2 does not support all of S3: [S3 API compatibility](https://developers.cloudflare.com/r2/api/s3/api/).
 - The code that knows S3 is in one file. The database stores the path without the domain, so changing the service or domain does not touch the data.
 - The id of a new product is reserved from the `product_ids` sequence when the first picture is chosen, so the folder is known before saving. Unused ids are fine.
 - One folder per product, and one folder per picture with its versions:
@@ -370,6 +370,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - Uploads go through `api`: it checks the file, resizes it and then uploads it. Storage keys never reach the browser.
 - The customer loads pictures directly from storage through the shop's domain, so they do not pass through the shop's machine. The `r2.dev` address is for trying things only: [Public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/).
 - A picture's folder has a random name and its content is never replaced. A new picture is a new folder, so pictures stay in the browser cache for long and an old version never appears.
+- The browser tab's icon is `GET /api/public/shop/icon.svg`, always an SVG: it holds the logo's 240 version, or the first letter of the name. A direct link to the logo does not work, because Chrome stretches a wide picture into a square, and an SVG used as an icon cannot load a picture from an address. So `api` reads this one picture from the storage with its own key, because Cloudflare can answer a server with a check page at the public address. The `.svg` ending lets Cloudflare keep the icon for its one day. `<ShopIcon>` puts the logo, or the color and name, in the icon's address, because browsers keep an icon for days even if it changes.
 - The picture of a deleted product stays, because restoring needs it.
 
 ## The server

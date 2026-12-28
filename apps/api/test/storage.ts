@@ -8,6 +8,10 @@ export function memoryStorage() {
             files.set(path, content);
             return Promise.resolve();
         },
+        read: (path) => {
+            const file = files.get(path);
+            return file ? Promise.resolve(file) : Promise.reject(new Error(`${path} was not uploaded`));
+        },
     };
     return { ...storage, files };
 }

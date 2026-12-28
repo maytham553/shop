@@ -411,6 +411,24 @@ describe('the shop', () => {
         expect(await open('/')).toContain('<html lang="ar" dir="rtl" style="--color-accent: #0b6b57">');
     });
 
+    it('gives the icon a new address when the logo, the name or the color changes', async () => {
+        const readAddress = async () => /<link rel="icon"[^>]*href="([^"]*)"/.exec(await open('/missing', 404))?.[1];
+        const changes = [
+            { logo: null },
+            { name: 'Other & name' },
+            { accent: 'red' as const },
+            { logo: 'shop/0123456789ab' },
+        ];
+        const addresses = [];
+        for (const change of changes) {
+            await database.db.update(shopSettings).set(change);
+            addresses.push(await readAddress());
+        }
+        await database.db.update(shopSettings).set({ name: 'Example', logo: null });
+        expect(addresses).not.toContain(undefined);
+        expect(new Set(addresses).size).toBe(changes.length);
+    });
+
     it('shows a changed price at the next visit', async () => {
         const id = await add();
         const response = await app.request(`/products/${String(id)}`);
