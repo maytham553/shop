@@ -20,7 +20,7 @@ GOODS = [
 COLORS = [('black', 'أسود', 'watch-black'), ('silver', 'فضي', 'watch-silver'), ('rose', 'وردي', 'watch-rose')]
 STOCK = {'black': {'41': 4, '45': 0}, 'silver': {'41': 2, '45': 5}, 'rose': {'41': 3, '45': 1}}
 VARIANTS = [(f'{name} · {size}', pic, STOCK[key][size]) for key, name, pic in COLORS for size in ('41', '45')]
-LINK = 'https://shop.example/admin/new?c=k7x2&i=4-11x1,6-31x2'
+LINK = 'https://shop.example/admin/new?c=k7x2m9q4t8wz&i=57x1,61x2'
 
 
 def pic(name, cls='pic'):
@@ -450,8 +450,8 @@ admin('user-banned', 'مستخدم محظور', 'manage', 'لا دور يُعد�
 ACCENTS = ['1746c7', '0b6b57', 'b3261e', '9a4a00', '7a2fb5', '14161a']
 swatches = choices('accent', [(a, f'<i class="swatch" style="background:#{a}"></i>') for a in ACCENTS], '1746c7', 'sw')
 ME = lambda: f'<section class="stack">{t("set.me", "h2")}{language("set.mylang", "mylang")}<div class="choices">{btn("logout", "login.html")}{btn("logout.all", "login.html")}</div></section>'
-admin('settings', 'الإعدادات', 'manage', 'ما في الإعداد الأول، ومعه أجرة التوصيل ولون المحل. العملة مقفلة لأن فيه منتجات. أسفلها ما يخص الموظف نفسه: لغته وخروجه.', t('nav.settings', 'h1'),
-      f'<a class="row boxed" href="users.html" data-main>{ico("users")}<b class="grow">{t("nav.users")}</b>{ico("go", "go")}</a><form class="stack lg" data-main>{t("set.shop", "h2")}{text("set.name", "name", SHOP)}{text("set.phone", "phone", "+964 770 000 0000", "set.phone.hint", "tel")}{amount("order.fee", "fee", f"{FEE:,}", "set.fee.hint")}{language("set.lang", "lang")}{field("set.accent", swatches)}{field("set.logo", LOGO, "set.logo.hint")}{text("set.currency", "cur", "IQD", "set.currency.locked", off=True)}{btn("save", None, "primary wide", None, "data-saved")}</form><div class="rule" data-main></div>{ME()}', 'settings', narrow=True)
+admin('settings', 'الإعدادات', 'manage', 'ما في الإعداد الأول، ومعه أجرة التوصيل ومدة إلغاء الطلب المدفوع ولون المحل. العملة مقفلة لأن فيه منتجات. أسفلها ما يخص الموظف نفسه: لغته وخروجه.', t('nav.settings', 'h1'),
+      f'<a class="row boxed" href="users.html" data-main>{ico("users")}<b class="grow">{t("nav.users")}</b>{ico("go", "go")}</a><form class="stack lg" data-main>{t("set.shop", "h2")}{text("set.name", "name", SHOP)}{text("set.phone", "phone", "+964 770 000 0000", "set.phone.hint", "tel")}{amount("order.fee", "fee", f"{FEE:,}", "set.fee.hint")}{amount("set.cancel", "cancel-days", "3", "set.cancel.hint", unit="set.days")}{language("set.lang", "lang")}{field("set.accent", swatches)}{field("set.logo", LOGO, "set.logo.hint")}{text("set.currency", "cur", "IQD", "set.currency.locked", off=True)}{btn("save", None, "primary wide", None, "data-saved")}</form><div class="rule" data-main></div>{ME()}', 'settings', narrow=True)
 as_sales('settings', 'الإعدادات كما تراها المبيعات', 'manage', 'لغة الموظف وخروجه فقط.')
 
 write_locales()

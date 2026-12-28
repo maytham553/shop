@@ -88,8 +88,8 @@ def text(key, fid, value='', hint=None, mode='', kind='text', ph=None, off=False
     return field(key, f'<input class="input" id="{fid}" type="{kind}" value="{escape(value)}" dir="auto"{f" inputmode={mode}" if mode else ""}{" disabled" if off else ""} {ta(placeholder=ph) if ph else ""}>', hint, fid)
 
 
-def amount(key, fid, value='', hint=None, attr=''):
-    return field(key, f'<div class="unit"><input class="input" id="{fid}" inputmode="numeric" value="{value}" {attr}>{t("currency", cls="u")}</div>', hint, fid)
+def amount(key, fid, value='', hint=None, attr='', unit='currency'):
+    return field(key, f'<div class="unit"><input class="input" id="{fid}" inputmode="numeric" value="{value}" {attr}>{t(unit, cls="u")}</div>', hint, fid)
 
 
 def choices(name, options, checked, kind=''):

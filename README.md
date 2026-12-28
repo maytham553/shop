@@ -30,4 +30,5 @@ pnpm dev
 
 - [`Docs/PRD.md`](./Docs/PRD.md): ما يفعله النظام.
 - [`Docs/Architecture.md`](./Docs/Architecture.md): قواعد الكود ومصادرها.
+- [`Docs/Features.md`](./Docs/Features.md): تقسيم الميزات وترتيبها.
 - [`Design/`](./Design/): التصاميم.
