@@ -193,6 +193,7 @@
         "rep.staff": "Staff",
         "rep.today": "Today",
         "rep.month": "This month",
+        "rep.last": "Last month",
         "rep.sales": "Sales",
         "rep.low": "Running low",
         "role.owner": "Owner",
