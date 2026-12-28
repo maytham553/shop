@@ -1,21 +1,28 @@
-import { isNull } from 'drizzle-orm';
+import { isNull, sql } from 'drizzle-orm';
 import { bigint, index, integer, pgSequence, pgTable, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 import { historyColumns } from '../../db/history.ts';
 import { users } from '../users/schema.ts';
 
 export const productIds = pgSequence('product_ids');
 
-export const products = pgTable('products', {
-    id: integer().primaryKey(),
-    version: integer().notNull().default(1),
-    name: text().notNull(),
-    price: bigint({ mode: 'number' }).notNull(),
-    description: text(),
-    optionName: text('option_name'),
-    searchWords: text('search_words'),
-    deletedAt: timestamp('deleted_at', { withTimezone: true }),
-    deletedBy: integer('deleted_by').references(() => users.id),
-});
+export const products = pgTable(
+    'products',
+    {
+        id: integer().primaryKey(),
+        version: integer().notNull().default(1),
+        name: text().notNull(),
+        price: bigint({ mode: 'number' }).notNull(),
+        description: text(),
+        optionName: text('option_name'),
+        searchWords: text('search_words'),
+        searchText: text('search_text')
+            .notNull()
+            .generatedAlwaysAs(sql`simple_text(name || ' ' || coalesce(search_words, ''))`),
+        deletedAt: timestamp('deleted_at', { withTimezone: true }),
+        deletedBy: integer('deleted_by').references(() => users.id),
+    },
+    (table) => [index().using('gin', table.searchText.op('gin_trgm_ops'))],
+);
 
 export const colors = pgTable(
     'colors',

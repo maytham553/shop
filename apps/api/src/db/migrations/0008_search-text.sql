@@ -1,0 +1,2 @@
+ALTER TABLE "products" ADD COLUMN "search_text" text GENERATED ALWAYS AS (simple_text(name || ' ' || coalesce(search_words, ''))) STORED NOT NULL;--> statement-breakpoint
+CREATE INDEX "products_search_text_index" ON "products" USING gin ("search_text" gin_trgm_ops);
