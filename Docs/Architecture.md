@@ -153,6 +153,8 @@ These are hard to change after building, so no feature decides them again.
 - All ids are whole numbers and are never reused. Each variant (a color with a value) has one id across the whole shop.
 - Cart link: `/admin/new?c=<code>&i=57x2,61x1`, meaning variant id then quantity.
 - Product page `/products/12`, variant label `/products/12?v=57`, order from the invoice `/admin/orders/1042`.
+- `label-link.ts` in `contracts` is the only place that writes and reads the link of a label. It reads the end of the text only, so it also understands what a USB reader types on an Arabic keyboard, and labels that were printed before the shop changed its domain.
+- `plainCode` in `contracts` writes every barcode in one form, for saving and for searching: digits 0-9, no spaces, and a 13-digit code that starts with 0 loses it, because some readers give a UPC-A code 12 digits and others 13.
 - The order number is its row id, starting at 1001. Gaps are fine.
 - The cart code is 12 random characters and is unique across orders, including cancelled ones. A manual order also has a code, created when the screen opens, which prevents a double press.
 - The maximum is 20 pieces per variant and 30 variants per cart, `cartLimits` in `contracts` next to the link code. It does not apply to orders entered by staff.
@@ -225,6 +227,7 @@ These are hard to change after building, so no feature decides them again.
 - A word that is nearly the same counts as a match (`strict_word_similarity` 0.6). Only when nothing is found is a mistake forgiven, so it never adds other products to a good result: in a word of four letters or more, two swapped letters, one wrong letter (two from eight letters), or two words typed as one. Numbers are never forgiven. Two words typed as one are found only from the start of a saved word. An unfinished "ا", "ال" or "الس" is also understood only then.
 - `findProducts(db, typed)` in `catalog` is the one search function. It returns only what a customer may see. `withStock` adds the quantity and, for the main role, the wholesale price.
 - A box barcode or a label link gives the product with its `variant`, before any other match. The link is read by its end, because an Arabic keyboard changes its letters: `12?v=57` arrives as `12؟ر=57` or `12؟د=57`.
+- The camera uses the same search. `findScanned` in the admin accepts only a result with `variant`, so an unknown code never adds a product whose name looks like it.
 - A search answers with the best 50 and has no next page. The typed text is `?q=` in the address, and typing replaces the history step.
 
 ### API and interface
@@ -258,6 +261,15 @@ These are hard to change after building, so no feature decides them again.
 - `QrCode` in the admin draws every QR code as SVG with `lean-qr`, which has no dependencies.
 - `/admin/orders/1042/invoice` reads the same `getOrder` as the order page. Only this page refuses a cancelled order. The paper has its own `LocaleContext` with the language of the customer pages, inside a page in the language of the staff member.
 - `Paper` writes the `@page` rule. A receipt is drawn on the screen at its printed width, 72 mm with margins of 4 mm, and its measured height becomes the height of the page.
+
+### Labels and scanning
+
+- `ScanButton` in `src/admin/scan/` is the one camera screen. A place gives it `find`, which turns the text of a code into what it needs, and `onFound`, which says whether to finish, what was added or why it was refused. It is a dialog and not a page, so a half-filled form behind it stays.
+- `zxing-wasm` reads the codes in every browser, because Safari and Firefox have no `BarcodeDetector` of their own. It loads when the camera opens. By default it takes its file from another server, so `read-code.ts` gives it the address of ours. No picture leaves the device.
+- A code counts again only after it was out of view for 1.5 seconds. A code that finishes the work, such as opening a product, ends the reading.
+- The camera stops when the dialog closes, the tab is hidden or an error happens. Browsers open it only on HTTPS and on localhost.
+- A barcode field refuses the link of a label, in the form and in the API.
+- `/products/:id/labels` is for the main role only. The size of the paper, the columns and the size of the code are in one object in `labels-page.tsx`. A variant prints 99 labels at most at a time.
 
 ### Tests
 
