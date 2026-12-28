@@ -7,7 +7,6 @@ import {
     RouterProvider,
     ScrollRestoration,
     useNavigation,
-    useRevalidator,
     useRouteError,
 } from 'react-router';
 import { ApiError } from '../shared/api.ts';
@@ -45,9 +44,16 @@ function NotFound() {
 
 function PageError() {
     const error = useRouteError();
-    const { revalidate, state } = useRevalidator();
     if (error instanceof ApiError && ['not_found', 'invalid_input'].includes(error.code)) return <NotFound />;
-    return <Page>{state === 'loading' ? <LoadingRows /> : <LoadError onRetry={() => void revalidate()} />}</Page>;
+    return (
+        <Page>
+            <LoadError
+                onRetry={() => {
+                    location.reload();
+                }}
+            />
+        </Page>
+    );
 }
 
 function createRouter(sections: Section[], basename: string) {

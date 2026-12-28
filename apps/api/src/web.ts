@@ -31,7 +31,13 @@ export function webRoutes({ db, siteUrl, callApi, folder, loadStore }: WebServic
             c.header('cache-control', 'public, max-age=31536000, immutable');
         },
     });
-    const admin = serveStatic({ root: folder, path: 'admin/index.html' });
+    const admin = serveStatic({
+        root: folder,
+        path: 'admin/index.html',
+        onFound: (_path, c) => {
+            c.header('cache-control', 'no-cache');
+        },
+    });
     const readTemplate = (name: string) => readFile(join(folder, 'store', `${name}.html`), 'utf8');
     return new Hono()
         .use(compress())

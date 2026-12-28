@@ -29,7 +29,7 @@ it.each(['/admin', '/admin/', '/admin/new?c=x&i=1x1', '/admin/new?c=a.b', '/admi
     async (path) => {
         const response = await routes.request(path);
         expect(await response.text()).toBe('admin page');
-        expect(response.headers.get('cache-control')).toBeNull();
+        expect(response.headers.get('cache-control')).toBe('no-cache');
     },
 );
 
