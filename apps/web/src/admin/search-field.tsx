@@ -1,10 +1,11 @@
 import { productLimits } from '@shop/contracts';
-import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { useNavigation, useSearchParams } from 'react-router';
 import { Icon } from '../shared/icon.tsx';
 import { inputStyle } from './field.tsx';
 
 const pause = 300;
+const searching = 'searching';
 
 interface SearchFieldProps {
     readonly label: string;
@@ -14,26 +15,33 @@ interface SearchFieldProps {
 export function SearchField({ label, searched }: SearchFieldProps) {
     const [, setAddress] = useSearchParams();
     const [field, setField] = useState({ text: searched, searched, sent: searched });
-    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const { location: next } = useNavigation();
+    const isLeaving = next !== undefined && next.state !== searching;
 
     if (field.searched !== searched) {
         const text = searched === field.sent ? field.text : searched;
         setField({ text, searched, sent: searched });
     }
 
-    useEffect(
-        () => () => {
-            clearTimeout(timer.current);
-        },
-        [],
-    );
-
-    function search(text: string) {
-        clearTimeout(timer.current);
-        const sent = text.trim();
-        setField((current) => ({ ...current, sent }));
-        setAddress(sent ? { q: sent } : {}, { replace: true });
+    function search() {
+        const sent = field.text.trim();
+        setField({ ...field, sent });
+        setAddress(sent ? { q: sent } : {}, { replace: true, state: searching });
     }
+
+    const searchAfterPause = useEffectEvent(() => {
+        if (!isLeaving) search();
+    });
+
+    useEffect(() => {
+        if (field.text.trim() === field.sent) return;
+        const timer = setTimeout(() => {
+            searchAfterPause();
+        }, pause);
+        return () => {
+            clearTimeout(timer);
+        };
+    }, [field.text, field.sent]);
 
     return (
         <form
@@ -41,7 +49,7 @@ export function SearchField({ label, searched }: SearchFieldProps) {
             className="relative"
             onSubmit={(event) => {
                 event.preventDefault();
-                search(field.text);
+                search();
             }}
         >
             <Icon name="search" className="absolute inset-s-3 top-3.25 size-5.5 text-muted" />
@@ -56,12 +64,7 @@ export function SearchField({ label, searched }: SearchFieldProps) {
                 className={`${inputStyle} ps-11 [&::-webkit-search-cancel-button]:hidden`}
                 value={field.text}
                 onChange={(event) => {
-                    const text = event.target.value;
-                    setField((current) => ({ ...current, text }));
-                    clearTimeout(timer.current);
-                    timer.current = setTimeout(() => {
-                        search(text);
-                    }, pause);
+                    setField({ ...field, text: event.target.value });
                 }}
                 onKeyDown={(event) => {
                     if (event.key === 'Enter') event.currentTarget.select();
