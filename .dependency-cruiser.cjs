@@ -1,16 +1,45 @@
 const modules = '^apps/api/src/modules/';
 
+const allowedImports = {
+    settings: [],
+    users: [],
+    inventory: [],
+    catalog: ['inventory', 'settings', 'users'],
+    orders: ['catalog', 'inventory', 'settings', 'users'],
+    reports: ['catalog', 'inventory', 'orders', 'settings', 'users'],
+    auth: ['users'],
+};
+
+const importDirection = Object.entries(allowedImports).map(([name, allowed]) => ({
+    name: `import-direction-${name}`,
+    comment: 'See "Import direction between modules" in Docs/Architecture.md.',
+    severity: 'error',
+    from: { path: `^apps/api/src/(modules/)?${name}/` },
+    to: {
+        path: '^apps/api/src/(modules/[^/]+|auth)/',
+        pathNot: `^apps/api/src/(modules/)?(${[name, ...allowed].join('|')})/`,
+    },
+}));
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
     forbidden: [
+        ...importDirection,
         { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
         { name: 'no-unresolved', severity: 'error', from: {}, to: { couldNotResolve: true } },
         {
             name: 'module-front-door',
             comment: 'A module is used through its index.ts only.',
             severity: 'error',
-            from: { path: `${modules}([^/]+)/` },
+            from: { path: `${modules}([^/]+)/`, pathNot: '/schema\\.ts$' },
             to: { path: `${modules}[^/]+/`, pathNot: [`${modules}$1/`, `${modules}[^/]+/index\\.ts$`] },
+        },
+        {
+            name: 'schema-imports-schemas-only',
+            comment: 'A schema.ts may import the schema.ts of another module, for a foreign key.',
+            severity: 'error',
+            from: { path: `${modules}([^/]+)/schema\\.ts$` },
+            to: { path: `${modules}[^/]+/`, pathNot: [`${modules}$1/`, `${modules}[^/]+/schema\\.ts$`] },
         },
         {
             name: 'module-front-door-from-outside',
