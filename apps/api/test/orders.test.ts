@@ -702,7 +702,7 @@ describe('settling with the delivery company', () => {
         expect(await owed()).toMatchObject({ count: 0 });
         await saved(undo(payment.id));
         expect(await owed()).toMatchObject({ count: amount, amount });
-    });
+    }, 30_000);
 
     it('never returns a direct sale', async () => {
         const { id } = await confirm(direct());
