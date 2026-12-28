@@ -454,4 +454,3 @@ In no final order:
 - A privacy page, edited in the settings and linked at the bottom of the store: what we keep about customers (phone, address) and staff (email, history), and why. Perhaps with return rules. No terms of use for now.
 - Password sign-in.
 - Electronic payment.
-- The licence.

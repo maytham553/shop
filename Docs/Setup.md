@@ -96,8 +96,8 @@ On the machine, make a folder and download the two files of the shop. **Run this
 ```sh
 mkdir ~/shop
 cd ~/shop
-curl -fLO https://raw.githubusercontent.com/owner/shop/main/deploy/compose.yaml
-curl -fL https://raw.githubusercontent.com/owner/shop/main/deploy/.env.example -o .env
+curl -fLO https://raw.githubusercontent.com/maytham553/shop/main/deploy/compose.yaml
+curl -fL https://raw.githubusercontent.com/maytham553/shop/main/deploy/.env.example -o .env
 chmod 600 .env
 ```
 
@@ -207,11 +207,11 @@ Then print the version you have now, such as `1.2.0`, and write it down:
 sudo docker inspect shop-api-1 --format '{{ index .Config.Labels "org.opencontainers.image.version" }}'
 ```
 
-If the [notes of a version](https://github.com/owner/shop/releases) say that `compose.yaml` changed, download it again. Your settings are in `.env`, and they stay:
+If the [notes of a version](https://github.com/maytham553/shop/releases) say that `compose.yaml` changed, download it again. Your settings are in `.env`, and they stay:
 
 ```sh
 cd ~/shop
-curl -fLO https://raw.githubusercontent.com/owner/shop/main/deploy/compose.yaml
+curl -fLO https://raw.githubusercontent.com/maytham553/shop/main/deploy/compose.yaml
 ```
 
 Then update:
@@ -226,7 +226,7 @@ The shop closes for a moment, finishes the requests that are open, and changes i
 
 If the last command ends with an error, see which part it names, and read its log as in "When something is wrong".
 
-The copy of the data is for the worst case. This guide does not yet explain how to bring it back, so ask for help on the [project's page](https://github.com/owner/shop/issues) and do not delete anything.
+The copy of the data is for the worst case. This guide does not yet explain how to bring it back, so ask for help on the [project's page](https://github.com/maytham553/shop/issues) and do not delete anything.
 
 Go back to the version you had only if the log of `api` says `Failed query`. The change to the database then failed. Such a change is made completely or not at all, so nothing is lost. Add the number you wrote down to `.env`, and start again:
 

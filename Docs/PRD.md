@@ -165,7 +165,7 @@ One page: today, this month and last month, sales per staff member, and what is 
 
 ### Deferred
 
-Several delivery companies, password sign-in, electronic payment and the licence.
+Several delivery companies, password sign-in and electronic payment.
 
 A public link where a customer follows their order without signing in. The link holds a long random code instead of the order number, so nobody can guess someone else's order, and it shows neither the phone nor the address.
 
