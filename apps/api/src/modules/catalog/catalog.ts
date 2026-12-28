@@ -111,6 +111,10 @@ async function listOptions(db: Database, productId: number) {
     };
 }
 
+export function variantLabel(color: string | null, value: string | null) {
+    return [color, value].filter(Boolean).join(' · ');
+}
+
 export async function listVariants(db: Database, productId: number) {
     const rows = await db
         .select({
@@ -129,7 +133,7 @@ export async function listVariants(db: Database, productId: number) {
         .orderBy(asc(variants.colorId), asc(variants.valueId));
     return rows.map(({ color, value, ...variant }) => ({
         ...variant,
-        label: [color, value].filter(Boolean).join(' · '),
+        label: variantLabel(color, value),
     }));
 }
 

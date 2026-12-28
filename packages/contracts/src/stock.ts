@@ -7,9 +7,9 @@ export const stockLimits = { quantity: 100_000, note: 200 } as const;
 
 export const lowStock = 3;
 
-const quantitySchema = z.int().nonnegative().max(stockLimits.quantity);
+export const quantitySchema = z.int().nonnegative().max(stockLimits.quantity);
 
-function eachVariantOnce(lines: { variantId: number }[]) {
+export function eachVariantOnce(lines: { variantId: number }[]) {
     return new Set(lines.map(({ variantId }) => variantId)).size === lines.length;
 }
 
