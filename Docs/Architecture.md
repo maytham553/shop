@@ -186,7 +186,7 @@ These are hard to change after building, so no feature decides them again.
 - Any address under `/admin/` without a dot opens the admin page, so links open and refresh directly. An address with a dot is a file, and a missing one gives 404.
 - A value inside a text is written `{n}` in the language file and passed by name: `translate('left', { n: 3 })`.
 - Admin navigation and data loading use React Router. A tab and its pages are added in `src/admin/sections.ts`.
-- A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. The store uses ordinary links.
+- A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. A money field goes inside a `<form>` saved by a submit button, without `noValidate`, because only that check stops an unclear amount from being saved as empty. The store uses ordinary links.
 - Long lists load 50 rows, and the rest while scrolling.
 - The store shows customers the quantity left up to 20 only, not the real number.
 - `SITE_URL` in the environment is used for CSRF, the Google return address, links and QR codes.
