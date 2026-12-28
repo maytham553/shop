@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../confirm-dialog.tsx';
 import { Fact, Facts } from '../facts.tsx';
 import { Page } from '../page.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
+import { splitStyle } from '../split.ts';
 import { useIsMain } from '../user.ts';
 import { History } from './history.tsx';
 import type { loadProductPage, Product } from './load.ts';
@@ -120,9 +121,7 @@ export function ProductPage() {
                 </Notice>
             )}
             {product.wholesale === null && !product.deleted && <Notice icon="info">{translate('item.nostock')}</Notice>}
-            <div
-                className={`grid gap-6 ${isMain ? 'lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-8' : 'max-w-180'}`}
-            >
+            <div className={isMain ? splitStyle : 'grid max-w-180 gap-6'}>
                 <Details {...product} />
                 {isMain && <Actions id={product.id} deleted={product.deleted} />}
                 {history.length > 0 && <History productId={product.id} first={history} />}

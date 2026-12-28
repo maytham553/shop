@@ -31,7 +31,7 @@ export function MoneyField({ label, hint, error, required, value, onChange }: Mo
                 <UnitInput
                     unit={currencySymbol(language, shop)}
                     required={required}
-                    ref={(input) => input?.setCustomValidity(problem)}
+                    ref={(input) => input?.setCustomValidity(problem || (error ?? ''))}
                     inputMode={decimals === 0 ? 'numeric' : 'decimal'}
                     autoComplete="off"
                     value={typed ?? amountText(value, decimals, !focused)}

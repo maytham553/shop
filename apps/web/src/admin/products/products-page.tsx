@@ -1,6 +1,4 @@
 import { Link, useLoaderData } from 'react-router';
-import { lowStock } from '@shop/contracts';
-import { Badge } from '../../shared/badge.tsx';
 import { buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
@@ -12,18 +10,8 @@ import { Page } from '../page.tsx';
 import { Row, Rows } from '../rows.tsx';
 import { SearchField } from '../search-field.tsx';
 import { useIsMain } from '../user.ts';
+import { Left } from './left.tsx';
 import { loadProducts, type ListedProduct, type loadProductsPage } from './load.ts';
-
-interface LeftProps {
-    readonly left: number;
-}
-
-function Left({ left }: LeftProps) {
-    const translate = useTranslate();
-    if (left === 0) return <Badge tone="danger">{translate('store.out')}</Badge>;
-    const text = translate('left', { n: left });
-    return left <= lowStock ? <Badge tone="warn">{text}</Badge> : <span className="text-sm text-muted">{text}</span>;
-}
 
 function ProductRow({ id, name, price, picture, left, wholesale, variant }: Readonly<ListedProduct>) {
     const translate = useTranslate();
