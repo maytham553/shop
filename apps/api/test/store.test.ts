@@ -20,19 +20,25 @@ let app: ReturnType<typeof createTestApp>;
 let main: Awaited<ReturnType<typeof signInAs>>;
 let lastId = 0;
 
+type CallApi = Parameters<typeof webRoutes>[0]['callApi'];
+
+function storeRoutes(callApi: CallApi) {
+    return webRoutes({
+        db: database.db,
+        siteUrl,
+        callApi,
+        folder: fileURLToPath(web),
+        loadStore: () => import(new URL('src/store/server.tsx', web).pathname) as Promise<StoreServer>,
+    });
+}
+
 beforeAll(async () => {
     database = await startDatabase();
     await openShop(database.db);
     app = createTestApp(database);
     app.route(
         '/',
-        webRoutes({
-            db: database.db,
-            siteUrl,
-            callApi: (path) => app.request(path),
-            folder: fileURLToPath(web),
-            loadStore: () => import(new URL('src/store/server.tsx', web).pathname) as Promise<StoreServer>,
-        }),
+        storeRoutes((path) => app.request(path)),
     );
     main = await signInAs(app, database.db, 'main');
 });
@@ -272,6 +278,22 @@ describe('products page', () => {
         expect(await open('/?q=+')).toContain('Loudspeaker');
     });
 
+    it.each([
+        ['/?q=%E0%A4%A', 200],
+        ['/?q=%', 200],
+        [`/?q=${'x'.repeat(5000)}`, 404],
+        ['/?q=%00', 404],
+        ['/?before=abc', 404],
+        ['/?before=-1', 404],
+        ['/?before=99999999999', 404],
+        ['/%E0%A4%A', 404],
+        ['/products/%E0%A4%A', 404],
+        ['/products/a%2Fb', 404],
+        ['/products/1/2', 404],
+    ])('answers the broken address %s with a page', async (address, status) => {
+        expect(await open(address, status)).toContain('</html>');
+    });
+
     it('leads to every product through ordinary links', async () => {
         while (lastId < pageSize * 2 + 1) await add();
         const hidden = new Set(await deletedIds());
@@ -312,19 +334,25 @@ describe('the shop', () => {
 
     it('answers 500 with the error page when the products cannot be read', async () => {
         vi.spyOn(console, 'error').mockReturnValue();
-        const broken = webRoutes({
-            db: database.db,
-            siteUrl,
-            callApi: (path) => (path.includes('products') ? new Response(null, { status: 500 }) : app.request(path)),
-            folder: fileURLToPath(web),
-            loadStore: () => import(new URL('src/store/server.tsx', web).pathname) as Promise<StoreServer>,
-        });
+        const broken = storeRoutes((path) =>
+            path.includes('products') ? new Response(null, { status: 500 }) : app.request(path),
+        );
         const response = await broken.request('/?q=watch');
         expect(response.status).toBe(500);
         const html = await response.text();
         expect(html).toContain('Example');
         expect(html).toContain('Could not connect');
         expect(html).toContain('href="/?q=watch"');
+    });
+
+    it('has an error page that needs neither the database nor the settings', async () => {
+        vi.spyOn(console, 'error').mockReturnValue();
+        const broken = storeRoutes(() => Promise.reject(new Error('no database')));
+        const response = await broken.request('/products/1', { headers: { 'accept-language': 'ar-IQ,ar;q=0.9' } });
+        expect(response.status).toBe(500);
+        const html = await response.text();
+        expect(html).toContain('<html lang="ar" dir="rtl">');
+        expect(html).toContain('تعذّر الاتصال');
     });
 
     it('is closed before the first setup, and search engines do not save that page', async () => {

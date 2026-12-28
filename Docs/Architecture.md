@@ -111,7 +111,7 @@ How the store is rendered:
 
 - `renderStore` in `apps/web/src/store/server.tsx` turns a request into a complete page. It reads its data through the `/api/public/` routes, inside the same process, so a page cannot show more than those routes answer.
 - `apps/web/store/` holds two HTML templates: `page.html` without a script, and `product.html` with the script of the product page. Vite writes the names of the built files into them.
-- In production, `src/web.ts` in the API loads the built `renderStore` from `apps/web/dist/server`. In development, a plugin in `apps/web/vite.config.ts` calls the same function from its source, and every edit reloads the page. `pnpm build` makes both the browser files and the server file.
+- In production, `src/web.ts` in the API loads the built `renderStore` from `apps/web/dist/server`. In development, a plugin in `apps/web/vite.config.ts` calls the same function from its source, and every edit reloads the page. `pnpm build` makes both the browser files and the server file. `src/start.ts`, the start of production, opens the store once and stops with a message if the build is missing or too old to work.
 - Only the product view runs in the browser, to change the color and value without loading a page. Its data is in `data-island`, so everything there is public. Each color and value is also an ordinary link to its variant, which works before the script arrives.
 - The browser keeps the price text that the server wrote, because browsers write some currencies differently.
 - A page is never cached. A file with a hash in its name, and the font, are kept forever, so a new font file needs a new name.

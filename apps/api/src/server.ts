@@ -34,6 +34,8 @@ app.route(
     }),
 );
 
-serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
-    console.info(`Shop is running on http://localhost:${String(port)}`);
-});
+export function listen() {
+    serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
+        console.info(`Shop is running on http://localhost:${String(port)}`);
+    });
+}

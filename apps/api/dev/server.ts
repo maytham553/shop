@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { setSessionCookie } from '../src/auth/index.ts';
 import { startSession } from '../src/modules/users/index.ts';
 import { users } from '../src/modules/users/schema.ts';
-import { app, config, db } from '../src/server.ts';
+import { app, config, db, listen } from '../src/server.ts';
 
 const path = '/api/public/test-sign-in';
 
@@ -20,4 +20,5 @@ app.get(`${path}/:id`, async (c) => {
     return c.redirect('/admin/');
 });
 
+listen();
 console.info(`Test sign-in: ${config.SITE_URL}${path}`);
