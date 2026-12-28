@@ -1,3 +1,4 @@
+import type { LowPage } from '@shop/contracts';
 import type { Database } from '../../db/index.ts';
 import { countLow, listLow } from '../catalog/index.ts';
 import { sumLosses } from '../inventory/index.ts';
@@ -7,24 +8,27 @@ import { userNames } from '../users/index.ts';
 
 type Sales = Awaited<ReturnType<typeof sumSales>>;
 
+const oneMoment = { isolationLevel: 'repeatable read', accessMode: 'read only' } as const;
+
 export async function getReport(db: Database) {
-    return db.transaction(
-        async (tx) => {
-            const starts = await getPeriodStarts(tx);
-            const today = await sumSales(tx, starts.today);
-            const month = await sumSales(tx, starts.month);
-            const lastMonth = await sumSales(tx, starts.lastMonth, starts.month);
-            return {
-                today: { ...addUp(today), losses: await sumLosses(tx, starts.today) },
-                month: { ...addUp(month), losses: await sumLosses(tx, starts.month) },
-                lastMonth: { ...addUp(lastMonth), losses: await sumLosses(tx, starts.lastMonth, starts.month) },
-                owed: (await readOwed(tx)).amount,
-                staff: await listStaff(tx, today, month, lastMonth),
-                low: { count: await countLow(tx), first: await listLow(tx) },
-            };
-        },
-        { isolationLevel: 'repeatable read', accessMode: 'read only' },
-    );
+    return db.transaction(async (tx) => {
+        const starts = await getPeriodStarts(tx);
+        const today = await sumSales(tx, starts.today);
+        const month = await sumSales(tx, starts.month);
+        const lastMonth = await sumSales(tx, starts.lastMonth, starts.month);
+        return {
+            today: { ...addUp(today), losses: await sumLosses(tx, starts.today) },
+            month: { ...addUp(month), losses: await sumLosses(tx, starts.month) },
+            lastMonth: { ...addUp(lastMonth), losses: await sumLosses(tx, starts.lastMonth, starts.month) },
+            owed: (await readOwed(tx)).amount,
+            staff: await listStaff(tx, today, month, lastMonth),
+            low: { count: await countLow(tx), first: await listLow(tx) },
+        };
+    }, oneMoment);
+}
+
+export async function getNextLow(db: Database, last: LowPage) {
+    return db.transaction((tx) => listLow(tx, last), oneMoment);
 }
 
 function addUp(staff: Sales) {

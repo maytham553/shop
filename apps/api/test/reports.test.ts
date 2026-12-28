@@ -325,14 +325,14 @@ it('lists what is sold out or running low, the fewest first', async () => {
 
 it('lists every low variant once over the pages, also when the last one shown leaves the list', async () => {
     const colors = Array.from({ length: 20 }, (_, index) => `Color ${String(index)}`);
-    const live: number[] = [];
+    const live: { id: number; left: number }[] = [];
     for (let productId = 11; productId <= 17; productId += 1) {
         const added = await addProduct(productId, 'Phone', colors);
-        const lines = added.map((variantId) => ({ variantId, quantity: 2 }));
+        const lines = added.map((variantId) => ({ variantId, quantity: 1 + (variantId % 3) }));
         const stock = { code: randomUUID(), price: 10_000, note: '', lines };
         await saved(sendJson(main, 'POST', `/api/main/products/${String(productId)}/stock`, stock));
         if (productId === 14) await saved(sendJson(main, 'DELETE', '/api/main/products/14'));
-        else live.push(...added);
+        else live.push(...lines.map(({ variantId, quantity }) => ({ id: variantId, left: quantity })));
     }
     const { low } = await report();
     expect(low.count).toBe(120);
@@ -340,12 +340,12 @@ it('lists every low variant once over the pages, also when the last one shown le
     const next = async ({ left, id }: Low) =>
         (await read<{ low: Low[] }>(`/api/main/reports/low?left=${String(left)}&after=${String(id)}`)).low;
     const last = low.first.at(-1) as Low;
-    await stockIn(10_000, 2, last.id, last.productId);
+    await stockIn(10_000, 3, last.id, last.productId);
     const second = await next(last);
     const third = await next(second.at(-1) as Low);
     expect([low.first.length, second.length, third.length]).toEqual([50, 50, 20]);
-    const shown = [...low.first, ...second, ...third].map(({ id }) => id);
-    expect(shown).toEqual(live.toSorted((a, b) => a - b));
+    const shown = [...low.first, ...second, ...third].map(({ id, left }) => ({ id, left }));
+    expect(shown).toEqual(live.toSorted((a, b) => a.left - b.left || a.id - b.id));
     expect(await next(third.at(-1) as Low)).toEqual([]);
 });
 
