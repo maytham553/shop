@@ -1,0 +1,33 @@
+import type { SaleVariant } from './load.ts';
+
+export interface DraftLine {
+    variant: SaleVariant;
+    quantity: number;
+    oldPrice: number | null;
+}
+
+export function addVariant(lines: DraftLine[], variant: SaleVariant) {
+    const line = lines.find((known) => known.variant.id === variant.id);
+    if (!line) return variant.left > 0 ? [...lines, { variant, quantity: 1, oldPrice: null }] : lines;
+    const quantity = Math.max(line.quantity, Math.min(line.quantity + 1, variant.left));
+    return refreshLines(changeQuantity(lines, variant.id, quantity), [variant]);
+}
+
+export function changeQuantity(lines: DraftLine[], variantId: number, quantity: number) {
+    return lines
+        .map((line) => (line.variant.id === variantId ? { ...line, quantity } : line))
+        .filter((line) => line.quantity > 0);
+}
+
+export function refreshLines(lines: DraftLine[], variants: SaleVariant[]) {
+    return lines.map((line) => {
+        const variant = variants.find(({ id }) => id === line.variant.id);
+        if (!variant) return line;
+        const samePrice = variant.price === line.variant.price;
+        return { ...line, variant, oldPrice: samePrice ? line.oldPrice : line.variant.price };
+    });
+}
+
+export function priceAfter(goods: number, discount: number | null) {
+    return discount === null || discount > goods ? null : goods - discount;
+}

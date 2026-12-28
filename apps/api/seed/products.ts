@@ -64,7 +64,7 @@ interface SampleStock {
 export async function addProducts(db: Database, storage: Storage, userId: number) {
     const [existing] = await db.select().from(products).limit(1);
     const [shop] = await db.select().from(shopSettings);
-    if (existing || !shop) return;
+    if (existing || !shop) return false;
     for (const { colors, values = [], stock = [], ...sample } of samples) {
         const { id, pictures } = await addDrawings(
             db,
@@ -88,6 +88,7 @@ export async function addProducts(db: Database, storage: Storage, userId: number
         });
         await addSampleStock(db, id, stock, userId);
     }
+    return true;
 }
 
 async function addSampleStock(db: Database, productId: number, stock: SampleStock[], userId: number) {

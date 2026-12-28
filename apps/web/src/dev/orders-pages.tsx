@@ -54,7 +54,7 @@ export function OrdersPage() {
                 <Row title={translate('status.out')} end={<Badge tone="warn">{translate('status.out')}</Badge>} />
                 <Row title={translate('status.paid')} end={<Badge tone="ok">{translate('status.paid')}</Badge>} />
                 <Row title={translate('store.out')} end={<Badge tone="danger">{translate('store.out')}</Badge>} />
-                <Row title={translate('status.off')} end={<Badge>{translate('status.off')}</Badge>} />
+                <Row title={translate('status.cancelled')} end={<Badge>{translate('status.cancelled')}</Badge>} />
                 <Row to="/pictures" title={translate('item.pictures')} end={<Icon name="go" />} />
                 <Row to="/broken" title={translate('error.title')} end={<Icon name="go" />} />
                 <Row to="/no-such-page" title={translate('missing.title')} end={<Icon name="go" />} />
@@ -78,7 +78,7 @@ export function OrderPage() {
         >
             {cancelled && (
                 <Notice tone="ok" icon="check">
-                    {translate('status.off')}
+                    {translate('status.cancelled')}
                 </Notice>
             )}
             <Card>

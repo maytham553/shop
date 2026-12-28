@@ -7,6 +7,7 @@ import {
     productChangesSchema,
     productPageSchema,
     productSearchSchema,
+    saleVariantsSchema,
     stockInSchema,
     wholesaleSchema,
 } from '@shop/contracts';
@@ -20,6 +21,7 @@ import { getProduct, getProductToEdit, listDeletedProducts, listProducts, withSt
 import { addPicture, addProduct, changeProduct, deleteProduct, restoreProduct } from './editing.ts';
 import { listHistory } from './history.ts';
 import { getPublicProduct, listPublicProducts, searchPublicProducts } from './public.ts';
+import { findSaleVariants, listSaleVariants } from './sale.ts';
 import { findProducts } from './search.ts';
 import { addProductStock, correctProductCounts, getBatch } from './stock.ts';
 
@@ -55,6 +57,18 @@ export function catalogRoutes(db: Database) {
             '/search',
             defineHandler({ query: productSearchSchema })(async (c, { query }) => ({
                 products: await withStock(db, await findProducts(db, query.q), c.var.user.role),
+            })),
+        )
+        .get(
+            '/variants',
+            defineHandler({ query: saleVariantsSchema })(async (_c, { query }) => ({
+                variants: await listSaleVariants(db, query.ids),
+            })),
+        )
+        .get(
+            '/variants/search',
+            defineHandler({ query: productSearchSchema })(async (_c, { query }) => ({
+                variants: await findSaleVariants(db, query.q),
             })),
         )
         .get(

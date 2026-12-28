@@ -75,7 +75,7 @@ describe('first setup', () => {
         expect(await closed.json()).toEqual({ shop: null, picturesUrl: 'https://pictures.example' });
 
         expect((await setUp()).status).toBe(204);
-        expect(await readShop()).toEqual({ ...setup, currencyDecimals: 0, accent: 'blue' });
+        expect(await readShop()).toEqual({ ...setup, currencyDecimals: 0, deliveryFee: 0, accent: 'blue' });
         expect(await readSettings()).toMatchObject({ deliveryFee: 0, cancelDays: 3, currencyLocked: false });
     });
 

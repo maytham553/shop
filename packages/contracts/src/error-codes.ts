@@ -16,6 +16,8 @@ export const errorCodes = [
     'count_changed',
     'stock_in_needed',
     'not_enough_stock',
+    'product_deleted',
+    'price_changed',
     'user_exists',
     'unexpected',
 ] as const;

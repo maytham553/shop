@@ -95,5 +95,12 @@ export const productPageSchema = z.object({ before: idInAddressSchema.optional()
 
 export const productSearchSchema = z.object({ q: textSchema.min(1).max(productLimits.search) });
 
+export const saleVariantsSchema = z.object({
+    ids: z
+        .string()
+        .transform((ids) => ids.split(','))
+        .pipe(z.array(idInAddressSchema)),
+});
+
 export type NewProduct = z.infer<typeof newProductSchema>;
 export type ProductChanges = z.infer<typeof productChangesSchema>;

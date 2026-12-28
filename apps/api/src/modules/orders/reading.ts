@@ -1,0 +1,98 @@
+import { goodsPrice, pageSize, type OrderState, type Role } from '@shop/contracts';
+import { and, asc, count, desc, eq, lt, or, sql, type SQL } from 'drizzle-orm';
+import type { Database } from '../../db/index.ts';
+import { AppError } from '../../errors.ts';
+import { listSaleVariants } from '../catalog/index.ts';
+import { orderCosts } from '../inventory/index.ts';
+import { userNames } from '../users/index.ts';
+import { orderHistory, orderLines, orders } from './schema.ts';
+
+export async function listOrders(db: Database, state: OrderState, before?: number) {
+    const older = before === undefined ? undefined : lt(orders.id, before);
+    return readOrders(db, and(eq(orders.state, state), older), desc(orders.id));
+}
+
+export async function searchOrders(db: Database, typed: string) {
+    const digits = typed.replace(/^\+?0*/, '');
+    if (!/^\d+$/.test(digits)) return [];
+    const isNumber = sql`${orders.id}::text = ${digits}`;
+    const hasPhone = sql`(strpos(${orders.phone}, ${digits}) > 0
+        or right(${digits}, length(ltrim(${orders.phone}, '+0'))) = ltrim(${orders.phone}, '+0'))`;
+    return readOrders(db, or(isNumber, hasPhone), desc(isNumber), desc(orders.id));
+}
+
+async function readOrders(db: Database, wanted: SQL | undefined, ...order: SQL[]) {
+    return db
+        .select({
+            id: orders.id,
+            kind: orders.kind,
+            state: orders.state,
+            phone: orders.phone,
+            place: orders.place,
+            total: sql`${orders.price} + ${orders.deliveryFee}`.mapWith(Number),
+            at: orderHistory.at,
+        })
+        .from(orders)
+        .innerJoin(orderHistory, and(eq(orderHistory.orderNumber, orders.id), eq(orderHistory.kind, 'created')))
+        .where(wanted)
+        .orderBy(...order)
+        .limit(pageSize);
+}
+
+export async function countOrders(db: Database): Promise<Partial<Record<OrderState, number>>> {
+    const rows = await db.select({ state: orders.state, count: count() }).from(orders).groupBy(orders.state);
+    return Object.fromEntries(rows.map((row) => [row.state, row.count]));
+}
+
+export async function getOrder(db: Database, id: number, role: Role) {
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    if (!order) throw new AppError('not_found');
+    const { kind, state, phone, place, price, deliveryFee } = order;
+    const lines = await listLines(db, id);
+    const goods = goodsPrice(lines);
+    const seesProfit = role === 'main' && state !== 'cancelled';
+    const cost = seesProfit ? ((await orderCosts(db, [id])).get(id) ?? 0) : 0;
+    return {
+        id,
+        kind,
+        state,
+        phone,
+        place,
+        lines,
+        goods,
+        discount: goods - price,
+        deliveryFee,
+        total: price + deliveryFee,
+        history: await listHistory(db, id),
+        ...(seesProfit && { cost, profit: price - cost }),
+    };
+}
+
+async function listLines(db: Database, orderNumber: number) {
+    const { variantId, name, label, price, quantity } = orderLines;
+    const lines = await db
+        .select({ variantId, name, label, price, quantity })
+        .from(orderLines)
+        .where(eq(orderLines.orderNumber, orderNumber))
+        .orderBy(asc(orderLines.id));
+    const variants = await listSaleVariants(
+        db,
+        lines.map((line) => line.variantId),
+    );
+    const pictures = new Map(variants.map(({ id, picture }) => [id, picture]));
+    return lines.map((line) => ({ ...line, picture: pictures.get(line.variantId) ?? '' }));
+}
+
+async function listHistory(db: Database, orderNumber: number) {
+    const { id, kind, userId, at } = orderHistory;
+    const rows = await db
+        .select({ id, kind, userId, at })
+        .from(orderHistory)
+        .where(eq(orderHistory.orderNumber, orderNumber))
+        .orderBy(desc(orderHistory.id));
+    const names = await userNames(
+        db,
+        rows.map((row) => row.userId),
+    );
+    return rows.map(({ userId: by, ...row }) => ({ ...row, by: names.get(by) }));
+}

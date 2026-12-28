@@ -17,11 +17,14 @@ interface RowProps {
     readonly title: ReactNode;
     readonly detail?: ReactNode;
     readonly end?: ReactNode;
+    readonly action?: ReactNode;
+    readonly onPress?: () => void;
+    readonly disabled?: boolean;
 }
 
 const rowStyle = 'flex min-h-16 items-center gap-3 py-3';
 
-export function Row({ to, start, title, detail, end }: RowProps) {
+export function Row({ to, start, title, detail, end, action, onPress, disabled }: RowProps) {
     const content = (
         <>
             {start}
@@ -30,17 +33,35 @@ export function Row({ to, start, title, detail, end }: RowProps) {
                 {detail && <div className="wrap-anywhere text-muted">{detail}</div>}
             </div>
             {end && <div className="grid flex-none justify-items-end gap-1 text-end">{end}</div>}
+            {action}
         </>
     );
-    return (
-        <li>
-            {to ? (
+    if (to) {
+        return (
+            <li>
                 <Link to={to} className={`group ${rowStyle}`}>
                     {content}
                 </Link>
-            ) : (
-                <div className={rowStyle}>{content}</div>
-            )}
+            </li>
+        );
+    }
+    if (onPress) {
+        return (
+            <li>
+                <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={onPress}
+                    className={`group w-full text-start disabled:opacity-45 ${rowStyle}`}
+                >
+                    {content}
+                </button>
+            </li>
+        );
+    }
+    return (
+        <li>
+            <div className={rowStyle}>{content}</div>
         </li>
     );
 }

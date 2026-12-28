@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { tones, type Tone } from './tone.ts';
 
 interface BadgeProps {
-    readonly tone?: Tone;
+    readonly tone?: Tone | undefined;
     readonly children: ReactNode;
 }
 

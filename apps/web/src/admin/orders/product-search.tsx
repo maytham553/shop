@@ -1,0 +1,110 @@
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useTranslate } from '../../shared/context.tsx';
+import { Icon } from '../../shared/icon.tsx';
+import { Money } from '../../shared/money.tsx';
+import { Notice } from '../../shared/notice.tsx';
+import { Picture } from '../../shared/picture.tsx';
+import { Left } from '../products/left.tsx';
+import { Row, Rows } from '../rows.tsx';
+import { ErrorNotice, useSaving } from '../saving.tsx';
+import { SearchInput, searchPause } from '../search-field.tsx';
+import { findVariants, type SaleVariant } from './load.ts';
+
+interface ProductSearchProps {
+    readonly canAdd: (variant: SaleVariant) => boolean;
+    readonly onAdd: (variant: SaleVariant) => void;
+}
+
+export function ProductSearch({ canAdd, onAdd }: ProductSearchProps) {
+    const translate = useTranslate();
+    const searching = useSaving();
+    const input = useRef<HTMLInputElement>(null);
+    const latest = useRef('');
+    const [text, setText] = useState('');
+    const [found, setFound] = useState<SaleVariant[] | null>(null);
+
+    function type(typed: string) {
+        latest.current = typed;
+        setText(typed);
+        if (!typed.trim()) setFound(null);
+    }
+
+    function add(variant: SaleVariant) {
+        onAdd(variant);
+        type('');
+        input.current?.focus();
+    }
+
+    async function search(typed: string, pressedEnter: boolean) {
+        const variants = await findVariants(typed.trim());
+        const isLatest = latest.current === typed;
+        const [only, ...others] = variants;
+        if (pressedEnter && only && others.length === 0 && canAdd(only)) {
+            onAdd(only);
+            if (isLatest) type('');
+        } else if (isLatest) {
+            setFound(variants);
+        }
+    }
+
+    const searchAfterPause = useEffectEvent(() => {
+        void searching.run(() => search(text, false));
+    });
+
+    useEffect(() => {
+        if (!text.trim()) return;
+        const timer = setTimeout(() => {
+            searchAfterPause();
+        }, searchPause);
+        return () => {
+            clearTimeout(timer);
+        };
+    }, [text]);
+
+    return (
+        <div className="grid gap-3">
+            <SearchInput
+                ref={input}
+                autoFocus
+                label={translate('order.add')}
+                value={text}
+                onType={type}
+                onSearch={() => {
+                    if (text.trim()) void searching.run(() => search(text, true));
+                }}
+            />
+            <ErrorNotice error={searching.error} />
+            {found?.length === 1 && !found.every(canAdd) && (
+                <Notice tone="warn">{translate('error.not_enough_stock')}</Notice>
+            )}
+            {found?.length === 0 && (
+                <p role="status" className="py-2 text-muted">
+                    {translate('store.none')}
+                </p>
+            )}
+            {found && found.length > 0 && (
+                <Rows>
+                    {found.map((variant) => (
+                        <Row
+                            key={variant.id}
+                            onPress={() => {
+                                add(variant);
+                            }}
+                            disabled={!canAdd(variant)}
+                            start={<Picture path={variant.picture} alt="" use="thumb" />}
+                            title={<bdi>{variant.name}</bdi>}
+                            detail={variant.label && <bdi>{variant.label}</bdi>}
+                            end={
+                                <>
+                                    <Money amount={variant.price} className="font-semibold" />
+                                    <Left left={variant.left} />
+                                </>
+                            }
+                            action={<Icon name="plus" />}
+                        />
+                    ))}
+                </Rows>
+            )}
+        </div>
+    );
+}

@@ -39,6 +39,7 @@ export type ShopSettings = z.infer<typeof shopSettingsSchema>;
 export interface Shop extends ShopSetup {
     currencyDecimals: number;
     accent: AccentColor;
+    deliveryFee: number;
 }
 
 export interface Currency {
