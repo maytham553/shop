@@ -266,7 +266,7 @@ These are hard to change after building, so no feature decides them again.
 
 - `ScanButton` in `src/admin/scan/` is the one camera screen. A place gives it `find`, which turns the text of a code into what it needs, and `onFound`, which says whether to finish, what was added or why it was refused. It is a dialog and not a page, so a half-filled form behind it stays.
 - `zxing-wasm` reads the codes in every browser, because Safari and Firefox have no `BarcodeDetector` of their own. It loads when the camera opens. By default it takes its file from another server, so `read-code.ts` gives it the address of ours. No picture leaves the device.
-- A code counts again only after it was out of view for 1.5 seconds. The time of a request does not count. A code that finishes the work, such as opening a product, ends the reading.
+- A code counts again only after it was out of view for 1.5 seconds. The time of a request does not count. Coming back to a hidden tab starts again, so a code that is still in view counts once more. A code that finishes the work, such as opening a product, ends the reading.
 - The camera stops when the dialog closes, the tab is hidden or an error happens. Browsers open it only on HTTPS and on localhost.
 - A barcode field refuses the link of a label, in the form and in the API.
 - `/products/:id/labels` is for the main role only. The size of the paper, the columns and the size of the code are in one object in `labels-page.tsx`. A variant prints 99 labels at most at a time.
