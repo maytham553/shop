@@ -225,6 +225,10 @@ it('gives each order to the person who created it, the highest first', async () 
         ['main@example.com', 20_000],
     ]);
     expect(month.sales).toBe(55_000);
+
+    await confirmedAt(id, sql`${startOf('day')} - interval '1 second'`);
+    const soldToday = (await report()).staff.filter(({ today }) => today > 0);
+    expect(soldToday.map((person) => [person.name, person.today])).toEqual([['main@example.com', 20_000]]);
 });
 
 it('owes what was delivered and not paid, whatever its month, without the fee', async () => {
