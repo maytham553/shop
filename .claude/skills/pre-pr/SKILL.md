@@ -18,7 +18,7 @@ If it fails, stop. Report what failed and where. Never bypass it with `--no-veri
 ## 2. Read the change
 
 ```bash
-git diff "$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse main)"
+git diff "$(git merge-base HEAD $(git for-each-ref --format='%(refname)' refs/heads/main refs/remotes/origin/main))"
 git status --short
 ```
 
