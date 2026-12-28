@@ -184,6 +184,44 @@ describe('settings', () => {
     });
 });
 
+describe('icon', () => {
+    async function readIcon() {
+        const response = await app.request('/api/public/shop/icon');
+        expect(response.headers.get('content-type')).toBe('image/svg+xml');
+        return response.text();
+    }
+
+    it('is a plain shape before the first setup', async () => {
+        expect(await readIcon()).toMatch(/<rect [^>]*fill="#1746c7".*<text [^>]*><\/text>/s);
+    });
+
+    it.each([
+        ['Example', 'E'],
+        ['محلي', 'م'],
+        ['<script>', '&lt;'],
+        ['& Sons', '&amp;'],
+        ['👨‍👩‍👧 Family', '👨‍👩‍👧'],
+        ['e\u0301clair', 'e\u0301'],
+        ['\u200fمحلي', 'م'],
+    ])('shows the first letter of "%s" on the color of the shop', async (name, letter) => {
+        await setUp();
+        await save({ ...settings, name, logo: null });
+        const icon = await readIcon();
+        expect(icon).toContain('fill="#0b6b57"');
+        expect(icon).toContain(`>${letter}</text>`);
+    });
+
+    it('shows the logo when there is one', async () => {
+        const storage = memoryStorage();
+        await storage.upload('shop/0123456789ab/240.webp', Buffer.from('picture'));
+        await setUp({ ...setup, logo: 'shop/0123456789ab' });
+        const response = await createTestApp({ ...database, storage }).request('/api/public/shop/icon');
+        const icon = await response.text();
+        expect(icon).toContain(`href="data:image/webp;base64,${Buffer.from('picture').toString('base64')}"`);
+        expect(icon).not.toContain('<text');
+    });
+});
+
 describe('currency', () => {
     beforeEach(() => setUp());
 

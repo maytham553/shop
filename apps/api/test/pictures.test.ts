@@ -50,6 +50,7 @@ describe('local storage', () => {
         const storage = localStorage(folder);
         await storage.upload('products/12/k7x2m9/240.webp', Buffer.from('picture'));
 
+        expect((await storage.read('products/12/k7x2m9/240.webp')).toString()).toBe('picture');
         const response = await localPictureRoutes(folder).request(`${storage.url}/products/12/k7x2m9/240.webp`);
         expect(response.headers.get('content-type')).toBe('image/webp');
         expect(await response.text()).toBe('picture');
@@ -65,14 +66,15 @@ describe('S3 storage', () => {
         request.on('end', () => {
             const { method, url, headers } = request;
             received.push({ method, url, headers, body: Buffer.concat(chunks).toString() });
-            response.writeHead(status).end();
+            response.writeHead(status).end('picture');
         });
     });
 
     function connectStorage() {
+        const address = `http://localhost:${String((server.address() as AddressInfo).port)}`;
         return s3Storage({
-            PICTURES_URL: 'https://pictures.example',
-            S3_ENDPOINT: `http://localhost:${String((server.address() as AddressInfo).port)}`,
+            PICTURES_URL: `${address}/public`,
+            S3_ENDPOINT: address,
             S3_REGION: 'auto',
             S3_BUCKET: 'shop',
             S3_ACCESS_KEY_ID: 'id',
@@ -111,8 +113,16 @@ describe('S3 storage', () => {
         });
     });
 
+    it('reads a picture from its public address, without a key', async () => {
+        status = 200;
+        expect((await connectStorage().read('shop/p4d8q1/240.webp')).toString()).toBe('picture');
+        expect(received[0]).toMatchObject({ method: 'GET', url: '/public/shop/p4d8q1/240.webp' });
+        expect(received[0]?.headers).not.toHaveProperty('authorization');
+    });
+
     it('fails when the file is refused', async () => {
         status = 403;
         await expect(connectStorage().upload('a.webp', Buffer.from('picture'))).rejects.toThrow(/403/);
+        await expect(connectStorage().read('a.webp')).rejects.toThrow(/403/);
     });
 });

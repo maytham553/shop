@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
@@ -14,6 +14,7 @@ export function localStorage(folder: string): Storage {
             await mkdir(dirname(file), { recursive: true });
             await writeFile(file, content);
         },
+        read: (path) => readFile(join(folder, path)),
     };
 }
 

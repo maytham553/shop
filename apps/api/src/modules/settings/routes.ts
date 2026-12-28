@@ -7,13 +7,21 @@ import { savePicture } from '../../pictures/pictures.ts';
 import type { Storage } from '../../pictures/storage.ts';
 import { limitPicture } from '../../pictures/upload.ts';
 import { currencies } from './currencies.ts';
+import { drawIcon } from './icon.ts';
 import { changeSettings, getSettings, getShop, setUpShop } from './settings.ts';
 
-export function publicSettingsRoutes(db: Database, picturesUrl: string) {
-    return new Hono().get(
-        '/',
-        defineHandler(async () => ({ shop: await getShop(db), picturesUrl })),
-    );
+export function publicSettingsRoutes(db: Database, storage: Storage) {
+    return new Hono()
+        .get(
+            '/',
+            defineHandler(async () => ({ shop: await getShop(db), picturesUrl: storage.url })),
+        )
+        .get('/icon', async (c) =>
+            c.body(await drawIcon(db, storage), 200, {
+                'content-type': 'image/svg+xml',
+                'cache-control': 'public, max-age=86400',
+            }),
+        );
 }
 
 export function mainSettingsRoutes(db: Database, storage: Storage) {

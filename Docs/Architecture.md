@@ -367,6 +367,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - Uploads go through `api`: it checks the file, resizes it and then uploads it. Storage keys never reach the browser.
 - The customer loads pictures directly from storage through the shop's domain, so they do not pass through the shop's machine. The `r2.dev` address is for trying things only: [Public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/).
 - A picture's folder has a random name and its content is never replaced. A new picture is a new folder, so pictures stay in the browser cache for long and an old version never appears.
+- The browser tab's icon is `GET /api/public/shop/icon`, always an SVG: it holds the logo's 240 version, or the first letter of the name. A direct link to the logo does not work, because Chrome stretches a wide picture into a square, and an SVG used as an icon cannot load a picture from an address. So `api` reads this one picture from its public address. `<ShopIcon>` puts the logo, or the color and name, in the icon's address, because browsers keep an icon for days even if it changes.
 - The picture of a deleted product stays, because restoring needs it.
 
 ## The server

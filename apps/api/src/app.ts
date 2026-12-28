@@ -37,7 +37,7 @@ export function createApp({ db, storage, google, siteUrl, ownerEmail }: Services
         return problemResponse('unexpected');
     });
     return app
-        .route('/api/public/shop', publicSettingsRoutes(db, storage.url))
+        .route('/api/public/shop', publicSettingsRoutes(db, storage))
         .route('/api/main/settings', mainSettingsRoutes(db, storage))
         .route('/api/public/products', publicCatalogRoutes(db))
         .route('/api/products', catalogRoutes(db))

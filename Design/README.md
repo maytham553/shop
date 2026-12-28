@@ -125,7 +125,7 @@ The script stops if a text is missing in one language, a text is no longer used,
 | What counts as a sale in the reports? | Every confirmed order that is not cancelled, on the date it was confirmed |
 | Searching orders | One field: the number or the phone |
 | Shop color | In the settings only, not in the first setup |
-| Where does the logo appear? | Instead of the name in the store and invoice. The sample shop has no logo |
+| Where does the logo appear? | Instead of the name in the store and invoice, and in the browser tab. The sample shop has no logo |
 | Can sales cancel a paid order? | Yes, within the period in the settings (3 days by default), and it is written in the order history. After that the button disappears |
 | Do shrinkage and damage reduce profit? | No, they are a separate line beside it |
 | Time zone | From the owner's device during setup, without a field |
