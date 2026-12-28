@@ -5,6 +5,8 @@ import { languageCodeSchema } from './languages.ts';
 
 export const maxShopName = 80;
 
+export const invoicePapers = ['a4', 'receipt'] as const;
+
 export const whatsappSchema = z
     .string()
     .max(40)
@@ -31,8 +33,10 @@ export const shopSettingsSchema = shopSetupSchema.omit({ timeZone: true }).exten
     accent: z.enum(Object.keys(accentColors) as AccentColor[]),
     deliveryFee: z.int().nonnegative(),
     cancelDays: z.int().min(0).max(999),
+    invoicePaper: z.enum(invoicePapers),
 });
 
+export type InvoicePaper = (typeof invoicePapers)[number];
 export type ShopSetup = z.infer<typeof shopSetupSchema>;
 export type ShopSettings = z.infer<typeof shopSettingsSchema>;
 
@@ -40,6 +44,7 @@ export interface Shop extends ShopSetup {
     currencyDecimals: number;
     accent: AccentColor;
     deliveryFee: number;
+    invoicePaper: InvoicePaper;
 }
 
 export interface Currency {

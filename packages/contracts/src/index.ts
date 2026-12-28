@@ -41,10 +41,12 @@ export {
     type ProductChanges,
 } from './products.ts';
 export {
+    invoicePapers,
     maxShopName,
     shopSettingsSchema,
     shopSetupSchema,
     type Currency,
+    type InvoicePaper,
     type Shop,
     type ShopSettings,
     type ShopSetup,
