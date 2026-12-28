@@ -3,15 +3,19 @@ import type { Database } from '../src/db/index.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { users } from '../src/modules/users/schema.ts';
 import type { Storage } from '../src/pictures/storage.ts';
-import { addOrders } from './orders.ts';
+import { addLoss, addOrders } from './orders.ts';
 import { addProducts } from './products.ts';
 
 export async function addSampleData(db: Database, storage: Storage, ownerEmail: string) {
     await db.transaction(async (tx) => {
         await addShop(tx);
         await addUsers(tx, ownerEmail);
-        const [user] = await tx.select().from(users).where(eq(users.googleId, 'sample-main'));
-        if (user && (await addProducts(tx, storage, user.id))) await addOrders(tx, user.id);
+        const mainId = await findSampleUser(tx, 'sample-main');
+        const salesId = await findSampleUser(tx, 'sample-sales');
+        if (await addProducts(tx, storage, mainId)) {
+            await addOrders(tx, mainId, salesId);
+            await addLoss(tx, mainId);
+        }
     });
 }
 
@@ -48,4 +52,10 @@ async function addUsers(db: Database, ownerEmail: string) {
             },
         ])
         .onConflictDoNothing();
+}
+
+async function findSampleUser(db: Database, googleId: string) {
+    const [user] = await db.select().from(users).where(eq(users.googleId, googleId));
+    if (!user) throw new Error(`The sample user ${googleId} is missing`);
+    return user.id;
 }
