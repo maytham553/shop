@@ -26,3 +26,17 @@ it.each([
     const { translate } = await loadLocale('ar');
     expect(await textAfter(answer)).toBe(translate('error.unexpected'));
 });
+
+it.each([
+    ['unauthenticated', '/admin/sign-in?to=%2Fadmin%2Fnew%3Fc%3Dx%26i%3D57x2'],
+    ['account_not_found', '/admin/sign-in?to=%2Fadmin%2Fnew%3Fc%3Dx%26i%3D57x2&error=account_not_found'],
+])('opens sign-in after %s and remembers the page', async (code, address) => {
+    const replace = vi.fn();
+    vi.stubGlobal('location', { pathname: '/admin/new', search: '?c=x&i=57x2', replace });
+    vi.stubGlobal('fetch', () => Promise.resolve(Response.json({ code }, { status: 401 })));
+
+    void api.api.me.$get();
+    await vi.waitFor(() => {
+        expect(replace).toHaveBeenCalledWith(address);
+    });
+});
