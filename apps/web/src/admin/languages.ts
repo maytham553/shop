@@ -3,15 +3,16 @@ export interface Language {
     name: string;
 }
 
-const names = import.meta.glob<string>('../../../../packages/locales/*.json', {
+const names = import.meta.glob<string>(['../../../../packages/locales/*.json', '!**/package.json'], {
     import: 'name',
     query: '?name&lang.json',
     eager: true,
 });
 
-export const languages: Language[] = Object.entries(names)
-    .filter(([path]) => !path.endsWith('/package.json'))
-    .map(([path, name]) => ({ code: path.replace(/^.*\/|\.json$/g, ''), name }));
+export const languages: Language[] = Object.entries(names).map(([path, name]) => ({
+    code: path.replace(/^.*\/|\.json$/g, ''),
+    name,
+}));
 
 function simplify(text: string) {
     return text

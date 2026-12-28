@@ -13,7 +13,9 @@ export interface Locale {
     translate: Translate;
 }
 
-const files = import.meta.glob<LocaleFile>('../../../../packages/locales/*.json', { import: 'default' });
+const files = import.meta.glob<LocaleFile>(['../../../../packages/locales/*.json', '!**/package.json'], {
+    import: 'default',
+});
 
 function findFile(language: string) {
     return files[`../../../../packages/locales/${language}.json`];
