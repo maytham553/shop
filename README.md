@@ -14,13 +14,14 @@ pnpm worktree:prepare
 pnpm dev
 ```
 
-`pnpm worktree:prepare` writes `.env` with free ports and starts a PostgreSQL container for this folder alone, so several git worktrees can run together. Running it again changes nothing. It keeps the other lines of `.env`, so a copied `.env` is safe.
+`pnpm worktree:prepare` writes `.env` with free ports and starts a PostgreSQL container for this folder alone, so several git worktrees can run together. Running it again changes nothing. It keeps the other lines of `.env`, so a copied `.env` is safe once this command has run.
 
 `pnpm dev` prints the address of the store. The admin is at `/admin/` under the same address.
 
-Before deleting a worktree, run this inside it to delete its database:
+Before deleting a worktree, run this inside it to delete its database. The first command makes sure that `.env` belongs to this folder:
 
 ```sh
+pnpm worktree:prepare
 docker compose -f compose.dev.yaml down --volumes
 ```
 
