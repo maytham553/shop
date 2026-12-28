@@ -24,7 +24,7 @@ function SearchForm({ searched }: SearchFormProps) {
                 autoComplete="off"
                 maxLength={productLimits.search}
                 defaultValue={searched}
-                className="min-h-12 w-full rounded-md border border-edge bg-paper ps-11 pe-3 leading-normal placeholder:text-muted"
+                className="min-h-12 w-full rounded-md border border-edge bg-paper ps-11 pe-3 placeholder:text-muted"
             />
         </form>
     );
