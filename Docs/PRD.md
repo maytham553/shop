@@ -120,7 +120,7 @@ An optional text field. It appears on the product page and is used for search en
 
 - One screen on first run: language, shop name, currency, WhatsApp number and logo (optional).
 - Only the owner can open it. The owner's email is in the environment variables. Customers do not see the store before setup is complete.
-- The currency locks after the first product is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee and the cancellation period for paid orders.
+- The currency locks after the first product is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee, the cancellation period for paid orders and the paper of the invoice.
 - The time zone is taken from the owner's device during setup.
 - Environment variables hold only what running needs: the database, Google keys, the owner's email, the site address and picture storage.
 
@@ -213,6 +213,8 @@ React with Vite, Drizzle for the database, and Docker Compose to run it. The rul
 - Scanning works with the phone camera or with a USB reader that acts as a keyboard.
 - An optional barcode field holds the code printed on the factory box, so that product needs no label.
 - The invoice is a simple page to print or send, with a QR that opens the order for staff. It shows no customer details to anyone without access.
+- The invoice has two papers: A4 and an 80 mm receipt. The main role chooses one for the whole shop in the settings. It starts as A4, and the first setup does not ask.
+- "Send" shares the invoice as text, without the phone, the address or a link. Where the browser has no share menu, only "Print" appears. For a file, the person prints and chooses "Save as PDF".
 
 ### Options for any kind of goods
 
