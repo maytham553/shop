@@ -133,7 +133,7 @@ How the hard cases are solved:
 | Staff names | From `users`, by id |
 | Ending sessions | `endAllSessions` in `users`, called by "Sign out of all devices" and by lifting a ban, in the same transaction. A ban only sets `banned_at` and keeps the sessions: the check on every request stops the person, and the session is how it can answer "Account not found." |
 
-Lock order everywhere: the order row, then the variants in ascending id. Quantities are read after the lock, in a separate statement.
+Lock order everywhere: the order row, then the product row, then the variants in ascending id. Quantities are read after the lock, in a separate statement. The product row is locked only to edit, delete or restore it, with `for no key update`, so a new row that points to the product does not wait.
 
 ## Fixed decisions
 
@@ -155,6 +155,11 @@ These are hard to change after building, so no feature decides them again.
 - Adding the first value gives it to the existing variants. Later values make new variants.
 - Deleting a color or value hides its variants with their quantities, and restoring brings them back. Adding the same deleted one again restores it.
 - The barcode belongs to the variant and is unique among those not deleted.
+- `variants.deleted_at` is calculated, never set by hand: a variant is live only when its product, color and value are. `matchVariants` in `catalog` does it after every change, so restoring one never shows what another still hides.
+- A product whose last value is deleted gets a variant without a value for each color. That variant hides again when a value is live.
+- An edit sends every color and value of the product, with `deleted` for each, and the `version` that was opened. If the product changed since, the answer is 409 `product_changed` and nothing is saved.
+- A new product gets its id from its first picture. Sending it twice answers 409 `product_exists`.
+- Barcodes are sent by variant id, so a product added with several variants gets its barcodes in the edit screen.
 
 ### Stock
 
@@ -195,7 +200,8 @@ These are hard to change after building, so no feature decides them again.
 - Admin navigation and data loading use React Router. A tab and its pages are added in `sectionsFor(role)` in `src/admin/sections.ts`, so a page of the main role does not exist for sales.
 - A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. A money field goes inside a `<form>` saved by a submit button, without `noValidate`, because only that check stops an unclear amount from being saved as empty. `useSaving` runs a save and holds its state and error. After a change to the shop or the person's language, `useReload` loads both again. The store uses ordinary links.
 - A picture is uploaded when it is chosen, and the form saves its path with the other fields.
-- Long lists load 50 rows, and the rest while scrolling.
+- Long lists load 50 rows (`pageSize`), and the rest while scrolling. The newest id comes first, and `?before=<id>` gives the next rows, so nothing repeats while rows are added. `LongRows` in the admin does the loading.
+- `/api/products` is what both roles read. What belongs to the main role comes from `/api/main/products`, or is added by role in `getProduct`.
 - The store shows customers the quantity left up to 20 only, not the real number.
 - `SITE_URL` in the environment is used for CSRF, the Google return address, links and QR codes.
 
