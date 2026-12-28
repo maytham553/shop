@@ -8,7 +8,7 @@ Status: under construction. `Docs/Features.md` shows which features are ready.
 
 [`Docs/Setup.md`](./Docs/Setup.md) goes from an empty Ubuntu machine to the first sale. It uses the two files in `deploy/`.
 
-The version tag `v1.2.0` on GitHub builds and publishes the image `1.2.0`, which is also `latest`. Shops get it with their next update. Tag only a number higher than every earlier one, because the last tag becomes `latest`. After the first one, make the package public once in its settings on GitHub, because a new package is private and no shop can download it. `docker build -t shop .` builds the image on your own machine.
+The version tag `v1.2.0` on GitHub builds and publishes the image `1.2.0`, which is also `latest`. Shops get it with their next update. Tag only a number higher than every earlier one, because the last tag becomes `latest`. If `deploy/compose.yaml` changed, say so in the notes of the version, because an update does not bring it to a shop. After the first one, make the package public once in its settings on GitHub, because a new package is private and no shop can download it. `docker build -t shop .` builds the image on your own machine.
 
 ## Running it for development
 

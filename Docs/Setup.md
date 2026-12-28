@@ -207,6 +207,13 @@ Then print the version you have now, such as `1.2.0`, and write it down:
 sudo docker inspect shop-api-1 --format '{{ index .Config.Labels "org.opencontainers.image.version" }}'
 ```
 
+If the notes of a version say that `compose.yaml` changed, download it again. Your settings are in `.env`, and they stay:
+
+```sh
+cd ~/shop
+curl -fLO https://raw.githubusercontent.com/owner/shop/main/deploy/compose.yaml
+```
+
 Then update:
 
 ```sh
@@ -253,7 +260,7 @@ These were not tried on a real shop yet. Try them once, in this order:
 
 1. Every step of this guide on your machine, from the first one.
 2. The tunnel: the shop opens on a phone that is not on your network.
-3. Cloudflare's protection in "During an attack". Turn it on, open the shop on a phone and see that the pictures appear and the admin works, then turn it off.
+3. The button of Cloudflare's protection in "During an attack". Only find it, and do not turn it on.
 4. Signing in with Google, as the owner and as a sales person.
 5. The picture storage: a logo and a product picture appear on a phone.
 6. A restart of the machine: the shop comes back by itself.

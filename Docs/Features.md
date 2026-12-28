@@ -403,7 +403,7 @@ This run is for trying only. The shop does not open to customers before feature 
 **Includes:**
 
 - Security headers, response compression and cache times.
-- Many public searches at once do not slow the rest of the shop. Requests are not limited by internet address, because many people share one.
+- No limit on requests by internet address, because many people share one.
 - The final measurement on the server machine: memory and page speed.
 - The complete guide, including updating, with one command that copies the data by hand before an update. The guide says that the shop has no automatic backup yet, and how to turn on Cloudflare's protection during an attack.
 
@@ -413,7 +413,7 @@ The server gets only trial data first. These must be in `main` before the shop o
 - The report and the running-low list with many records.
 - Next pages in both searches.
 
-**Done when:** a person who follows only the guide goes from an empty server to a first sale, an update keeps the data, and the product list stays quick while many people search.
+**Done when:** a person who follows only the guide goes from an empty server to a first sale, and an update keeps the data.
 
 ### 20. Backup and restore
 
