@@ -35,7 +35,12 @@ app.route(
 );
 
 export function listen() {
-    serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
+    const server = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
         console.info(`Shop is running on http://localhost:${String(port)}`);
+    });
+    process.once('SIGTERM', () => {
+        server.close(() => {
+            process.exit();
+        });
     });
 }

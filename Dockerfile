@@ -1,0 +1,20 @@
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
+WORKDIR /shop
+RUN corepack enable
+COPY . .
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter "@shop/web..." && pnpm build
+
+FROM node:22-alpine AS packages
+WORKDIR /shop
+RUN corepack enable
+COPY . .
+RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter "@shop/api..."
+
+FROM node:22-alpine
+WORKDIR /shop
+COPY --from=packages /shop/node_modules ./node_modules
+COPY --from=packages /shop/packages/contracts ./packages/contracts
+COPY --from=packages /shop/apps/api ./apps/api
+COPY --from=web /shop/apps/web/dist ./apps/web/dist
+USER node
+CMD ["node", "apps/api/src/start.ts"]

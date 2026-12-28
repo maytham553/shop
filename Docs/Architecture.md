@@ -331,6 +331,11 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - The target is a 2015 machine running Ubuntu.
 - Docker Compose with one command: `api`, `postgres` and an optional `cloudflared`.
 - Building happens in CI. The machine downloads ready images and builds nothing.
+- The image holds no build of the API: Node removes the types itself when it starts. So `erasableSyntaxOnly` refuses syntax that Node cannot remove, and `packages/contracts` stays outside `node_modules`, where Node does not do it.
+- The image is Alpine. After many heavy pictures the API kept about 140 MB, and 530 MB on Debian, whose memory allocator returns less.
+- Only `api` shares a network with `postgres`. `api` itself listens on `127.0.0.1`, and visitors come through the tunnel, where Cloudflare gives HTTPS.
+- All migrations of an update run in one transaction when `api` starts. If one fails, none stays, and the older version still opens.
+- On `SIGTERM` the API takes no new request and finishes the open ones. Docker waits 30 seconds. A sale is one transaction, so stopping never leaves half of it.
 - Pictures are processed once at upload, one after another.
-- A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). Any memory limit on the container must allow for that.
+- A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). In the container, eight pictures sent together reached 720 MB. The limit of `api` in `deploy/compose.yaml` is 1 GB.
 - We measure memory and page speed on the real machine before the first release.
