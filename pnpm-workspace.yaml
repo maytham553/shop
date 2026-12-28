@@ -1,0 +1,9 @@
+packages:
+    - apps/*
+    - packages/*
+allowBuilds:
+    cpu-features: false
+    esbuild: true
+    lefthook: false
+    protobufjs: false
+    ssh2: false

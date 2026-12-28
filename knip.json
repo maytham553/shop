@@ -1,0 +1,13 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "treatConfigHintsAsErrors": true,
+    "workspaces": {
+        ".": { "entry": ["scripts/*.ts"], "project": ["scripts/**/*.ts"], "ignoreDependencies": ["jscpd"] },
+        "apps/api": { "project": ["src/**/*.ts", "test/**/*.ts"] },
+        "apps/web": {
+            "entry": ["src/*/main.tsx"],
+            "project": ["src/**/*.{ts,tsx,css}"]
+        },
+        "packages/contracts": { "project": ["src/**/*.ts"] }
+    }
+}

@@ -1,0 +1,17 @@
+import type { ErrorCode, Problem } from '@shop/contracts';
+
+const statuses = {
+    invalid_input: 400,
+    unauthenticated: 401,
+    not_found: 404,
+    unexpected: 500,
+} as const satisfies Record<ErrorCode, number>;
+
+export function problemResponse(code: ErrorCode) {
+    const status = statuses[code];
+    const problem: Problem = { title: code, status, code };
+    return new Response(JSON.stringify(problem), {
+        status,
+        headers: { 'content-type': 'application/problem+json' },
+    });
+}

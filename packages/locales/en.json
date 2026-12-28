@@ -1,0 +1,12 @@
+{
+    "name": "English",
+    "dir": "ltr",
+    "text": {
+        "store.closed": "The shop is not open yet.",
+        "admin.title": "Shop admin",
+        "error.invalid_input": "Some of the information is not correct.",
+        "error.unauthenticated": "Please sign in.",
+        "error.not_found": "This was not found.",
+        "error.unexpected": "Something went wrong. Please try again."
+    }
+}

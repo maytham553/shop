@@ -1,0 +1,12 @@
+{
+    "name": "العربية",
+    "dir": "rtl",
+    "text": {
+        "store.closed": "المحل لم يفتح بعد.",
+        "admin.title": "إدارة المحل",
+        "error.invalid_input": "بعض المعلومات غير صحيحة.",
+        "error.unauthenticated": "سجّل الدخول أولاً.",
+        "error.not_found": "غير موجود.",
+        "error.unexpected": "حدث خطأ. حاول مرة أخرى."
+    }
+}

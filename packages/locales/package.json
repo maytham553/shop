@@ -1,0 +1,8 @@
+{
+    "name": "@shop/locales",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./*.json": "./*.json"
+    }
+}

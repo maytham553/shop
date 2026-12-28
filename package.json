@@ -1,0 +1,32 @@
+{
+    "name": "shop",
+    "private": true,
+    "type": "module",
+    "packageManager": "pnpm@11.5.2",
+    "engines": {
+        "node": ">=22.18.0"
+    },
+    "scripts": {
+        "prepare": "lefthook install",
+        "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+        "build": "pnpm --filter @shop/web build",
+        "test": "vitest run",
+        "check": "node scripts/check.ts",
+        "fix": "eslint . --fix && prettier --write . --log-level warn"
+    },
+    "devDependencies": {
+        "@types/node": "^22.20.8",
+        "dependency-cruiser": "^18.9.1",
+        "eslint": "^10.17.0",
+        "eslint-plugin-react-hooks": "^7.1.1",
+        "eslint-plugin-sonarjs": "^4.2.3",
+        "jscpd": "^5.4.4",
+        "knip": "^6.58.0",
+        "lefthook": "^2.3.3",
+        "prettier": "^3.10.3",
+        "secretlint": "15.4.0",
+        "typescript": "6.0.3",
+        "typescript-eslint": "^8.77.0",
+        "vitest": "^5.1.2"
+    }
+}

@@ -1,0 +1,22 @@
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { requireUser } from './auth/index.ts';
+import type { Database } from './db/index.ts';
+import { problemResponse } from './errors.ts';
+import { publicSettingsRoutes } from './modules/settings/index.ts';
+
+export type App = ReturnType<typeof createApp>;
+
+export function createApp(db: Database) {
+    const app = new Hono();
+    app.use('/api/*', requireUser);
+    app.notFound(() => problemResponse('not_found'));
+    app.onError((error) => {
+        if (error instanceof HTTPException && error.status < 500) {
+            return problemResponse(error.status === 404 ? 'not_found' : 'invalid_input');
+        }
+        console.error(error);
+        return problemResponse('unexpected');
+    });
+    return app.route('/api/public/shop', publicSettingsRoutes(db));
+}

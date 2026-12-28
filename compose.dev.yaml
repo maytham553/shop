@@ -1,0 +1,11 @@
+services:
+    postgres:
+        image: postgres:18-alpine
+        environment:
+            POSTGRES_USER: shop
+            POSTGRES_PASSWORD: shop
+            POSTGRES_DB: shop
+        ports: ['127.0.0.1:5450:5432']
+        volumes: ['postgres:/var/lib/postgresql']
+volumes:
+    postgres:
