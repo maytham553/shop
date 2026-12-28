@@ -23,6 +23,7 @@ import {
     type Owed,
 } from './load.ts';
 import { OrderRow } from './order-row.tsx';
+import { countSelected } from './selected.ts';
 
 function isOrderChanged(error: unknown) {
     return error instanceof ApiError && error.code === 'order_changed';
@@ -79,13 +80,11 @@ export function Settlement({ orders, owed }: SettlementProps) {
     const undoing = useSaving();
     const busy = paying.busy || undoing.busy;
     const [unselected, setUnselected] = useState(getUnselected);
-    const [paid, setPaid] = useState<Awaited<ReturnType<typeof payOwed>> | null>(null);
+    const [paid, setPaid] = useState<{ id: number; amount: number } | null>(null);
     const [opened] = useState(owed);
     const paused = usePauseAfter(owed);
     const disabled = busy || paused;
-    const unpaid = [...unselected].filter(([id]) => !owed.gone.has(id));
-    const count = owed.count - unpaid.length;
-    const amount = unpaid.reduce((sum, [, price]) => sum - price, owed.amount);
+    const { count, amount } = countSelected(owed, unselected);
 
     useEffect(() => {
         keepUnselected(unselected);
@@ -113,7 +112,8 @@ export function Settlement({ orders, owed }: SettlementProps) {
     async function pay() {
         setPaid(null);
         undoing.clear();
-        setPaid(await payOwed(owed.proof, [...unselected.keys()]));
+        const { id } = await payOwed({ proof: owed.proof, count, amount, excluded: [...unselected.keys()] });
+        setPaid({ id, amount });
         window.scrollTo({ top: 0 });
     }
 

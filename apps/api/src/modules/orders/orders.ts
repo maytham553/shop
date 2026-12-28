@@ -43,15 +43,14 @@ export async function changeState(db: Database, id: number, { version, state }: 
     });
 }
 
-export async function payOwed(db: Database, { proof, excluded }: Payment, user: Mover) {
+export async function payOwed(db: Database, { proof, count, amount, excluded }: Payment, user: Mover) {
     return db.transaction(async (tx) => {
         await lockOrders(tx, eq(orders.state, 'delivered'));
-        const owed = await readOwed(tx, excluded);
-        if (owed.proof !== proof) throw new AppError('order_changed');
+        if ((await readOwed(tx)).proof !== proof) throw new AppError('order_changed');
         const step = findStep('delivered', 'paid', user.role);
-        const { count: moved, amount, historyId } = await moveOrders(tx, step, not(isOneOf(excluded)), user.id);
-        if (historyId === null || moved !== owed.count - owed.excluded.length) throw new AppError('order_changed');
-        return { id: historyId, amount };
+        const { historyId, ...moved } = await moveOrders(tx, step, not(isOneOf(excluded)), user.id);
+        if (historyId === null || moved.count !== count || moved.amount !== amount) throw new AppError('order_changed');
+        return { id: historyId };
     });
 }
 

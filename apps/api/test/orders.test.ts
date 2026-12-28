@@ -520,17 +520,19 @@ describe('settling with the delivery company', () => {
         excluded: number[];
     }
 
-    interface Payment {
-        id: number;
-        amount: number;
-    }
-
     const ask = (excluded: number[] = [], user = main) => sendJson(user, 'POST', '/api/main/orders/owed', { excluded });
     const owed = async (excluded?: number[]) => (await (await saved(ask(excluded))).json()) as Owed;
-    const pay = (proof: string, excluded: number[] = [], user = main) =>
-        sendJson(user, 'POST', '/api/main/orders/payments', { proof, excluded });
-    const payAll = async (excluded?: number[]) =>
-        (await (await saved(pay((await owed()).proof, excluded))).json()) as Payment;
+    const pay = ({ proof, count: all, amount }: Owed, excluded: { id: number; price: number }[] = [], user = main) =>
+        sendJson(user, 'POST', '/api/main/orders/payments', {
+            proof,
+            count: all - excluded.length,
+            amount: excluded.reduce((total, { price }) => total - price, amount),
+            excluded: excluded.map(({ id }) => id),
+        });
+    const payAll = async (...excluded: number[]) => {
+        const unpaid = excluded.map((id) => ({ id, price: 1000 }));
+        return (await (await saved(pay(await owed(), unpaid))).json()) as { id: number };
+    };
     const undo = async (id: number, user = main) =>
         user.request(`/api/main/orders/payments/${String(id)}/undo`, { method: 'POST' });
     const stateOf = async (id: number) => (await open(id)).state;
@@ -586,8 +588,7 @@ describe('settling with the delivery company', () => {
 
     it('moves all but the excluded orders, and undo brings them back', async () => {
         const [first, second, unpaid] = [await deliver(900), await deliver(), await deliver()];
-        const payment = await payAll([unpaid, 2_000_000_000]);
-        expect(payment.amount).toBe(1900);
+        const payment = await payAll(unpaid);
         expect(await owed()).toMatchObject({ count: 1, amount: 1000 });
         expect(await open(first)).toMatchObject({
             state: 'paid',
@@ -607,10 +608,10 @@ describe('settling with the delivery company', () => {
         ['paid and returned', ['paid', 'delivered']],
     ])('moves nothing when an order was %s after the page was read, excluded or not', async (_, changes) => {
         const [first, changed] = [await deliver(), await deliver()];
-        const { proof } = await owed();
+        const seen = await owed();
         for (const state of changes) await saved(step(changed, state, main));
-        await expectNothingSaved(() => pay(proof), 409, 'order_changed');
-        await expectNothingSaved(() => pay(proof, [changed]), 409, 'order_changed');
+        await expectNothingSaved(() => pay(seen), 409, 'order_changed');
+        await expectNothingSaved(() => pay(seen, [{ id: changed, price: 1000 }]), 409, 'order_changed');
         expect(await stateOf(first)).toBe('delivered');
     });
 
@@ -618,19 +619,31 @@ describe('settling with the delivery company', () => {
         const [first, second, coming] = [await deliver(), await deliver(), await bringOut()];
         const before = await owed();
         await saved(step(coming, 'delivered'));
-        await expectNothingSaved(() => pay(before.proof), 409, 'order_changed');
+        await expectNothingSaved(() => pay(before), 409, 'order_changed');
         await saved(step(second, 'cancelled'));
         expect(await owed()).toMatchObject({ count: before.count, amount: before.amount });
-        await expectNothingSaved(() => pay(before.proof), 409, 'order_changed');
+        await expectNothingSaved(() => pay(before), 409, 'order_changed');
         expect(await stateOf(first)).toBe('delivered');
+    });
+
+    it('moves nothing when the screen took an order from the total that was never in it', async () => {
+        const [first, second, late] = [await deliver(), await deliver(), await bringOut(300)];
+        const seen = await owed();
+        await saved(step(late, 'delivered'));
+        await saved(step(late, 'cancelled'));
+        expect(await owed()).toEqual(seen);
+        await expectNothingSaved(() => pay(seen, [{ id: late, price: 300 }]), 409, 'order_changed');
+        await expectNothingSaved(() => pay({ ...seen, count: 3 }, [{ id: late, price: 300 }]), 409, 'order_changed');
+        await expectNothingSaved(() => pay(seen, [{ id: late, price: 0 }]), 409, 'order_changed');
+        expect([await stateOf(first), await stateOf(second)]).toEqual(['delivered', 'delivered']);
     });
 
     it('never pays an order that arrives while the payment waits', async () => {
         const [first, coming] = [await deliver(), await bringOut()];
-        const { proof } = await owed();
+        const seen = await owed();
         const paying = await database.db.transaction(async (tx) => {
             await tx.select().from(orders).where(eq(orders.id, first)).for('update');
-            const started = pay(proof);
+            const started = pay(seen);
             await waitForLock();
             await saved(step(coming, 'delivered'));
             return { started };
@@ -653,7 +666,7 @@ describe('settling with the delivery company', () => {
     it('undoes its own orders alone, not those paid just before or after it', async () => {
         const [before, inside, after] = [await deliver(), await deliver(), await deliver()];
         await saved(step(before, 'paid', main));
-        const { id } = await payAll([after]);
+        const { id } = await payAll(after);
         await saved(step(after, 'paid', main));
         await saved(undo(id));
         expect([await stateOf(before), await stateOf(inside), await stateOf(after)]).toEqual([
@@ -664,19 +677,19 @@ describe('settling with the delivery company', () => {
     });
 
     it('happens once when several people settle the same list together', async () => {
-        const seen = [await deliver(), await deliver(), await deliver()];
-        const { proof } = await owed();
-        const answers = await Promise.all(Array.from({ length: 8 }, () => pay(proof)));
+        const ids = [await deliver(), await deliver(), await deliver()];
+        const seen = await owed();
+        const answers = await Promise.all(Array.from({ length: 8 }, () => pay(seen)));
         expect(answers.map(({ status }) => status).sort((a, b) => a - b)).toEqual([200, ...Array<number>(7).fill(409)]);
-        for (const id of seen) expect(await kinds(id)).toHaveLength(4);
+        for (const id of ids) expect(await kinds(id)).toHaveLength(4);
     });
 
     it('and cancelling at the same moment leave one of them done', async () => {
         for (let round = 0; round < 10; round += 1) {
             const [first, second] = [await deliver(), await deliver()];
-            const { proof } = await owed();
+            const seen = await owed();
             const { version } = await open(second);
-            const paying = () => pay(proof);
+            const paying = () => pay(seen);
             const cancelling = () => step(second, 'cancelled', sales, version);
             const requests = round % 2 ? [paying(), cancelling()] : [cancelling(), paying()];
             const done = (await Promise.all(requests)).filter(({ status }) => status < 300);
@@ -698,7 +711,6 @@ describe('settling with the delivery company', () => {
             insert into order_history (order_number, user_id, kind) select id, ${main.id}, 'created' from added`);
         expect(await owed()).toMatchObject({ count: amount, amount });
         const payment = await payAll();
-        expect(payment.amount).toBe(amount);
         expect(await owed()).toMatchObject({ count: 0 });
         await saved(undo(payment.id));
         expect(await owed()).toMatchObject({ count: amount, amount });
@@ -713,9 +725,9 @@ describe('settling with the delivery company', () => {
 
     it('does not exist for sales', async () => {
         const id = await deliver();
-        const { proof } = await owed();
+        const seen = await owed();
         await expectProblem(ask([], sales), 404, 'not_found');
-        await expectNothingSaved(() => pay(proof, [], sales), 404, 'not_found');
+        await expectNothingSaved(() => pay(seen, [], sales), 404, 'not_found');
         const payment = await payAll();
         await expectNothingSaved(() => undo(payment.id, sales), 404, 'not_found');
         expect(await stateOf(id)).toBe('paid');
@@ -723,8 +735,8 @@ describe('settling with the delivery company', () => {
 
     it('refuses to pay when every order is excluded', async () => {
         const id = await deliver();
-        const { proof } = await owed();
-        await expectNothingSaved(() => pay(proof, [id]), 409, 'order_changed');
+        const seen = await owed();
+        await expectNothingSaved(() => pay(seen, [{ id, price: 1000 }]), 400, 'invalid_input');
     });
 
     it('refuses a broken list of excluded orders', async () => {

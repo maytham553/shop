@@ -33,8 +33,10 @@ async function loadOwed() {
     return { ...owed, gone: new Set(asked.filter((id) => !found.has(id))) };
 }
 
-export async function payOwed(proof: string, excluded: number[]) {
-    return (await api.api.main.orders.payments.$post({ json: { proof, excluded } })).json();
+type Payment = Parameters<typeof api.api.main.orders.payments.$post>[0]['json'];
+
+export async function payOwed(payment: Payment) {
+    return (await api.api.main.orders.payments.$post({ json: payment })).json();
 }
 
 export async function undoPayment(id: number) {
@@ -51,7 +53,9 @@ export async function loadOrdersPage(address: string, role: Role) {
     const state = orderStates.find((known) => known === searchParams.get('state')) ?? 'new';
     if (typed) return { typed, state, orders: await searchOrders(typed), owed: null, counts: {} };
     const settles = role === 'main' && state === 'delivered';
-    const [orders, owed, counts] = await Promise.all([loadOrders(state), settles ? loadOwed() : null, loadCounts()]);
+    // Before the list, so an order that arrives between them makes the proof old instead of being paid unseen.
+    const owed = settles ? await loadOwed() : null;
+    const [orders, counts] = await Promise.all([loadOrders(state), loadCounts()]);
     return { typed, state, orders, owed, counts };
 }
 

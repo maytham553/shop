@@ -58,7 +58,12 @@ export const orderStepSchema = z.object({ version: z.int(), state: z.enum(orderS
 
 export const owedSchema = z.object({ excluded: z.array(idSchema).max(10_000) });
 
-export const paymentSchema = z.object({ proof: z.string(), ...owedSchema.shape });
+export const paymentSchema = z.object({
+    proof: z.string(),
+    count: z.int().positive(),
+    amount: z.int(),
+    ...owedSchema.shape,
+});
 
 export const orderPageSchema = z.object({
     state: z.enum(orderStates),
