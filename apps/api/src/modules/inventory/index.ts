@@ -3,6 +3,8 @@ export {
     findBatch,
     latestPrices,
     listBatches,
+    listLosses,
+    listLowVariants,
     listMoves,
     listWholesaleChanges,
     orderCosts,

@@ -1,5 +1,5 @@
 import { goodsPrice, orderLimits, pageSize, type OrderState, type Role } from '@shop/contracts';
-import { and, asc, count, desc, eq, gt, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, lt, ne, or, sql, sum, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { listSaleVariants } from '../catalog/index.ts';
@@ -52,6 +52,27 @@ export async function listOwed(db: Database) {
         .where(eq(orders.state, 'delivered'))
         .orderBy(desc(orders.id))
         .limit(orderLimits.settled);
+}
+
+export async function amountOwed(db: Database) {
+    const [owed] = await db
+        .select({ amount: sum(orders.price).mapWith(Number) })
+        .from(orders)
+        .where(eq(orders.state, 'delivered'));
+    return owed?.amount ?? 0;
+}
+
+export async function listSales(db: Database, since: Date) {
+    const sales = await db
+        .select({ id: orders.id, price: orders.price, userId: orderHistory.userId, at: orderHistory.at })
+        .from(orders)
+        .innerJoin(orderHistory, isCreated)
+        .where(and(ne(orders.state, 'cancelled'), gte(orderHistory.at, since)));
+    const costs = await orderCosts(
+        db,
+        sales.map(({ id }) => id),
+    );
+    return sales.map(({ id, ...sale }) => ({ ...sale, profit: sale.price - (costs.get(id) ?? 0) }));
 }
 
 async function readOrders(db: Database, wanted: SQL | undefined, ...order: SQL[]) {
