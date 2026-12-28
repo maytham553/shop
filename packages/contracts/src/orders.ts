@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 import { latinDigits } from './digits.ts';
 import { goodsPrice } from './goods-price.ts';
 import { idInAddressSchema, idSchema } from './ids.ts';

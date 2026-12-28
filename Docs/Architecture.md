@@ -99,7 +99,7 @@ These have no source. The reason is given:
 - Order state transitions live in one place: adding a state is one change.
 - One JSON file per language, and a missing text appears in English: adding languages stays easy.
 - Security in proportion: we take every protection that costs a line or a setting, and leave what complicates use or code without a clear risk to a small shop.
-- No Redis, queues or search service: the server is weak and there is one shop.
+- No Redis, queue service or search service: one shop does not need them.
 - Every new dependency has its reason stated in the PR.
 - The skill before a PR completes the automatic check and does not replace it.
 
@@ -114,7 +114,7 @@ How the store is rendered:
 - In production, `src/web.ts` in the API loads the built `renderStore` from `apps/web/dist/server`. In development, a plugin in `apps/web/vite.config.ts` calls the same function from its source, and every edit reloads the page. `pnpm build` makes both the browser files and the server file. `src/start.ts`, the start of production, opens the store once and stops with a message if the build is missing or too old to work.
 - The cart is drawn in the browser alone, because the server never knows it. The product view also runs there, to add to the cart and to change the color and value without loading a page. Its data is in `data-island`, so everything there is public. Each color and value is also an ordinary link to its variant, which works before the script arrives.
 - The browser keeps the price text that the server wrote, because browsers write some currencies differently.
-- A page is never cached. A file with a hash in its name, and the font, are kept forever, so a new font file needs a new name.
+- A page is never cached, in the store or the admin. A file with a hash in its name, and the font, are kept forever, so a new font file needs a new name.
 
 ## Import direction between modules
 
@@ -360,21 +360,26 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - The original file is not kept. Adding a size above 1200 later means uploading the pictures again.
 - Accepted files are JPEG, PNG and WebP, up to 25 MB, 60 megapixels and 16,383 pixels on a side. The content decides, not the name.
 - Uploads go through `api`: it checks the file, resizes it and then uploads it. Storage keys never reach the browser.
-- The customer loads pictures directly from storage through the shop's domain, so they do not pass through the weak server. The `r2.dev` address is for trying things only: [Public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/).
+- The customer loads pictures directly from storage through the shop's domain, so they do not pass through the shop's machine. The `r2.dev` address is for trying things only: [Public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/).
 - A picture's folder has a random name and its content is never replaced. A new picture is a new folder, so pictures stay in the browser cache for long and an old version never appears.
 - The picture of a deleted product stays, because restoring needs it.
 
-## The weak server
+## The server
 
-- The target is a 2015 machine running Ubuntu.
+- We keep the code light and do not limit it: no service is held to an amount of memory or processor. An old machine with Ubuntu is enough, but it is not the target.
 - Docker Compose with one command: `api`, `postgres` and an optional `cloudflared`.
 - Building happens in CI. The machine downloads ready images and builds nothing.
 - The image holds no build of the API: Node removes the types itself when it starts. So `erasableSyntaxOnly` refuses syntax that Node cannot remove, and `packages/contracts` stays outside `node_modules`, where Node does not do it.
 - The image uses Node 26, supported until April 2029. `sharp` needs a processor with SSE4.2, and Node itself needs less. Node supports Alpine from Linux 6.12, so the guide asks for Ubuntu 26.04.
 - The image is Alpine. After many heavy pictures the API kept about 140 MB, and 530 MB on Debian, whose memory allocator returns less.
+- `src/headers.ts` puts the security headers on every answer. A page may load only from our own address, and pictures from `PICTURES_URL`. `unsafe-inline` is for styles alone: the shop's color and the `@page` rules. So a new outside address, or a script written inside a page, needs a change there.
+- Requests are not limited by internet address: in Iraq many people usually share one, so an address is not a person. During an attack the owner turns on Cloudflare's own protection, as the guide says.
+- Repeated Google callbacks have no protection of their own: with 3,000 waiting at once for a Google that did not answer, the product list still took a few milliseconds in most cases, and the memory came back.
 - Only `api` shares a network with `postgres`. `api` itself listens on `127.0.0.1`, and visitors come through the tunnel, where Cloudflare gives HTTPS.
 - All migrations of an update run in one transaction when `api` starts. If one fails, none stays, and the older version still opens.
 - On `SIGTERM` the API takes no new request and finishes the open ones. Docker waits 30 seconds. A sale is one transaction, so stopping never leaves half of it.
-- Pictures are processed once at upload, one after another.
-- A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). In the container, eight pictures sent together reached 720 MB. The limit of `api` in `deploy/compose.yaml` is 1 GB.
+- Pictures are processed once at upload, one after another. Four of the heaviest kind took about 800 MB one after another, and more than 2 GB together.
+- `sharp` uses one thread for a picture, because more threads give almost nothing. In the image on 15 processors, the heaviest picture took 1.7 s and 476 MB with one thread, and 3.0 s and 582 MB with the 15 it chooses by itself. A phone photo took 98 ms and 116 ms.
+- A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). In the container, eight pictures sent together reached 720 MB.
+- Tried on a development Mac in a nested Docker with 2 processors and 2.5 GB without swap, which leaves 0.5 GB of the 3 GB for Ubuntu. With 50,000 orders, the heaviest pictures, the report and store pages together for 35 seconds took `api` to 511 MB and `postgres` to 145 MB. The tunnel was not running.
 - We measure memory and page speed on the real machine before the first release.

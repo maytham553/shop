@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 
 const roleSchema = z.enum(['main', 'sales']);
 

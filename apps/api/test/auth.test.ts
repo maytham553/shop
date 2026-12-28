@@ -1,4 +1,5 @@
 import { inspect } from 'node:util';
+import { cartLimits, writeCartLink } from '@shop/contracts';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessions, users } from '../src/modules/users/schema.ts';
@@ -167,6 +168,20 @@ describe('sign-in with Google', () => {
         await addUser();
         const link = '/admin/new?c=k7x2m9q4t8wz&i=57x2,61x1';
         expect((await signInWithGoogle({}, link)).location).toBe(link);
+    });
+
+    it('returns to the longest order link, and an address full of commas still fits in a cookie', async () => {
+        await addUser();
+        const lines = Array.from({ length: cartLimits.variants }, (_, index) => ({
+            variantId: 9_999_999 - index,
+            quantity: cartLimits.pieces,
+        }));
+        const link = `/admin/new?${writeCartLink({ code: 'k7x2m9q4t8wz', lines })}`;
+        expect((await signInWithGoogle({}, link)).location).toBe(link);
+
+        const { cookie } = await startSignIn(`/admin/new?i=${','.repeat(685)}`);
+        expect(cookie).toContain('%252C');
+        expect(cookie.length).toBeLessThan(4096);
     });
 
     it('opens the admin instead of an address that is too long', async () => {
