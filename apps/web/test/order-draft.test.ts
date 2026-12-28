@@ -114,3 +114,13 @@ it('gives a line of a saved order its old price when it is removed and added aga
         { variantId: 1, quantity: 1, price: 80 },
     ]);
 });
+
+it('lets the last pieces of a saved order go down and up again, without a price change', () => {
+    const held = [{ variantId: 1, name: 'Old', label: '', picture: '', price: 80, quantity: 2 }];
+    const today = { ...watch, left: 0, price: 120 };
+    const lowered = changeQuantity(savedLines(held, [today]), 1, 1);
+    const raised = addVariant(lowered, withHeldPieces(held, today));
+    expect(raised).toMatchObject([{ quantity: 2, oldPrice: null }]);
+    expect(addVariant(raised, withHeldPieces(held, today))).toMatchObject([{ quantity: 2 }]);
+    expect(refreshLines(raised, [withHeldPieces(held, today)])).toEqual(raised);
+});
