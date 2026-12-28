@@ -72,7 +72,7 @@ export default defineConfig(
             'no-restricted-syntax': [
                 'error',
                 {
-                    selector: `:matches(JSXText, JSXElement > JSXExpressionContainer > Literal, JSXElement > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression) > Literal, JSXAttribute[name.name=/^(placeholder|title|alt|aria-label)$/] > Literal)[value=${letters}]`,
+                    selector: `:matches(JSXText, JSXElement > JSXExpressionContainer > Literal, JSXElement > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression) > Literal, JSXAttribute[name.name=/^(placeholder|title|alt|aria-label|label|hint|error|body|confirm)$/] > Literal)[value=${letters}]`,
                     message: 'Put this text in packages/locales and use translate().',
                 },
                 {
