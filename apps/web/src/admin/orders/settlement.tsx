@@ -20,6 +20,10 @@ const none: ReadonlySet<number> = new Set();
 // Kept outside the screen, so opening an order and coming back does not select the unpaid ones again.
 let keptUnselected = none;
 
+function isOrderChanged(error: unknown) {
+    return error instanceof ApiError && error.code === 'order_changed';
+}
+
 interface SettlementProps {
     readonly orders: OwedOrder[];
 }
@@ -51,10 +55,8 @@ export function Settlement({ orders }: SettlementProps) {
         try {
             await work();
         } catch (error) {
-            if (error instanceof ApiError) {
-                setPaid(null);
-                await revalidate();
-            }
+            if (isOrderChanged(error)) setPaid(null);
+            if (error instanceof ApiError) await revalidate();
             throw error;
         }
         await revalidate();
@@ -72,8 +74,7 @@ export function Settlement({ orders }: SettlementProps) {
         setPaid(null);
     }
 
-    const changed = saving.error instanceof ApiError && saving.error.code === 'order_changed';
-    const error = changed ? (
+    const error = isOrderChanged(saving.error) ? (
         <Notice tone="danger">{translate('settle.changed')}</Notice>
     ) : (
         <ErrorNotice error={saving.error} />

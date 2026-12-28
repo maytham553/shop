@@ -237,7 +237,7 @@
         "settle.none": "The delivery company owes nothing",
         "rep.lost": "Losses",
         "settle.sum": "Selected total",
-        "settle.changed": "An order here has changed, so nothing was moved. The list and the total are now up to date. Check them before you continue.",
+        "settle.changed": "An order here has changed. The list and the total are now up to date. Check them before you continue.",
         "order.unpaid": "Move back to delivered",
         "log.unpaid": "Moved back to delivered",
         "amount.unclear": "This amount is not clear. Write it like {n}.",
