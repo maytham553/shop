@@ -108,6 +108,7 @@ function ChangeText({ kind, oldPrice, newPrice, isDirect }: ChangeTextProps) {
     const { language, translate } = useLocale();
     const shop = useShop();
     if (kind === 'created') return translate(isDirect ? 'order.direct' : 'log.created');
+    if (kind === 'unpaid') return translate('log.unpaid');
     if (kind !== 'edited') return translate(`status.${kind}`);
     if (oldPrice === null || newPrice === null) return translate('log.edited');
     return translate('log.final', {

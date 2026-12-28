@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 
 const readingPause = 1000;
 
-export function usePauseAfter(shown = 0) {
-    const [read, setRead] = useState<number | null>(null);
+export function usePauseAfter(shown: unknown = 0) {
+    const [read, setRead] = useState<unknown>(null);
     useEffect(() => {
         const timer = setTimeout(() => {
             setRead(shown);

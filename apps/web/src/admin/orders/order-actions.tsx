@@ -19,7 +19,7 @@ export function OrderActions({ order }: OrderActionsProps) {
     const { revalidate } = useRevalidator();
     const saving = useSaving();
     const [confirming, setConfirming] = useState(false);
-    const { id, version, steps, editable } = order;
+    const { id, version, state: current, steps, editable } = order;
     const paused = usePauseAfter(version);
     const disabled = saving.busy || paused;
 
@@ -41,7 +41,18 @@ export function OrderActions({ order }: OrderActionsProps) {
                     {translate('order.to.out')}
                 </Button>
             )}
-            {steps.includes('delivered') && (
+            {steps.includes('paid') && (
+                <Button kind="primary" disabled={disabled} onClick={() => void saving.run(() => change('paid'))}>
+                    {translate('status.paid')}
+                </Button>
+            )}
+            {current === 'paid' && steps.includes('delivered') && (
+                <Button disabled={disabled} onClick={() => void saving.run(() => change('delivered'))}>
+                    <Icon name="undo" />
+                    {translate('order.unpaid')}
+                </Button>
+            )}
+            {current === 'out' && steps.includes('delivered') && (
                 <Button kind="primary" disabled={disabled} onClick={() => void saving.run(() => change('delivered'))}>
                     {translate('order.to.done')}
                 </Button>
