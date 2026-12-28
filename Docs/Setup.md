@@ -207,7 +207,7 @@ Then print the version you have now, such as `1.2.0`, and write it down:
 sudo docker inspect shop-api-1 --format '{{ index .Config.Labels "org.opencontainers.image.version" }}'
 ```
 
-If the notes of a version say that `compose.yaml` changed, download it again. Your settings are in `.env`, and they stay:
+If the [notes of a version](https://github.com/owner/shop/releases) say that `compose.yaml` changed, download it again. Your settings are in `.env`, and they stay:
 
 ```sh
 cd ~/shop
