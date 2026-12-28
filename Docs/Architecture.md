@@ -180,6 +180,14 @@ These are hard to change after building, so no feature decides them again.
 
 - Each line saves the product name, the variant label and the unit price at the time of sale, so old invoices do not change when a name changes.
 - When editing a "new" order, an existing line keeps its price and an added line takes today's price.
+- Three tables: the order, its lines and its history. Who created an order and when are only in the history, in its first entry, of kind `created`. A direct sale is paid from that moment, so it has no other entry for it. The number of an order is `id` in `orders` and `order_number` in every other table.
+- The order saves the goods price after discount and the delivery fee. The discount, the total, the cost and the profit are calculated by `getOrder`. Cost and profit are only in the answer to the main role, and not for a cancelled order.
+- `confirmOrder` saves the order first, so a second press with the same code waits and then gets the number of the saved order with `repeated: true`. The order page then says that it is already confirmed. After that it locks the variants, checks them, and calls `sell`.
+- The screen sends the unit price it showed for each line. A price that is no longer true answers 409 `price_changed`, a deleted variant 409 `product_deleted`, and too many pieces 409 `not_enough_stock`. Nothing is saved. The screen then reads its variants again and marks each line. The discount stays, and the person confirms the new total.
+- A discount larger than the goods, after a product is removed, leaves the price empty until the person types it.
+- `GET /api/products/variants?ids=57,61` gives name, price, picture and quantity left for chosen variants, also deleted ones. `GET /api/products/variants/search?q=` gives the live variants of the found products, each in its own row.
+- A phone number has 6 to 15 digits after the zeros at its start. It is saved with digits 0-9 and an optional `+` at its start (`00` becomes `+`). Search leaves out `+` and the zeros at the start, and matches when one number holds the other, so `0770…` and `+964770…` find each other. An order with that exact number comes first.
+- `newOrderCode()` in `contracts` makes the code of a cart or an order. It is in its own file, without zod, so the store can use it.
 - The order kind is stored: `direct` or `delivery`. Only a delivery order can return from "Paid".
 - Orders and returns can read a deleted variant. Lists, search and new sales do not show it.
 
