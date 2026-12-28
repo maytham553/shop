@@ -128,10 +128,12 @@ function deletedAt(column: AnyColumn, deleted: boolean) {
     return deleted ? sql`coalesce(${column}, now())` : null;
 }
 
-function matchKnown<T extends Color | Value>(known: { id: number }[], sent: T[]) {
+function checkAllSent(known: { id: number }[], sent: (Color | Value)[]) {
     const ids = sent.flatMap(({ id }) => id ?? []);
     if (ids.length !== known.length || known.some(({ id }) => !ids.includes(id))) throw new AppError('invalid_input');
+}
 
+function reuseDeletedNames<T extends Color | Value>(sent: T[]) {
     const added = sent.filter(({ id }) => id === undefined);
     const deleted = sent.filter((option) => option.deleted);
     const placed = added.map((option) => ({
@@ -146,7 +148,8 @@ async function saveColors(tx: Database, productId: number, sent: Color[]) {
     if (sent.some(({ picture }) => !picture.startsWith(folder))) throw new AppError('invalid_input');
 
     const known = await tx.select().from(colors).where(eq(colors.productId, productId));
-    for (const { id, name, picture, deleted } of matchKnown(known, sent)) {
+    checkAllSent(known, sent);
+    for (const { id, name, picture, deleted } of reuseDeletedNames(sent)) {
         const color = { productId, name, picture, deletedAt: deletedAt(colors.deletedAt, deleted) };
         if (id === undefined) await tx.insert(colors).values({ productId, name, picture });
         else await tx.update(colors).set(color).where(eq(colors.id, id));
@@ -155,8 +158,9 @@ async function saveColors(tx: Database, productId: number, sent: Color[]) {
 
 async function saveValues(tx: Database, productId: number, sent: Value[]) {
     const known = await tx.select().from(optionValues).where(eq(optionValues.productId, productId));
+    checkAllSent(known, sent);
     let hadValues = known.some((value) => !value.deletedAt);
-    for (const { id, name, deleted } of matchKnown(known, sent)) {
+    for (const { id, name, deleted } of reuseDeletedNames(sent)) {
         if (id === undefined) {
             const [added] = await tx.insert(optionValues).values({ productId, name }).returning();
             if (!hadValues) {
