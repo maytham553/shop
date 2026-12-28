@@ -17,7 +17,7 @@ const importDirection = Object.entries(allowedImports).map(([name, allowed]) => 
     from: { path: `^apps/api/src/(modules/)?${name}/` },
     to: {
         path: '^apps/api/src/(modules/[^/]+|auth)/',
-        pathNot: `^apps/api/src/(modules/)?(${[name, ...allowed].join('|')})/`,
+        pathNot: [`^apps/api/src/(modules/)?(${[name, ...allowed].join('|')})/`, `${modules}[^/]+/schema\\.ts$`],
     },
 }));
 

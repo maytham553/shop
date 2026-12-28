@@ -105,7 +105,7 @@ Vite describes its SSR interface as low level and meant for library authors, alt
 
 ## Import direction between modules
 
-Nothing is imported against this direction, not even a type or a table for a foreign key. The table is repeated in `.dependency-cruiser.cjs`, which checks it:
+Nothing is imported against this direction, not even a type. The only exception: a `schema.ts` may import another module's `schema.ts` in any direction, for `.references()` only and never for a query. The table is repeated in `.dependency-cruiser.cjs`, which checks it:
 
 ```text
 settings, users, inventory   import no module
