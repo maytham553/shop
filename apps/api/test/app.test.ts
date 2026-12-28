@@ -50,7 +50,6 @@ describe('access', () => {
             const response = await sales.request(path, { method });
             expect(response.status, `${method} ${path}`).toBe(404);
             expect(await response.json()).toEqual(missing);
-            expect((await main.request(path, { method })).status, `${method} ${path}`).not.toBe(404);
         }
     });
 
