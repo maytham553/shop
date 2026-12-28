@@ -11,7 +11,7 @@ import { ReportRow, ReportTable } from './report-table.tsx';
 
 export function ReportsPage() {
     const translate = useTranslate();
-    const { today, month, owed, staff, low } = useLoaderData<typeof loadReport>();
+    const { today, month, lastMonth, owed, staff, low } = useLoaderData<typeof loadReport>();
     return (
         <Page title={translate('nav.reports')} narrow>
             <section>
@@ -20,17 +20,25 @@ export function ReportsPage() {
                         name={translate('rep.sales')}
                         today={<Money amount={today.sales} />}
                         month={<Money amount={month.sales} />}
+                        lastMonth={<Money amount={lastMonth.sales} />}
                     />
                     <ReportRow
                         name={translate('profit')}
                         today={<Money amount={today.profit} />}
                         month={<Money amount={month.profit} />}
+                        lastMonth={<Money amount={lastMonth.profit} />}
                     />
-                    <ReportRow name={translate('nav.orders')} today={today.orders} month={month.orders} />
+                    <ReportRow
+                        name={translate('nav.orders')}
+                        today={today.orders}
+                        month={month.orders}
+                        lastMonth={lastMonth.orders}
+                    />
                     <ReportRow
                         name={translate('rep.lost')}
                         today={<Money amount={today.losses} />}
                         month={<Money amount={month.losses} />}
+                        lastMonth={<Money amount={lastMonth.losses} />}
                     />
                 </ReportTable>
                 <p className="mt-3 px-4 text-sm text-muted md:px-6">{translate('rep.nofee')}</p>
@@ -51,6 +59,7 @@ export function ReportsPage() {
                             name={<bdi>{person.name}</bdi>}
                             today={<Money amount={person.today} />}
                             month={<Money amount={person.month} />}
+                            lastMonth={<Money amount={person.lastMonth} />}
                         />
                     ))}
                 </ReportTable>

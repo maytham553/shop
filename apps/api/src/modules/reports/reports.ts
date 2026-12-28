@@ -6,26 +6,34 @@ import { getPeriodStarts } from '../settings/index.ts';
 import { userNames } from '../users/index.ts';
 
 type Sale = Awaited<ReturnType<typeof listSales>>[number];
+type Starts = Awaited<ReturnType<typeof getPeriodStarts>>;
 type Loss = Awaited<ReturnType<typeof listLosses>>[number];
 
 export async function getReport(db: Database) {
     return db.transaction(
         async (tx) => {
             const starts = await getPeriodStarts(tx);
-            const isToday = ({ at }: { at: Date }) => at >= starts.today;
-            const sales = await listSales(tx, starts.month);
-            const losses = await listLosses(tx, starts.month);
-            const salesToday = sales.filter(isToday);
+            const sales = splitByPeriod(await listSales(tx, starts.lastMonth), starts);
+            const losses = splitByPeriod(await listLosses(tx, starts.lastMonth), starts);
             return {
-                today: summarize(salesToday, losses.filter(isToday)),
-                month: summarize(sales, losses),
+                today: summarize(sales.today, losses.today),
+                month: summarize(sales.month, losses.month),
+                lastMonth: summarize(sales.lastMonth, losses.lastMonth),
                 owed: await amountOwed(tx),
-                staff: await listStaff(tx, salesToday, sales),
+                staff: await listStaff(tx, sales),
                 low: await listLow(tx),
             };
         },
         { isolationLevel: 'repeatable read', accessMode: 'read only' },
     );
+}
+
+function splitByPeriod<Row extends { at: Date }>(rows: Row[], starts: Starts): Record<keyof Starts, Row[]> {
+    return {
+        today: rows.filter(({ at }) => at >= starts.today),
+        month: rows.filter(({ at }) => at >= starts.month),
+        lastMonth: rows.filter(({ at }) => at < starts.month),
+    };
 }
 
 function summarize(sales: Sale[], losses: Loss[]) {
@@ -41,17 +49,19 @@ function totalOf(sales: Sale[]) {
     return sales.reduce((total, { price }) => total + price, 0);
 }
 
-async function listStaff(db: Database, today: Sale[], month: Sale[]) {
-    const ids = [...new Set(month.map(({ userId }) => userId))];
+async function listStaff(db: Database, { today, month, lastMonth }: Record<keyof Starts, Sale[]>) {
+    const ids = [...new Set([...month, ...lastMonth].map(({ userId }) => userId))];
     const names = await userNames(db, ids);
+    const soldBy = (id: number, sales: Sale[]) => totalOf(sales.filter(({ userId }) => userId === id));
     return ids
         .map((id) => ({
             id,
             name: names.get(id),
-            today: totalOf(today.filter(({ userId }) => userId === id)),
-            month: totalOf(month.filter(({ userId }) => userId === id)),
+            today: soldBy(id, today),
+            month: soldBy(id, month),
+            lastMonth: soldBy(id, lastMonth),
         }))
-        .sort((a, b) => b.month - a.month);
+        .sort((a, b) => b.month - a.month || b.lastMonth - a.lastMonth);
 }
 
 async function listLow(db: Database) {

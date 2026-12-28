@@ -33,10 +33,12 @@ export async function getSettings(db: Database) {
 }
 
 export async function getPeriodStarts(db: Database) {
-    const startOf = (period: 'day' | 'month') =>
-        sql`date_trunc(${period}, now(), ${shopSettings.timeZone})`.mapWith((start: string) => new Date(start));
+    const startOf = (period: 'day' | 'month', moment = sql`now()`) =>
+        sql`date_trunc(${period}, ${moment}, ${shopSettings.timeZone})`.mapWith((start: string) => new Date(start));
+    const month = startOf('month');
+    const lastMonth = startOf('month', sql`${month} - interval '1 day'`);
     const [starts] = await db
-        .select({ today: startOf('day'), month: startOf('month') })
+        .select({ today: startOf('day'), month, lastMonth })
         .from(shopSettings)
         .where(onlyRow);
     if (!starts) throw new AppError('not_found');

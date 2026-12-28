@@ -368,12 +368,12 @@ One example, tested by features 7, 13 and 17:
 
 **Includes:**
 
-- Day and month: sales, profit, number of orders, shrinkage and damage.
-- Sales per staff member.
+- Today, this month and last month: sales, profit, number of orders, shrinkage and damage.
+- Sales per staff member, for the same three periods.
 - The amount owed by the delivery company, which opens the settlement.
 - What is sold out or running low.
 
-**Counting rule:** every confirmed order that is not cancelled counts on the date it was confirmed, for the person who created it. Shrinkage and damage count on the date of their entry and are not taken from profit.
+**Counting rule:** every confirmed order that is not cancelled counts on the date it was confirmed, for the person who created it. Shrinkage and damage are the downward corrections less the upward ones, each on the date of its entry, and are not taken from profit.
 
 **Adds to existing screens:** the "Reports" tab in the navigation, for the main role.
 

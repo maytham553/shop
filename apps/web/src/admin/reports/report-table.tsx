@@ -13,14 +13,17 @@ export function ReportTable({ title, children }: ReportTableProps) {
             <table className="w-full table-fixed">
                 <thead className="text-sm text-muted">
                     <tr>
-                        <th scope="col" className="w-[22%] py-2.5 text-start font-normal">
+                        <th scope="col" className="w-[19%] py-2.5 text-start font-normal">
                             {title}
                         </th>
                         <th scope="col" className="py-2.5 text-end font-normal">
                             {translate('rep.today')}
                         </th>
-                        <th scope="col" className="w-[43%] py-2.5 text-end font-normal">
+                        <th scope="col" className="py-2.5 text-end font-normal">
                             {translate('rep.month')}
+                        </th>
+                        <th scope="col" className="py-2.5 text-end font-normal">
+                            {translate('rep.last')}
                         </th>
                     </tr>
                 </thead>
@@ -36,9 +39,10 @@ interface ReportRowProps {
     readonly name: ReactNode;
     readonly today: ReactNode;
     readonly month: ReactNode;
+    readonly lastMonth: ReactNode;
 }
 
-export function ReportRow({ name, today, month }: ReportRowProps) {
+export function ReportRow({ name, today, month, lastMonth }: ReportRowProps) {
     return (
         <tr>
             <th scope="row" className="py-3 text-start font-normal wrap-anywhere">
@@ -46,6 +50,7 @@ export function ReportRow({ name, today, month }: ReportRowProps) {
             </th>
             <td className="py-3 text-end font-semibold tabular-nums md:text-lg">{today}</td>
             <td className="py-3 text-end text-muted tabular-nums">{month}</td>
+            <td className="py-3 text-end text-muted tabular-nums">{lastMonth}</td>
         </tr>
     );
 }

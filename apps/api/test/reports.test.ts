@@ -21,8 +21,9 @@ interface Period {
 interface Report {
     today: Period;
     month: Period;
+    lastMonth: Period;
     owed: number;
-    staff: { name: string; today: number; month: number }[];
+    staff: { name: string; today: number; month: number; lastMonth: number }[];
     low: { name: string; label: string; left: number }[];
 }
 
@@ -114,6 +115,8 @@ async function confirmedAt(id: number, at: SQL) {
     await database.db.update(orderHistory).set({ at }).where(eq(orderHistory.orderNumber, id));
 }
 
+const startOfLastMonth = sql`(date_trunc('month', now() at time zone 'Asia/Baghdad') - interval '1 month') at time zone 'Asia/Baghdad'`;
+
 const nothing = { sales: 0, profit: 0, orders: 0, losses: 0 };
 
 describe('the worked example', () => {
@@ -139,13 +142,15 @@ describe('the worked example', () => {
         await saved(sendJson(main, 'PUT', `/api/orders/${String(id)}`, edited));
         const after = await report();
         expect(after.month).toEqual({ sales: 30_000, profit: 10_000, orders: 1, losses: 0 });
-        expect(after.staff).toEqual([{ id: sales.id, name: 'sales@example.com', today: 30_000, month: 30_000 }]);
+        expect(after.staff).toEqual([
+            { id: sales.id, name: 'sales@example.com', today: 30_000, month: 30_000, lastMonth: 0 },
+        ]);
     });
 
     it('leaves the day it was confirmed when it is cancelled', async () => {
         const id = await sell(3, 45_000);
         await move(id, 'cancelled');
-        expect(await report()).toMatchObject({ today: nothing, month: nothing, staff: [] });
+        expect(await report()).toMatchObject({ today: nothing, month: nothing, lastMonth: nothing, staff: [] });
     });
 
     it('takes nothing from this month when an order of an earlier month is cancelled', async () => {
@@ -154,9 +159,12 @@ describe('the worked example', () => {
         await sell(1, 20_000);
         const before = await report();
         expect(before.month).toEqual({ sales: 20_000, profit: 8000, orders: 1, losses: 0 });
+        expect(before.lastMonth).toEqual({ sales: 45_000, profit: 13_000, orders: 1, losses: 0 });
 
         await move(old, 'cancelled');
-        expect(await report()).toMatchObject({ today: before.today, month: before.month, staff: before.staff });
+        const { today, month } = before;
+        const staff = before.staff.map((person) => ({ ...person, lastMonth: 0 }));
+        expect(await report()).toMatchObject({ today, month, lastMonth: nothing, staff });
     });
 });
 
@@ -171,11 +179,15 @@ describe('the periods', () => {
         await confirmedAt(id, sql`${startOf('day')} - interval '1 second'`);
         expect((await report()).today.orders).toBe(0);
 
-        await confirmedAt(id, startOf('month'));
-        expect((await report()).month.orders).toBe(1);
-
-        await confirmedAt(id, sql`${startOf('month')} - interval '1 second'`);
-        expect((await report()).month.orders).toBe(0);
+        const ordersAt = async (at: SQL) => {
+            await confirmedAt(id, at);
+            const { month, lastMonth } = await report();
+            return [month.orders, lastMonth.orders];
+        };
+        expect(await ordersAt(startOf('month'))).toEqual([1, 0]);
+        expect(await ordersAt(sql`${startOf('month')} - interval '1 second'`)).toEqual([0, 1]);
+        expect(await ordersAt(startOfLastMonth)).toEqual([0, 1]);
+        expect(await ordersAt(sql`${startOfLastMonth} - interval '1 second'`)).toEqual([0, 0]);
     });
 
     it('move with the time zone', async () => {
@@ -198,17 +210,37 @@ describe('the periods', () => {
         await move(sql`${startOf('day')} - interval '1 second'`);
         expect((await report()).today).toEqual(nothing);
         await move(sql`${startOf('month')} - interval '1 second'`);
-        expect((await report()).month).toEqual(nothing);
+        expect(await report()).toMatchObject({ month: nothing, lastMonth: lost });
+        await move(sql`${startOfLastMonth} - interval '1 second'`);
+        expect((await report()).lastMonth).toEqual(nothing);
     });
 });
 
-it('counts losses at the price of each batch, beside the profit, and not what was found', async () => {
+it('counts losses at the price of each batch, beside the profit, less what was found', async () => {
     await stockIn(10_000, 2);
     await stockIn(12_000, 5);
     await correctCount(7, 4);
     await correctCount(4, 6);
     await sell(1, 20_000);
-    expect((await report()).month).toEqual({ sales: 20_000, profit: 8000, orders: 1, losses: 32_000 });
+    expect((await report()).month).toEqual({ sales: 20_000, profit: 8000, orders: 1, losses: 8000 });
+});
+
+it('forgets a loss that was corrected, and goes below zero when the mistake was made last month', async () => {
+    await stockIn(10_000, 10);
+    await correctCount(10, 1);
+    await database.db
+        .update(entries)
+        .set({ at: sql`${startOf('month')} - interval '1 second'` })
+        .where(eq(entries.kind, 'fix'));
+    await correctCount(1, 10);
+    const found = { ...nothing, losses: -90_000 };
+    expect(await report()).toMatchObject({ today: found, month: found, lastMonth: { ...nothing, losses: 90_000 } });
+
+    await database.db
+        .update(entries)
+        .set({ at: startOf('month') })
+        .where(eq(entries.kind, 'fix'));
+    expect(await report()).toMatchObject({ month: nothing, lastMonth: nothing });
 });
 
 it('gives each order to the person who created it, the highest first', async () => {
@@ -219,12 +251,18 @@ it('gives each order to the person who created it, the highest first', async () 
     await confirmedAt(id, startOf('month'));
     await saved(sendJson(main, 'POST', `/api/main/users/${String(sales.id)}/ban`));
 
-    const { staff, month } = await report();
-    expect(staff.map((person) => [person.name, person.month])).toEqual([
-        ['Ali', 35_000],
-        ['main@example.com', 20_000],
+    const [former] = await database.db.insert(users).values({ email: 'former@example.com', role: 'sales' }).returning();
+    const old = await sell(1, 15_000, main);
+    const created = { at: startOfLastMonth, userId: former?.id };
+    await database.db.update(orderHistory).set(created).where(eq(orderHistory.orderNumber, old));
+
+    const { staff, month, lastMonth } = await report();
+    expect(staff.map((person) => [person.name, person.month, person.lastMonth])).toEqual([
+        ['Ali', 35_000, 0],
+        ['main@example.com', 20_000, 0],
+        ['former@example.com', 0, 15_000],
     ]);
-    expect(month.sales).toBe(55_000);
+    expect([month.sales, lastMonth.sales]).toEqual([55_000, 15_000]);
 
     await confirmedAt(id, sql`${startOf('day')} - interval '1 second'`);
     const soldToday = (await report()).staff.filter(({ today }) => today > 0);

@@ -49,7 +49,7 @@ export async function listLosses(db: Database, since: Date) {
         .select({ at: entries.at, cost: sql`-${entries.quantity} * ${batches.price}`.mapWith(Number) })
         .from(entries)
         .innerJoin(batches, eq(batches.id, entries.batchId))
-        .where(and(eq(entries.kind, 'fix'), lt(entries.quantity, 0), gte(entries.at, since)));
+        .where(and(eq(entries.kind, 'fix'), gte(entries.at, since)));
 }
 
 export async function findBatch(db: Database, productId: number, batchId: number) {
