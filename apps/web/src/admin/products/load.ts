@@ -14,8 +14,26 @@ export async function loadProduct(id = '') {
     return (await (await api.api.products[':id'].$get({ param: { id } })).json()).product;
 }
 
+export async function loadHistory(id: string, before?: number) {
+    const response = await api.api.products[':id'].history.$get({ param: { id }, ...pageAfter(before) });
+    return (await response.json()).history;
+}
+
+export async function loadProductPage(id = '') {
+    const [product, history] = await Promise.all([loadProduct(id), loadHistory(id)]);
+    return { product, history };
+}
+
+export async function loadBatch(id = '', batchId = '') {
+    const batch = api.api.main.products[':id'].stock[':batchId'].$get({ param: { id, batchId } });
+    const [product, response] = await Promise.all([loadProduct(id), batch]);
+    return { product, batch: (await response.json()).batch };
+}
+
 export async function loadProductToEdit(id = '') {
     return (await (await api.api.main.products[':id'].$get({ param: { id } })).json()).product;
 }
 
+export type Product = Awaited<ReturnType<typeof loadProduct>>;
+export type HistoryRow = Awaited<ReturnType<typeof loadHistory>>[number];
 export type ProductToEdit = Awaited<ReturnType<typeof loadProductToEdit>>;

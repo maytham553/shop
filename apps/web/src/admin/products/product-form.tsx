@@ -2,10 +2,11 @@ import { productLimits } from '@shop/contracts';
 import { useRef, useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router';
 import { ActionBar } from '../../shared/action-bar.tsx';
-import { api } from '../../shared/api.ts';
+import { api, ApiError } from '../../shared/api.ts';
 import { Button } from '../../shared/button.tsx';
 import { useShop, useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
+import { ConfirmDialog } from '../confirm-dialog.tsx';
 import { Field, inputStyle, TextField } from '../field.tsx';
 import { MoneyField } from '../money-field.tsx';
 import { Page } from '../page.tsx';
@@ -55,7 +56,9 @@ function ProductForm({ product }: ProductFormProps) {
         setDraft((current) => ({ ...current, ...part }));
     }
 
-    async function save() {
+    const asksToHide = saving.error instanceof ApiError && saving.error.code === 'pieces_hidden';
+
+    async function save(hidePieces: boolean) {
         const { price, barcodes, ...rest } = draft;
         const id = productId.current;
         if (price === null || id === undefined) throw new Error('The price or the picture is missing');
@@ -65,7 +68,7 @@ function ProductForm({ product }: ProductFormProps) {
             const sent = variants.map((variant) => ({ variantId: variant.id, barcode: barcodeOf(variant.id) }));
             await api.api.main.products[':id'].$put({
                 param: { id: String(id) },
-                json: { ...details, version: product.version, barcodes: sent },
+                json: { ...details, version: product.version, barcodes: sent, hidePieces },
             });
         } else {
             const barcode = hasOneVariant ? barcodeOf(newVariant) : '';
@@ -75,108 +78,120 @@ function ProductForm({ product }: ProductFormProps) {
     }
 
     return (
-        <form
-            className="grid gap-8"
-            onSubmit={(event) => {
-                event.preventDefault();
-                void saving.run(save);
-            }}
-        >
-            <ColorsField
-                options={draft.colors}
-                upload={upload}
-                onChange={(update) => {
-                    setDraft((current) => ({ ...current, colors: update(current.colors) }));
+        <>
+            {' '}
+            <form
+                className="grid gap-8"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    void saving.run(() => save(false));
                 }}
-            />
-            <TextField
-                label={translate('item.name')}
-                required
-                pattern=".*\S.*"
-                maxLength={productLimits.name}
-                autoComplete="off"
-                value={draft.name}
-                onChange={(event) => {
-                    change({ name: event.target.value });
-                }}
-            />
-            <MoneyField
-                label={translate('price')}
-                hint={translate('item.price.hint')}
-                required
-                value={draft.price}
-                onChange={(price) => {
-                    change({ price });
-                }}
-            />
-            <Field label={translate('item.about')}>
-                {(control) => (
-                    <textarea
-                        dir="auto"
-                        rows={3}
-                        className={inputStyle}
-                        maxLength={productLimits.description}
-                        value={draft.description}
-                        onChange={(event) => {
-                            change({ description: event.target.value });
-                        }}
-                        {...control}
-                    />
-                )}
-            </Field>
-            <div className="grid gap-4">
-                <TextField
-                    label={translate('item.option')}
-                    hint={translate('item.option.hint')}
-                    placeholder={translate('item.option.ph')}
-                    required={live(draft.values).length > 0}
-                    pattern=".*\S.*"
-                    maxLength={productLimits.optionName}
-                    autoComplete="off"
-                    value={draft.optionName}
-                    onChange={(event) => {
-                        change({ optionName: event.target.value });
-                    }}
-                />
-                <ValuesField
-                    options={draft.values}
+            >
+                <ColorsField
+                    options={draft.colors}
+                    upload={upload}
                     onChange={(update) => {
-                        setDraft((current) => ({ ...current, values: update(current.values) }));
+                        setDraft((current) => ({ ...current, colors: update(current.colors) }));
                     }}
                 />
-            </div>
-            <details open={product !== undefined} className="group">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
-                    {translate('item.more')}
-                    <Icon name="down" className="size-5.5 group-open:rotate-180" />
-                </summary>
-                <div className="grid gap-8">
+                <TextField
+                    label={translate('item.name')}
+                    required
+                    pattern=".*\S.*"
+                    maxLength={productLimits.name}
+                    autoComplete="off"
+                    value={draft.name}
+                    onChange={(event) => {
+                        change({ name: event.target.value });
+                    }}
+                />
+                <MoneyField
+                    label={translate('price')}
+                    hint={translate('item.price.hint')}
+                    required
+                    value={draft.price}
+                    onChange={(price) => {
+                        change({ price });
+                    }}
+                />
+                <Field label={translate('item.about')}>
+                    {(control) => (
+                        <textarea
+                            dir="auto"
+                            rows={3}
+                            className={inputStyle}
+                            maxLength={productLimits.description}
+                            value={draft.description}
+                            onChange={(event) => {
+                                change({ description: event.target.value });
+                            }}
+                            {...control}
+                        />
+                    )}
+                </Field>
+                <div className="grid gap-4">
                     <TextField
-                        label={translate('item.words')}
-                        hint={translate('item.words.hint')}
-                        maxLength={productLimits.searchWords}
+                        label={translate('item.option')}
+                        hint={translate('item.option.hint')}
+                        placeholder={translate('item.option.ph')}
+                        required={live(draft.values).length > 0}
+                        pattern=".*\S.*"
+                        maxLength={productLimits.optionName}
                         autoComplete="off"
-                        value={draft.searchWords}
+                        value={draft.optionName}
                         onChange={(event) => {
-                            change({ searchWords: event.target.value });
+                            change({ optionName: event.target.value });
                         }}
                     />
-                    <BarcodeFields
-                        variants={variants}
-                        barcodes={draft.barcodes}
-                        onChange={(typed) => {
-                            change({ barcodes: { ...draft.barcodes, ...typed } });
+                    <ValuesField
+                        options={draft.values}
+                        onChange={(update) => {
+                            setDraft((current) => ({ ...current, values: update(current.values) }));
                         }}
                     />
                 </div>
-            </details>
-            <ErrorNotice error={saving.error} />
-            <ActionBar>
-                <Button type="submit" kind="primary" disabled={saving.busy}>
-                    {translate('save')}
-                </Button>
-            </ActionBar>
-        </form>
+                <details open={product !== undefined} className="group">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+                        {translate('item.more')}
+                        <Icon name="down" className="size-5.5 group-open:rotate-180" />
+                    </summary>
+                    <div className="grid gap-8">
+                        <TextField
+                            label={translate('item.words')}
+                            hint={translate('item.words.hint')}
+                            maxLength={productLimits.searchWords}
+                            autoComplete="off"
+                            value={draft.searchWords}
+                            onChange={(event) => {
+                                change({ searchWords: event.target.value });
+                            }}
+                        />
+                        <BarcodeFields
+                            variants={variants}
+                            barcodes={draft.barcodes}
+                            onChange={(typed) => {
+                                change({ barcodes: { ...draft.barcodes, ...typed } });
+                            }}
+                        />
+                    </div>
+                </details>
+                {!asksToHide && <ErrorNotice error={saving.error} />}
+                <ActionBar>
+                    <Button type="submit" kind="primary" disabled={saving.busy}>
+                        {translate('save')}
+                    </Button>
+                </ActionBar>
+            </form>
+            {asksToHide && (
+                <ConfirmDialog
+                    title={translate('item.hide.title')}
+                    body={translate('error.pieces_hidden')}
+                    confirm={translate('save')}
+                    onConfirm={() => void saving.run(() => save(true))}
+                    onClose={saving.clear}
+                />
+            )}
+        </>
     );
 }
 

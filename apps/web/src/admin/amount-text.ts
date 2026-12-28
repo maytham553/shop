@@ -1,4 +1,4 @@
-import { latinDigits } from '@shop/contracts';
+import { latinDigits, stockLimits } from '@shop/contracts';
 
 export function parseAmount(typed: string, decimals: number) {
     const text = latinDigits(typed)
@@ -15,6 +15,11 @@ export function parseAmount(typed: string, decimals: number) {
     const [whole = '', fraction = ''] = decimals === 0 ? [text.replace(/\D/g, '')] : text.split(/[.,]/);
     const amount = Number(whole + fraction.padEnd(decimals, '0'));
     return Number.isSafeInteger(amount) ? amount : undefined;
+}
+
+export function parseQuantity(typed: string) {
+    const quantity = parseAmount(typed, 0);
+    return quantity && quantity > stockLimits.quantity ? undefined : quantity;
 }
 
 export function amountText(amount: number | null, decimals: number, useGrouping: boolean) {
