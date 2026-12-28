@@ -1,0 +1,210 @@
+import type { RenderStore } from '@shop/api/web';
+import { accentColors, type Shop } from '@shop/contracts';
+import type { ReactNode } from 'react';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
+import { buttonStyle } from '../shared/button.tsx';
+import { loadLocale, type Locale } from '../shared/locale.ts';
+import { PageMessage } from '../shared/page-message.tsx';
+import { RefusedError, storeApi, type StoreApi } from './api.ts';
+import { productAddress } from './addresses.ts';
+import { HiddenHead, pictureAddress, ProductData, PublicHead } from './head.tsx';
+import { ProductIsland } from './product-island.tsx';
+import { Products } from './products.tsx';
+import { StoreContexts } from './store-contexts.tsx';
+import { StoreFrame } from './store-frame.tsx';
+
+interface Page {
+    status: 200 | 404 | 500 | 503;
+    title: string;
+    head: ReactNode;
+    body: ReactNode;
+    isInteractive?: boolean;
+}
+
+interface Store {
+    api: StoreApi;
+    siteUrl: string;
+    picturesUrl: string;
+    locale: Locale;
+    shop: Shop;
+}
+
+export const renderStore: RenderStore = async (request, { siteUrl, callApi, readTemplate }) => {
+    const url = new URL(request.url);
+    const api = storeApi(callApi);
+    let shop: Shop | null = null;
+    let picturesUrl = '';
+    let page: Page;
+    let locale = await loadLocale(request.headers.get('accept-language')?.split(/[-,;]/)[0] ?? 'en');
+    try {
+        ({ shop, picturesUrl } = await api.shop());
+        if (shop) {
+            locale = await loadLocale(shop.language);
+            page = await openPage(url, { api, siteUrl, picturesUrl, locale, shop });
+        } else {
+            page = closedPage(locale);
+        }
+    } catch (error) {
+        console.error(error);
+        page = failedPage(url, siteUrl, locale, shop);
+    }
+
+    const template = await readTemplate(page.isInteractive ? 'product' : 'page');
+    const head = renderToStaticMarkup(
+        <>
+            <title>{page.title}</title>
+            {page.head}
+        </>,
+    );
+    const body = renderToStaticMarkup(
+        <StoreContexts locale={locale} shop={shop} picturesUrl={picturesUrl}>
+            {page.body}
+        </StoreContexts>,
+    );
+    const accent = shop ? ` style="--color-accent: ${accentColors[shop.accent]}"` : '';
+    const html = template
+        .replace('<html>', () => `<html lang="${locale.language}" dir="${locale.dir}"${accent}>`)
+        .replace('<!--head-->', () => head)
+        .replace('<!--body-->', () => body);
+    return new Response(html, {
+        status: page.status,
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
+    });
+};
+
+async function openPage(url: URL, store: Store) {
+    const productId = /^\/products\/([^/]+)$/.exec(url.pathname)?.[1];
+    try {
+        if (url.pathname === '/') return await productsPage(url, store);
+        if (productId) return await productPage(productId, url.searchParams.get('v'), store);
+    } catch (error) {
+        if (!(error instanceof RefusedError)) throw error;
+    }
+    return missingPage(store, productId ? 'product.missing' : 'missing.title');
+}
+
+async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop }: Store): Promise<Page> {
+    const searched = url.searchParams.get('q')?.trim() ?? '';
+    const before = url.searchParams.get('before');
+    const { products, next } = searched ? { ...(await api.search(searched)), next: null } : await api.products(before);
+    if (before !== null && !searched && products.length === 0) throw new RefusedError();
+    const isEmpty = products.length === 0 && !searched;
+    return {
+        status: 200,
+        title: searched ? `${searched} · ${shop.name}` : shop.name,
+        head: searched ? (
+            <HiddenHead />
+        ) : (
+            <PublicHead
+                title={shop.name}
+                description={locale.translate('store.about')}
+                address={before === null ? `${siteUrl}/` : `${siteUrl}/?before=${before}`}
+                picture={shop.logo && pictureAddress(siteUrl, picturesUrl, shop.logo)}
+                siteName={shop.name}
+            />
+        ),
+        body: (
+            <StoreFrame shop={shop} {...(!isEmpty && { searched })}>
+                <Products products={products} next={next} searched={searched} />
+            </StoreFrame>
+        ),
+    };
+}
+
+async function productPage(id: string, variantId: string | null, store: Store): Promise<Page> {
+    const { api, siteUrl, picturesUrl, locale, shop } = store;
+    const { product } = await api.product(id);
+    const { variants } = product;
+    const firstVariant =
+        variants.find((variant) => String(variant.id) === variantId) ??
+        variants.find(({ left }) => left > 0) ??
+        variants[0];
+    if (!firstVariant) throw new Error(`Product ${id} has no variants`);
+    const firstColor = product.colors.find((color) => color.id === firstVariant.colorId);
+    const data = {
+        shop: {
+            name: shop.name,
+            currency: shop.currency,
+            currencyDecimals: shop.currencyDecimals,
+            timeZone: shop.timeZone,
+        },
+        picturesUrl,
+        product,
+        firstVariant,
+    };
+    const island = renderToString(<ProductIsland locale={locale} data={data} />);
+    return {
+        status: 200,
+        title: `${product.name} · ${shop.name}`,
+        head: (
+            <>
+                <PublicHead
+                    title={product.name}
+                    description={product.description ?? locale.translate('store.about')}
+                    address={siteUrl + productAddress(product.id)}
+                    picture={firstColor ? pictureAddress(siteUrl, picturesUrl, firstColor.picture) : null}
+                    siteName={shop.name}
+                />
+                <ProductData product={product} shop={shop} siteUrl={siteUrl} picturesUrl={picturesUrl} />
+            </>
+        ),
+        body: (
+            <StoreFrame shop={shop} back>
+                <div id="product" data-island={JSON.stringify(data)} dangerouslySetInnerHTML={{ __html: island }} />
+            </StoreFrame>
+        ),
+        isInteractive: true,
+    };
+}
+
+function missingPage({ shop, locale }: Store, title: 'product.missing' | 'missing.title'): Page {
+    return {
+        status: 404,
+        title: locale.translate(title),
+        head: <HiddenHead />,
+        body: (
+            <StoreFrame shop={shop} back>
+                <PageMessage icon="box" title={locale.translate(title)}>
+                    <a href="/" className={buttonStyle('primary')}>
+                        {locale.translate('store.all')}
+                    </a>
+                </PageMessage>
+            </StoreFrame>
+        ),
+    };
+}
+
+function closedPage({ translate }: Locale): Page {
+    return {
+        status: 503,
+        title: translate('store.closed'),
+        head: <HiddenHead />,
+        body: (
+            <main className="flex min-h-dvh flex-col px-4">
+                <PageMessage icon="shop" title={translate('store.closed')} body={translate('store.closed.body')} />
+            </main>
+        ),
+    };
+}
+
+function failedPage(url: URL, siteUrl: string, { translate }: Locale, shop: Shop | null): Page {
+    const message = (
+        <PageMessage icon="offline" title={translate('error.title')} body={translate('error.body')}>
+            <a href={siteUrl + url.pathname + url.search} className={buttonStyle('primary')}>
+                {translate('retry')}
+            </a>
+        </PageMessage>
+    );
+    return {
+        status: 500,
+        title: translate('error.title'),
+        head: <HiddenHead />,
+        body: shop ? (
+            <StoreFrame shop={shop} searched={url.searchParams.get('q') ?? ''}>
+                {message}
+            </StoreFrame>
+        ) : (
+            <main className="flex min-h-dvh flex-col px-4">{message}</main>
+        ),
+    };
+}

@@ -29,5 +29,10 @@ interface MoneyProps {
 export function Money({ amount, className = '' }: MoneyProps) {
     const { language } = useLocale();
     const shop = useShop();
-    return <bdi className={`whitespace-nowrap tabular-nums ${className}`}>{formatMoney(amount, language, shop)}</bdi>;
+    // Browsers write some currencies differently. The store keeps the text that the server wrote.
+    return (
+        <bdi suppressHydrationWarning className={`whitespace-nowrap tabular-nums ${className}`}>
+            {formatMoney(amount, language, shop)}
+        </bdi>
+    );
 }

@@ -3,11 +3,12 @@
     "private": true,
     "type": "module",
     "exports": {
-        "./app": "./src/app.ts"
+        "./app": "./src/app.ts",
+        "./web": "./src/web.ts"
     },
     "scripts": {
         "dev": "tsx watch --env-file=../../.env dev/server.ts",
-        "start": "tsx src/server.ts",
+        "start": "tsx src/start.ts",
         "seed": "tsx --env-file=../../.env seed/run.ts",
         "db:generate": "drizzle-kit generate"
     },

@@ -78,7 +78,7 @@ module.exports = {
         },
         {
             name: 'web-uses-api-types-only',
-            comment: 'The web app may import only the App type from the API.',
+            comment: 'The web app may import only types from the API.',
             severity: 'error',
             from: { path: '^apps/web/' },
             to: { path: '^apps/api/', dependencyTypesNot: ['type-only'] },

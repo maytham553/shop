@@ -7,7 +7,7 @@ import { colors, products, variants } from './schema.ts';
 // A reader types through the computer's keyboard: in Arabic "?v=" becomes "؟ر=" on Windows and "؟د=" on a Mac.
 const labelLink = /(\d{1,9})[?؟]\p{L}=(\d{1,9})$/u;
 
-interface FoundProduct {
+export interface FoundProduct {
     id: number;
     name: string;
     price: number;
