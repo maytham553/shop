@@ -30,7 +30,7 @@ They are not repeated in each feature:
 | 4 | First setup and settings | 2, 3 | nothing | merged |
 | 5 | Users | 4 | 6, 7, 8, 18 | merged |
 | 6 | Products | 4 | 5, 18 | merged |
-| 7 | Stock and cost | 6 | 5, 18 | |
+| 7 | Stock and cost | 6 | 5, 18 | merged |
 | 8 | Search | 7 | 5, 18 | |
 | 9 | Store | 8 | 11 | |
 | 10 | Cart and WhatsApp | 9 | 11 | |
