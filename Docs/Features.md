@@ -152,13 +152,13 @@ One example, tested by features 7, 13 and 17:
 
 **Includes:**
 
-- The first setup screen, for the owner alone: customer language, name, currency, WhatsApp and logo.
+- The first setup screen, for the owner alone: customer language, default staff language, name, currency, WhatsApp and logo.
 - The store stays closed to customers before it is complete.
 - Settings: the same fields, with the delivery fee, the shop color, and the cancellation period for paid orders with its hint. Feature 13 uses the period.
 - The function that locks the currency, called by 6.
 - Before setup is complete, every admin page sends the owner to it.
 - The time zone from the owner's device during setup.
-- Each staff member's own language, and signing out of all their devices.
+- Each staff member's own language, which comes before the default staff language, and signing out of all their devices.
 
 **Screens:** `setup`, `settings`, `store-closed`.
 
@@ -243,7 +243,7 @@ One example, tested by features 7, 13 and 17:
 - The products page with search, and the product page, both rendered on the server.
 - Choosing a color and value, with sold-out ones faded. A label link opens the product on its variant.
 - Title, description, canonical link, structured data, sitemap, and a preview when a link is shared.
-- The shop's language, color and logo.
+- The language of the customer pages, and the shop's color and logo.
 
 **Does not include:** the cart (10).
 
@@ -259,7 +259,7 @@ One example, tested by features 7, 13 and 17:
 
 - The cart on the customer's device, with prices and availability refreshed when it opens.
 - The delivery fee as a separate line.
-- The message text in the shop's language, and the link `/admin/new?c=…&i=…` without prices.
+- The message text in the language of the customer pages, and the link `/admin/new?c=…&i=…` without prices.
 - Writing and reading the link in one piece of code in `contracts`, used by 12.
 
 **Adds to existing screens:** "Add to cart" on the product page, and the cart icon.

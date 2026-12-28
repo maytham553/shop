@@ -49,6 +49,7 @@ export async function openShop(db: Database) {
         id: 1,
         name: 'Example',
         language: 'ar',
+        adminLanguage: 'ar',
         currency: 'IQD',
         currencyDecimals: 0,
         timeZone: 'Asia/Baghdad',

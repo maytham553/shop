@@ -1,3 +1,5 @@
+import type { Shop, SignedInUser } from '@shop/contracts';
+import { browserLanguage } from '../shared/locale.ts';
 import { matchesName, simplify, translatedNames } from './search-names.ts';
 
 export interface Language {
@@ -15,6 +17,10 @@ export const languages: Language[] = Object.entries(names).map(([path, name]) =>
     code: path.replace(/^.*\/|\.json$/g, ''),
     name,
 }));
+
+export function adminLanguage(shop: Pick<Shop, 'adminLanguage'> | null, user?: Pick<SignedInUser, 'language'>) {
+    return user?.language ?? shop?.adminLanguage ?? browserLanguage();
+}
 
 const translatedName = translatedNames('language', ['ar', 'en']);
 

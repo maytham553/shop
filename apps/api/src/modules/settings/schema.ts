@@ -5,6 +5,7 @@ export const shopSettings = pgTable('shop_settings', {
     id: integer().primaryKey(),
     name: text().notNull(),
     language: text().notNull(),
+    adminLanguage: text('admin_language').notNull(),
     currency: text().notNull(),
     currencyDecimals: integer('currency_decimals').notNull(),
     currencyLocked: boolean('currency_locked').notNull().default(false),

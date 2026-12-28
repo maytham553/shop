@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { api } from '../shared/api.ts';
 import { LocaleProvider, PicturesUrlContext, ShopContext } from '../shared/context.tsx';
-import { browserLanguage, loadLocale } from '../shared/locale.ts';
+import { loadLocale } from '../shared/locale.ts';
 import { loadShop } from '../shared/shop.ts';
 import { Admin } from './admin.tsx';
+import { adminLanguage } from './languages.ts';
 import { ReloadContext } from './reload.ts';
 import { sectionsFor } from './sections.ts';
 import { loadCurrencies } from './settings/load.ts';
@@ -13,7 +14,7 @@ import { UserContext } from './user.ts';
 export async function loadSession() {
     const { shop, picturesUrl } = await loadShop();
     const { user } = await (await api.api.me.$get()).json();
-    const locale = await loadLocale(user.language ?? browserLanguage());
+    const locale = await loadLocale(adminLanguage(shop, user));
     const currencies = !shop && user.isOwner ? await loadCurrencies() : null;
     return { shop, picturesUrl, user, locale, currencies };
 }

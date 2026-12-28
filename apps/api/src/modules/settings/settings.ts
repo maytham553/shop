@@ -12,6 +12,7 @@ export async function getShop(db: Database): Promise<Shop | null> {
         .select({
             name: shopSettings.name,
             language: shopSettings.language,
+            adminLanguage: shopSettings.adminLanguage,
             currency: shopSettings.currency,
             currencyDecimals: shopSettings.currencyDecimals,
             timeZone: shopSettings.timeZone,

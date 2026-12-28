@@ -26,6 +26,7 @@ async function addShop(db: Database) {
             id: 1,
             name: 'محلي',
             language: 'ar',
+            adminLanguage: 'ar',
             currency: 'IQD',
             currencyDecimals: 0,
             timeZone: 'Asia/Baghdad',

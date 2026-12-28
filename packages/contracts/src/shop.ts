@@ -20,6 +20,7 @@ export const whatsappSchema = z
 export const shopSetupSchema = z.object({
     name: z.string().trim().min(1).max(maxShopName),
     language: languageCodeSchema,
+    adminLanguage: languageCodeSchema,
     currency: z.string().regex(/^[A-Z]{3}$/),
     whatsapp: whatsappSchema,
     logo: z
