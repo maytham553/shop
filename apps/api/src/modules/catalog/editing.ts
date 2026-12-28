@@ -154,8 +154,10 @@ async function saveValues(tx: Database, productId: number, sent: Value[]) {
         .where(eq(optionValues.productId, productId))
         .orderBy(desc(optionValues.deletedAt));
     checkAllSent(known, sent);
-    let hadValues = known.some((value) => !value.deletedAt);
-    for (const { id, name, deleted } of reuseDeletedNames(known, sent)) {
+    const values = reuseDeletedNames(known, sent);
+    let hadValues =
+        known.some((value) => !value.deletedAt) || values.some(({ id, deleted }) => id !== undefined && !deleted);
+    for (const { id, name, deleted } of values) {
         if (id === undefined) {
             const [added] = await tx.insert(optionValues).values({ productId, name }).returning();
             if (!hadValues) {

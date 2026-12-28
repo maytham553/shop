@@ -502,6 +502,17 @@ describe('hidden pieces', () => {
         expect(await quantities()).toEqual({ '41': 5 });
     });
 
+    it('do not move to a value added while an older one returns', async () => {
+        await add([''], ['41']);
+        await expectSaved(edit(({ values }) => ({ values: mark(values, '41', true) })));
+        const [plain] = (await open()).variants;
+        await stockIn(5000, [plain?.id, 3]);
+        const change = ({ values }: EditedProduct) => ({ values: [...mark(values, '41', false), option('42')] });
+        await expectProblem(edit(change), 409, 'pieces_hidden');
+        await expectSaved(edit(change, true));
+        expect(await quantities()).toEqual({ 41: 0, 42: 0 });
+    });
+
     it('need no warning when the deleted color has none', async () => {
         const [black] = await add(['Black', 'Red']);
         await stockIn(1000, [black?.id, 5]);

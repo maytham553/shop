@@ -79,7 +79,6 @@ function ProductForm({ product }: ProductFormProps) {
 
     return (
         <>
-            {' '}
             <form
                 className="grid gap-8"
                 onSubmit={(event) => {
