@@ -2,56 +2,18 @@ import { orderStates, type OrderState } from '@shop/contracts';
 import { Link, useLoaderData } from 'react-router';
 import { buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
-import { DateTime } from '../../shared/date-time.tsx';
 import { Icon } from '../../shared/icon.tsx';
-import { Money } from '../../shared/money.tsx';
 import { PageMessage } from '../../shared/page-message.tsx';
 import { LongRows } from '../long-rows.tsx';
 import { Page } from '../page.tsx';
-import { Row, Rows } from '../rows.tsx';
+import { Rows } from '../rows.tsx';
 import { SearchField } from '../search-field.tsx';
 import { useIsMain } from '../user.ts';
-import { loadOrders, type ListedOrder, type loadOrdersPage } from './load.ts';
-import { StateBadge } from './state-badge.tsx';
+import { loadOrders, type loadOrdersPage } from './load.ts';
+import { OrderRow } from './order-row.tsx';
+import { Settlement } from './settlement.tsx';
 
 const waitingStates: OrderState[] = ['new', 'out', 'delivered'];
-
-interface OrderRowProps {
-    readonly order: ListedOrder;
-    readonly searched?: boolean;
-}
-
-function OrderRow({ order, searched = false }: OrderRowProps) {
-    const translate = useTranslate();
-    const { id, kind, state, phone, place, total, at } = order;
-    const customer =
-        searched || !place ? (
-            <bdi dir="ltr">{phone}</bdi>
-        ) : (
-            <span className="line-clamp-2">
-                <bdi>{place}</bdi>
-            </span>
-        );
-    return (
-        <Row
-            to={`/orders/${String(id)}`}
-            title={<bdi dir="ltr">#{id}</bdi>}
-            detail={kind === 'direct' ? translate('order.direct') : customer}
-            end={
-                <>
-                    <Money amount={total} className="font-semibold" />
-                    {searched ? (
-                        <StateBadge state={state} />
-                    ) : (
-                        <span className="text-sm text-muted">
-                            <DateTime at={at} />
-                        </span>
-                    )}
-                </>
-            }
-        />
-    );
-}
 
 function Filters() {
     const translate = useTranslate();
@@ -80,7 +42,7 @@ function SearchResults() {
         return (
             <Rows>
                 {orders.map((order) => (
-                    <OrderRow key={order.id} order={order} searched />
+                    <OrderRow key={order.id} order={order} amount={order.total} searched />
                 ))}
             </Rows>
         );
@@ -101,7 +63,7 @@ function OrdersInState() {
     if (orders.length > 0) {
         return (
             <LongRows first={orders} loadAfter={(before) => loadOrders(state, before)}>
-                {(order) => <OrderRow key={order.id} order={order} />}
+                {(order) => <OrderRow key={order.id} order={order} amount={order.total} />}
             </LongRows>
         );
     }
@@ -122,12 +84,12 @@ function OrdersInState() {
 
 export function OrdersPage() {
     const translate = useTranslate();
-    const { typed } = useLoaderData<typeof loadOrdersPage>();
+    const { typed, owed } = useLoaderData<typeof loadOrdersPage>();
     return (
         <Page
             title={translate('nav.orders')}
             action={
-                <Link to="/new" className={buttonStyle('primary')}>
+                <Link to="/new" className={buttonStyle(owed ? 'plain' : 'primary')}>
                     <Icon name="plus" />
                     {translate('order.new')}
                 </Link>
@@ -140,7 +102,7 @@ export function OrdersPage() {
                 ) : (
                     <>
                         <Filters />
-                        <OrdersInState />
+                        {owed ? <Settlement orders={owed} /> : <OrdersInState />}
                     </>
                 )}
             </div>

@@ -1,1 +1,1 @@
-export { orderRoutes } from './routes.ts';
+export { mainOrderRoutes, orderRoutes } from './routes.ts';

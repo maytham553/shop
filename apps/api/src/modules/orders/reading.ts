@@ -1,4 +1,4 @@
-import { goodsPrice, pageSize, type OrderState, type Role } from '@shop/contracts';
+import { goodsPrice, orderLimits, pageSize, type OrderState, type Role } from '@shop/contracts';
 import { and, asc, count, desc, eq, gt, lt, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
@@ -35,16 +35,30 @@ export async function findByCode(db: Database, code: string) {
     return { id, by: (await userNames(db, [userId])).get(userId), at };
 }
 
+const listedColumns = {
+    id: orders.id,
+    kind: orders.kind,
+    state: orders.state,
+    phone: orders.phone,
+    place: orders.place,
+    at: orderHistory.at,
+};
+
+export async function listOwed(db: Database) {
+    return db
+        .select({ ...listedColumns, version: orders.version, price: orders.price })
+        .from(orders)
+        .innerJoin(orderHistory, isCreated)
+        .where(eq(orders.state, 'delivered'))
+        .orderBy(desc(orders.id))
+        .limit(orderLimits.settled);
+}
+
 async function readOrders(db: Database, wanted: SQL | undefined, ...order: SQL[]) {
     return db
         .select({
-            id: orders.id,
-            kind: orders.kind,
-            state: orders.state,
-            phone: orders.phone,
-            place: orders.place,
+            ...listedColumns,
             total: sql`${orders.price} + ${orders.deliveryFee}`.mapWith(Number),
-            at: orderHistory.at,
         })
         .from(orders)
         .innerJoin(orderHistory, isCreated)

@@ -59,7 +59,7 @@ export function sectionsFor(role: Role): Section[] {
             icon: 'orders',
             path: '/orders',
             pages: [
-                { path: '/orders', Component: OrdersPage, loader: ({ request }) => loadOrdersPage(request.url) },
+                { path: '/orders', Component: OrdersPage, loader: ({ request }) => loadOrdersPage(request.url, role) },
                 { path: '/orders/:id', Component: OrderPage, loader: ({ params }) => loadOrder(params.id) },
                 {
                     path: '/orders/:id/edit',
