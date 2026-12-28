@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { SignedInUser } from '@shop/contracts';
-import { and, eq, isNull, lt, or } from 'drizzle-orm';
+import type { NewUser, Role, SignedInUser } from '@shop/contracts';
+import { and, asc, eq, isNull, lt, ne, or } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { sessions, users } from './schema.ts';
@@ -78,4 +78,62 @@ export async function endSession(db: Database, token: string) {
 
 export async function endAllSessions(db: Database, userId: number) {
     await db.delete(sessions).where(eq(sessions.userId, userId));
+}
+
+function listed({ id, email, name, role, googleId, bannedAt }: typeof users.$inferSelect) {
+    return { id, email, name, role, hasSignedIn: googleId !== null, isBanned: bannedAt !== null };
+}
+
+export async function listUsers(db: Database, ownerEmail: string) {
+    const everyone = await db.select().from(users).orderBy(asc(users.id));
+    return {
+        owner: { email: ownerEmail, name: everyone.find(({ email }) => email === ownerEmail)?.name ?? null },
+        users: everyone.filter(({ email }) => email !== ownerEmail).map(listed),
+    };
+}
+
+export async function addUser(db: Database, user: NewUser, ownerEmail: string) {
+    if (user.email === ownerEmail) throw new AppError('user_exists');
+    const added = await db.insert(users).values(user).onConflictDoNothing().returning();
+    if (added.length === 0) throw new AppError('user_exists');
+}
+
+function notOwner(userId: number, ownerEmail: string) {
+    return and(eq(users.id, userId), ne(users.email, ownerEmail));
+}
+
+export async function getUser(db: Database, userId: number, ownerEmail: string) {
+    const [user] = await db.select().from(users).where(notOwner(userId, ownerEmail));
+    if (!user) throw new AppError('not_found');
+    return listed(user);
+}
+
+async function updateUser(
+    db: Database,
+    userId: number,
+    change: Partial<Pick<typeof users.$inferSelect, 'role' | 'bannedAt'>>,
+    ownerEmail: string,
+) {
+    const updated = await db.update(users).set(change).where(notOwner(userId, ownerEmail)).returning();
+    if (updated.length === 0) throw new AppError('not_found');
+}
+
+export async function changeRole(db: Database, userId: number, role: Role, ownerEmail: string) {
+    await updateUser(db, userId, { role }, ownerEmail);
+}
+
+export async function banUser(db: Database, userId: number, ownerEmail: string) {
+    await updateUser(db, userId, { bannedAt: new Date() }, ownerEmail);
+}
+
+export async function liftBan(db: Database, userId: number, ownerEmail: string) {
+    await db.transaction(async (tx) => {
+        await updateUser(tx, userId, { bannedAt: null }, ownerEmail);
+        await endAllSessions(tx, userId);
+    });
+}
+
+export async function signOutUser(db: Database, userId: number, ownerEmail: string) {
+    const user = await getUser(db, userId, ownerEmail);
+    await endAllSessions(db, user.id);
 }
