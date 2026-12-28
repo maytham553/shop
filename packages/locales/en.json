@@ -263,6 +263,9 @@
         "order.phone.wrong": "Write the full phone number, such as 0770 000 0000.",
         "order.final.high": "This cannot be more than the goods price, {m}.",
         "error.product_deleted": "A product here was deleted from the shop. Remove it, then confirm again.",
-        "error.price_changed": "A price has changed since you opened this page. Check the new total, then confirm again."
+        "error.price_changed": "A price has changed since you opened this page. Check the new total, then confirm again.",
+        "error.order_changed": "This order changed after you opened it. Look at it again before you change it.",
+        "error.step_refused": "This step is no longer possible for this order.",
+        "log.edited": "Order edited"
     }
 }

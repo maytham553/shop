@@ -10,15 +10,19 @@ export { newOrderCode } from './order-code.ts';
 export {
     newOrderSchema,
     orderCodeParamSchema,
+    orderEditSchema,
     orderLimits,
     orderPageSchema,
     orderSearchSchema,
     orderStates,
+    orderStepSchema,
     phoneSchema,
     type NewOrder,
     type OrderChange,
+    type OrderEdit,
     type OrderKind,
     type OrderState,
+    type OrderStep,
 } from './orders.ts';
 export { pageSize } from './page-size.ts';
 export { pictureWidths } from './picture-widths.ts';

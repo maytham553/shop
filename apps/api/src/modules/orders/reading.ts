@@ -1,11 +1,12 @@
 import { goodsPrice, pageSize, type OrderState, type Role } from '@shop/contracts';
-import { and, asc, count, desc, eq, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, lt, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { listSaleVariants } from '../catalog/index.ts';
 import { orderCosts } from '../inventory/index.ts';
 import { userNames } from '../users/index.ts';
 import { orderHistory, orderLines, orders } from './schema.ts';
+import { isEditable, openSteps } from './steps.ts';
 
 export async function listOrders(db: Database, state: OrderState, before?: number) {
     const older = before === undefined ? undefined : lt(orders.id, before);
@@ -60,15 +61,18 @@ export async function countOrders(db: Database): Promise<Partial<Record<OrderSta
 export async function getOrder(db: Database, id: number, role: Role) {
     const [order] = await db.select().from(orders).where(eq(orders.id, id));
     if (!order) throw new AppError('not_found');
-    const { kind, state, phone, place, price, deliveryFee } = order;
-    const lines = await listLines(db, id);
+    const { version, kind, state, phone, place, price, deliveryFee } = order;
+    const lines = await addPictures(db, await listLines(db, id));
     const goods = goodsPrice(lines);
     const seesProfit = role === 'main' && state !== 'cancelled';
     const cost = seesProfit ? ((await orderCosts(db, [id])).get(id) ?? 0) : 0;
     return {
         id,
+        version,
         kind,
         state,
+        steps: await openSteps(db, order, role),
+        editable: isEditable(order),
         phone,
         place,
         lines,
@@ -81,13 +85,16 @@ export async function getOrder(db: Database, id: number, role: Role) {
     };
 }
 
-async function listLines(db: Database, orderNumber: number) {
+export async function listLines(db: Database, orderNumber: number) {
     const { variantId, name, label, price, quantity } = orderLines;
-    const lines = await db
+    return db
         .select({ variantId, name, label, price, quantity })
         .from(orderLines)
-        .where(eq(orderLines.orderNumber, orderNumber))
+        .where(and(eq(orderLines.orderNumber, orderNumber), gt(quantity, 0)))
         .orderBy(asc(orderLines.id));
+}
+
+async function addPictures(db: Database, lines: Awaited<ReturnType<typeof listLines>>) {
     const variants = await listSaleVariants(
         db,
         lines.map((line) => line.variantId),
@@ -97,9 +104,9 @@ async function listLines(db: Database, orderNumber: number) {
 }
 
 async function listHistory(db: Database, orderNumber: number) {
-    const { id, kind, userId, at } = orderHistory;
+    const { id, kind, oldPrice, newPrice, userId, at } = orderHistory;
     const rows = await db
-        .select({ id, kind, userId, at })
+        .select({ id, kind, oldPrice, newPrice, userId, at })
         .from(orderHistory)
         .where(eq(orderHistory.orderNumber, orderNumber))
         .orderBy(desc(orderHistory.id));

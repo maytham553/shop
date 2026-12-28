@@ -20,6 +20,8 @@ const statuses = {
     not_enough_stock: 409,
     product_deleted: 409,
     price_changed: 409,
+    order_changed: 409,
+    step_refused: 409,
     user_exists: 409,
     unexpected: 500,
 } as const satisfies Record<ErrorCode, number>;

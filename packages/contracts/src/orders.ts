@@ -26,8 +26,7 @@ export const phoneSchema = z
 
 export const orderCodeParamSchema = z.object({ code: z.string().regex(orderCodeShape) });
 
-const newOrderFields = {
-    ...orderCodeParamSchema.shape,
+const orderFields = {
     lines: z
         .array(z.object({ variantId: idSchema, quantity: quantitySchema.positive(), price: priceSchema }))
         .min(1)
@@ -35,18 +34,27 @@ const newOrderFields = {
     price: priceSchema,
 };
 
+const deliveryFields = {
+    ...orderFields,
+    phone: phoneSchema,
+    place: optionalText(orderLimits.place),
+    deliveryFee: priceSchema,
+};
+
+function isWithinGoods({ lines, price }: { lines: { price: number; quantity: number }[]; price: number }) {
+    return price <= goodsPrice(lines);
+}
+
 export const newOrderSchema = z
     .discriminatedUnion('kind', [
-        z.object({ kind: z.literal('direct'), ...newOrderFields }),
-        z.object({
-            kind: z.literal('delivery'),
-            ...newOrderFields,
-            phone: phoneSchema,
-            place: optionalText(orderLimits.place),
-            deliveryFee: priceSchema,
-        }),
+        z.object({ kind: z.literal('direct'), ...orderCodeParamSchema.shape, ...orderFields }),
+        z.object({ kind: z.literal('delivery'), ...orderCodeParamSchema.shape, ...deliveryFields }),
     ])
-    .refine(({ lines, price }) => price <= goodsPrice(lines));
+    .refine(isWithinGoods);
+
+export const orderEditSchema = z.object({ version: z.int(), ...deliveryFields }).refine(isWithinGoods);
+
+export const orderStepSchema = z.object({ version: z.int(), state: z.enum(orderStates) });
 
 export const orderPageSchema = z.object({
     state: z.enum(orderStates),
@@ -61,6 +69,8 @@ export const orderSearchSchema = z.object({
 });
 
 export type NewOrder = z.infer<typeof newOrderSchema>;
+export type OrderEdit = z.infer<typeof orderEditSchema>;
+export type OrderStep = z.infer<typeof orderStepSchema>;
 export type OrderKind = NewOrder['kind'];
 export type OrderState = (typeof orderStates)[number];
-export type OrderChange = 'created';
+export type OrderChange = 'created' | 'edited' | OrderState;

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { Button } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
+import { usePauseAfter } from './pause.ts';
 
 interface ConfirmDialogProps {
     readonly title: string;
@@ -12,6 +13,7 @@ interface ConfirmDialogProps {
 
 export function ConfirmDialog({ title, body, confirm, onConfirm, onClose }: ConfirmDialogProps) {
     const translate = useTranslate();
+    const paused = usePauseAfter();
     const id = useId();
     const dialog = useRef<HTMLDialogElement>(null);
     const back = useRef<HTMLButtonElement>(null);
@@ -34,7 +36,7 @@ export function ConfirmDialog({ title, body, confirm, onConfirm, onClose }: Conf
                 <h2 id={`${id}-title`}>{title}</h2>
                 <p id={`${id}-body`}>{body}</p>
                 <div className="grid gap-3">
-                    <Button type="submit" kind="danger-primary" onClick={onConfirm}>
+                    <Button type="submit" kind="danger-primary" disabled={paused} onClick={onConfirm}>
                         {confirm}
                     </Button>
                     <Button type="submit" ref={back}>
