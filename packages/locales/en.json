@@ -115,6 +115,7 @@
         "order.new": "New order",
         "order.open": "Open the order",
         "order.add": "Add a product",
+        "order.add.more": "There are more results. Type a longer word to find them.",
         "order.phone": "Customer phone",
         "order.place": "Address and notes",
         "order.final": "Goods price after discount",

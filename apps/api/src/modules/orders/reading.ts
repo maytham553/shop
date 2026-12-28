@@ -1,5 +1,5 @@
 import { goodsPrice, orderLimits, pageSize, type OrderState, type Role } from '@shop/contracts';
-import { and, asc, count, desc, eq, gt, gte, lt, ne, or, sql, sum, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, lt, ne, not, or, sql, sum, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { listSaleVariants } from '../catalog/index.ts';
@@ -13,13 +13,14 @@ export async function listOrders(db: Database, state: OrderState, before?: numbe
     return readOrders(db, and(eq(orders.state, state), older), desc(orders.id));
 }
 
-export async function searchOrders(db: Database, typed: string) {
+export async function searchOrders(db: Database, typed: string, before?: number) {
     const digits = typed.replace(/^\+?0*/, '');
     if (!/^\d+$/.test(digits)) return [];
     const isNumber = sql`${orders.id}::text = ${digits}`;
     const hasPhone = sql`(strpos(${orders.phone}, ${digits}) > 0
         or right(${digits}, length(ltrim(${orders.phone}, '+0'))) = ltrim(${orders.phone}, '+0'))`;
-    return readOrders(db, or(isNumber, hasPhone), desc(isNumber), desc(orders.id));
+    const wanted = before === undefined ? or(isNumber, hasPhone) : and(hasPhone, not(isNumber), lt(orders.id, before));
+    return readOrders(db, wanted, desc(isNumber), desc(orders.id));
 }
 
 const isCreated = and(eq(orderHistory.orderNumber, orders.id), eq(orderHistory.kind, 'created'));

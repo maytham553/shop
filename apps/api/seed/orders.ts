@@ -40,7 +40,8 @@ export async function addOrders(db: Database, mainId: number, salesId: number) {
     for (const { steps = [], pieces, discount = 0, phone, place = '', code = newOrderCode() } of samples) {
         const lines = [];
         for (const [product, label, quantity] of pieces) {
-            const variant = (await findSaleVariants(db, product)).find((found) => found.label === label);
+            const { variants } = await findSaleVariants(db, product);
+            const variant = variants.find((found) => found.label === label);
             if (!variant) throw new Error(`The sample product ${product} ${label} is missing`);
             lines.push({ variantId: variant.id, quantity, price: variant.price });
         }
@@ -58,7 +59,7 @@ export async function addOrders(db: Database, mainId: number, salesId: number) {
 }
 
 export async function addLoss(db: Database, userId: number) {
-    const [variant] = await findSaleVariants(db, 'سماعة رأس');
+    const [variant] = (await findSaleVariants(db, 'سماعة رأس')).variants;
     if (!variant) throw new Error('The sample product for the loss is missing');
     const lines = [{ variantId: variant.id, recorded: variant.left, counted: variant.left - 1 }];
     await correctProductCounts(db, variant.productId, { note: 'مكسورة', lines }, userId);

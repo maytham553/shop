@@ -33,7 +33,7 @@ export function orderRoutes(db: Database) {
         .get(
             '/search',
             defineHandler({ query: orderSearchSchema })(async (_c, { query }) => ({
-                orders: await searchOrders(db, query.q),
+                orders: await searchOrders(db, query.q, query.before),
             })),
         )
         .get(

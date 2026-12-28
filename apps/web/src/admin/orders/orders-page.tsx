@@ -6,10 +6,9 @@ import { Icon } from '../../shared/icon.tsx';
 import { PageMessage } from '../../shared/page-message.tsx';
 import { LongRows } from '../long-rows.tsx';
 import { Page } from '../page.tsx';
-import { Rows } from '../rows.tsx';
 import { SearchField } from '../search-field.tsx';
 import { useIsMain } from '../user.ts';
-import { loadOrders, type loadOrdersPage } from './load.ts';
+import { loadOrders, searchOrders, type loadOrdersPage } from './load.ts';
 import { OrderRow } from './order-row.tsx';
 import { Settlement } from './settlement.tsx';
 
@@ -37,14 +36,12 @@ function Filters() {
 
 function SearchResults() {
     const translate = useTranslate();
-    const { orders } = useLoaderData<typeof loadOrdersPage>();
+    const { typed, orders } = useLoaderData<typeof loadOrdersPage>();
     if (orders.length > 0) {
         return (
-            <Rows>
-                {orders.map((order) => (
-                    <OrderRow key={order.id} order={order} amount={order.total} searched />
-                ))}
-            </Rows>
+            <LongRows key={typed} first={orders} loadAfter={(before) => searchOrders(typed, before)}>
+                {(order) => <OrderRow key={order.id} order={order} amount={order.total} searched />}
+            </LongRows>
         );
     }
     return (

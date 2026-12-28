@@ -4,7 +4,7 @@ import { useTranslate } from '../shared/context.tsx';
 import { Money } from '../shared/money.tsx';
 import { PageMessage } from '../shared/page-message.tsx';
 import { Picture } from '../shared/picture.tsx';
-import { productAddress } from './addresses.ts';
+import { moreAddress, productAddress } from './addresses.ts';
 import type { ListedProduct } from './api.ts';
 
 const firstOnScreen = 4;
@@ -61,7 +61,7 @@ export function Products({ products, next, searched }: ProductsProps) {
                 ))}
             </ul>
             {next !== null && (
-                <a href={`/?before=${String(next)}`} className={`mt-4 self-center ${buttonStyle()}`}>
+                <a href={moreAddress(searched, next)} className={`mt-4 self-center ${buttonStyle()}`}>
                     {translate('store.more')}
                 </a>
             )}

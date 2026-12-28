@@ -7,8 +7,9 @@ export async function loadProducts(before?: number) {
     return (await (await api.api.products.$get(pageAfter(before))).json()).products;
 }
 
-async function searchProducts(typed: string) {
-    return (await (await api.api.products.search.$get({ query: { q: typed } })).json()).products;
+export async function searchProducts(typed: string, before?: number) {
+    const query = { q: typed, ...pageAfter(before).query };
+    return (await (await api.api.products.search.$get({ query })).json()).products;
 }
 
 export async function findScanned(text: string) {

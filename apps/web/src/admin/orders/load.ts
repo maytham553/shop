@@ -10,8 +10,9 @@ export async function loadOrders(state: OrderState, before?: number) {
     return (await (await api.api.orders.$get({ query })).json()).orders;
 }
 
-async function searchOrders(typed: string) {
-    return (await (await api.api.orders.search.$get({ query: { q: typed } })).json()).orders;
+export async function searchOrders(typed: string, before?: number) {
+    const query = { q: typed, ...(before !== undefined && { before: String(before) }) };
+    return (await (await api.api.orders.search.$get({ query })).json()).orders;
 }
 
 async function loadOwed() {
@@ -62,7 +63,7 @@ export async function loadVariants(ids: number[]) {
 }
 
 export async function findVariants(typed: string) {
-    return (await (await api.api.products.variants.search.$get({ query: { q: typed } })).json()).variants;
+    return (await api.api.products.variants.search.$get({ query: { q: typed } })).json();
 }
 
 export async function findScannedVariant(text: string) {

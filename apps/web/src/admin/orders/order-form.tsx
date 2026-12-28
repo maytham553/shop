@@ -184,7 +184,10 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
                     {lineRows}
                     <ProductSearch
                         autoFocus={start.lines.length === 0}
-                        find={async (typed) => (await findVariants(typed)).map(asAvailable)}
+                        find={async (typed) => {
+                            const { variants, hasMore } = await findVariants(typed);
+                            return { variants: variants.map(asAvailable), hasMore };
+                        }}
                         canAdd={canAdd}
                         onAdd={add}
                     >

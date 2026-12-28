@@ -88,8 +88,8 @@ async function openPage(url: URL, store: Store) {
 async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop }: Store): Promise<Page> {
     const searched = url.searchParams.get('q')?.trim() ?? '';
     const before = url.searchParams.get('before');
-    const { products, next } = searched ? { ...(await api.search(searched)), next: null } : await api.products(before);
-    if (before !== null && !searched && products.length === 0) throw new RefusedError();
+    const { products, next } = await (searched ? api.search(searched, before) : api.products(before));
+    if (before !== null && products.length === 0) throw new RefusedError();
     const isEmpty = products.length === 0 && !searched;
     return {
         status: 200,

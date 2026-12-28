@@ -8,11 +8,11 @@ import { Left } from '../products/left.tsx';
 import { Row, Rows } from '../rows.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
 import { SearchInput, searchPause } from '../search-field.tsx';
-import type { SaleVariant } from './load.ts';
+import type { findVariants, SaleVariant } from './load.ts';
 
 interface ProductSearchProps {
     readonly autoFocus: boolean;
-    readonly find: (typed: string) => Promise<SaleVariant[]>;
+    readonly find: typeof findVariants;
     readonly canAdd: (variant: SaleVariant) => boolean;
     readonly onAdd: (variant: SaleVariant) => void;
     readonly children: ReactNode;
@@ -24,7 +24,7 @@ export function ProductSearch({ autoFocus, find, canAdd, onAdd, children }: Prod
     const input = useRef<HTMLInputElement>(null);
     const latest = useRef('');
     const [text, setText] = useState('');
-    const [found, setFound] = useState<SaleVariant[] | null>(null);
+    const [found, setFound] = useState<Awaited<ReturnType<typeof findVariants>> | null>(null);
 
     function type(typed: string) {
         latest.current = typed;
@@ -39,14 +39,14 @@ export function ProductSearch({ autoFocus, find, canAdd, onAdd, children }: Prod
     }
 
     async function search(typed: string, pressedEnter: boolean) {
-        const variants = await find(typed.trim());
+        const results = await find(typed.trim());
         const isLatest = latest.current === typed;
-        const [only, ...others] = variants;
+        const [only, ...others] = results.variants;
         if (pressedEnter && only && others.length === 0 && canAdd(only)) {
             onAdd(only);
             if (isLatest) type('');
         } else if (isLatest) {
-            setFound(variants);
+            setFound(results);
         }
     }
 
@@ -82,17 +82,17 @@ export function ProductSearch({ autoFocus, find, canAdd, onAdd, children }: Prod
                 {children}
             </div>
             <ErrorNotice error={searching.error} />
-            {found?.length === 1 && !found.every(canAdd) && (
+            {found?.variants.length === 1 && !found.variants.every(canAdd) && (
                 <Notice tone="warn">{translate('error.not_enough_stock')}</Notice>
             )}
-            {found?.length === 0 && (
+            {found?.variants.length === 0 && (
                 <p role="status" className="py-2 text-muted">
                     {translate('store.none')}
                 </p>
             )}
-            {found && found.length > 0 && (
+            {found && found.variants.length > 0 && (
                 <Rows>
-                    {found.map((variant) => (
+                    {found.variants.map((variant) => (
                         <Row
                             key={variant.id}
                             onPress={() => {
@@ -113,6 +113,7 @@ export function ProductSearch({ autoFocus, find, canAdd, onAdd, children }: Prod
                     ))}
                 </Rows>
             )}
+            {found?.hasMore && <p className="py-2 text-muted">{translate('order.add.more')}</p>}
         </div>
     );
 }

@@ -7,12 +7,12 @@ import { PageMessage } from '../../shared/page-message.tsx';
 import { Picture } from '../../shared/picture.tsx';
 import { LongRows } from '../long-rows.tsx';
 import { Page } from '../page.tsx';
-import { Row, Rows } from '../rows.tsx';
+import { Row } from '../rows.tsx';
 import { ScanButton } from '../scan/scanner.tsx';
 import { SearchField } from '../search-field.tsx';
 import { useIsMain } from '../user.ts';
 import { Left } from './left.tsx';
-import { findScanned, loadProducts, type ListedProduct, type loadProductsPage } from './load.ts';
+import { findScanned, loadProducts, searchProducts, type ListedProduct, type loadProductsPage } from './load.ts';
 
 function ProductRow({ id, name, price, picture, left, wholesale, variant }: Readonly<ListedProduct>) {
     const translate = useTranslate();
@@ -53,11 +53,9 @@ function Results() {
     }
     if (products.length > 0) {
         return (
-            <Rows>
-                {products.map((product) => (
-                    <ProductRow key={product.id} {...product} />
-                ))}
-            </Rows>
+            <LongRows key={typed} first={products} loadAfter={(before) => searchProducts(typed, before)}>
+                {(product) => <ProductRow key={product.id} {...product} />}
+            </LongRows>
         );
     }
     return (

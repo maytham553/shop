@@ -21,6 +21,13 @@ export function listed(db: Database) {
     };
 }
 
+export const rowsToCut = pageSize + 1;
+
+export function cutPage<T extends { id: number }>(rows: T[]) {
+    const page = rows.slice(0, pageSize);
+    return { page, next: rows.length > pageSize ? (page.at(-1)?.id ?? null) : null };
+}
+
 function after(before: number | undefined) {
     return before === undefined ? undefined : lt(products.id, before);
 }

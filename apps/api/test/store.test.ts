@@ -350,6 +350,8 @@ describe('products page', () => {
         ['/?before=1', 404],
         ['/?before=-1', 404],
         ['/?before=99999999999', 404],
+        ['/?q=watch&before=999999', 404],
+        ['/?q=watch&before=abc', 404],
         ['/%E0%A4%A', 404],
         ['/products/%E0%A4%A', 404],
         ['/products/a%2Fb', 404],
@@ -379,6 +381,19 @@ describe('products page', () => {
         ]);
         expect(await open('/robots.txt')).toContain(`Disallow: /admin/\n\nSitemap: ${siteUrl}/sitemap.xml`);
     });
+});
+
+it('leads to every result of a search through ordinary links', async () => {
+    const ids: number[] = [];
+    while (ids.length < pageSize * 2 + 1) ids.unshift(await add({ name: 'Café & co' }));
+    const seen: number[] = [];
+    let next: string | undefined = '/?q=caf%C3%A9+%26+co';
+    while (next) {
+        const html = await open(next);
+        seen.push(...[...html.matchAll(/href="\/products\/(\d+)"/g)].map(([, id]) => Number(id)));
+        next = /href="(\/\?q=[^"]*before=\d+)"/.exec(html)?.[1]?.replaceAll('&amp;', '&');
+    }
+    expect(seen).toEqual(ids);
 });
 
 async function deletedIds() {

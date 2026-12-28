@@ -97,6 +97,8 @@ export const productPageSchema = z.object({ before: idInAddressSchema.optional()
 
 export const productSearchSchema = z.object({ q: textSchema.min(1).max(productLimits.search) });
 
+export const productSearchPageSchema = productSearchSchema.extend(productPageSchema.shape);
+
 export const saleVariantsSchema = z.object({
     ids: z
         .string()
