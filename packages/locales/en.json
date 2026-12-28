@@ -238,6 +238,7 @@
         "rep.lost": "Losses",
         "settle.sum": "Selected total",
         "settle.changed": "An order here has changed. The list and the total are now up to date. Check them before you continue.",
+        "settle.undo.changed": "Undo was refused, because one of these orders has changed since. Open each order that is still “Paid” to move it back.",
         "order.unpaid": "Move back to delivered",
         "log.unpaid": "Moved back to delivered",
         "amount.unclear": "This amount is not clear. Write it like {n}.",

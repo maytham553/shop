@@ -8,6 +8,7 @@ import { Fact, Facts } from '../../shared/facts.tsx';
 import { Icon } from '../../shared/icon.tsx';
 import { Money } from '../../shared/money.tsx';
 import { Notice } from '../../shared/notice.tsx';
+import type { TextKey } from '../../shared/locale.ts';
 import { PageMessage } from '../../shared/page-message.tsx';
 import { usePauseAfter } from '../pause.ts';
 import { Rows } from '../rows.tsx';
@@ -22,6 +23,17 @@ function isOrderChanged(error: unknown) {
     return error instanceof ApiError && error.code === 'order_changed';
 }
 
+interface MoveErrorProps {
+    readonly error: unknown;
+    readonly changed: TextKey;
+}
+
+function MoveError({ error, changed }: MoveErrorProps) {
+    const translate = useTranslate();
+    if (!isOrderChanged(error)) return <ErrorNotice error={error} />;
+    return <Notice tone="danger">{translate(changed)}</Notice>;
+}
+
 interface SettlementProps {
     readonly orders: OwedOrder[];
 }
@@ -29,12 +41,14 @@ interface SettlementProps {
 export function Settlement({ orders }: SettlementProps) {
     const translate = useTranslate();
     const { revalidate } = useRevalidator();
-    const saving = useSaving();
+    const paying = useSaving();
+    const undoing = useSaving();
+    const busy = paying.busy || undoing.busy;
     const [unselected, setUnselected] = useState(keptUnselected);
     const [paid, setPaid] = useState<{ orders: Pick<OwedOrder, 'id' | 'version'>[]; amount: number } | null>(null);
     const [opened] = useState(orders);
     const paused = usePauseAfter(orders);
-    const disabled = saving.busy || paused;
+    const disabled = busy || paused;
     const selected = orders.filter(({ id }) => !unselected.has(id));
     const amount = selected.reduce((sum, { price }) => sum + price, 0);
 
@@ -53,7 +67,6 @@ export function Settlement({ orders }: SettlementProps) {
         try {
             await work();
         } catch (error) {
-            if (isOrderChanged(error)) setPaid(null);
             if (error instanceof ApiError) await revalidate();
             throw error;
         }
@@ -61,6 +74,8 @@ export function Settlement({ orders }: SettlementProps) {
     }
 
     async function pay() {
+        setPaid(null);
+        undoing.clear();
         const moved = selected.map(({ id, version }) => ({ id, version }));
         setPaid({ orders: await moveOrders('paid', moved), amount });
         window.scrollTo({ top: 0 });
@@ -68,24 +83,27 @@ export function Settlement({ orders }: SettlementProps) {
 
     async function undo() {
         if (!paid) return;
-        await moveOrders('delivered', paid.orders);
+        paying.clear();
+        try {
+            await moveOrders('delivered', paid.orders);
+        } catch (error) {
+            if (isOrderChanged(error)) setPaid(null);
+            throw error;
+        }
         setPaid(null);
     }
 
-    const error = isOrderChanged(saving.error) ? (
-        <Notice tone="danger">{translate('settle.changed')}</Notice>
-    ) : (
-        <ErrorNotice error={saving.error} />
-    );
+    const payError = <MoveError error={paying.error} changed="settle.changed" />;
 
     return (
         <>
+            <MoveError error={undoing.error} changed="settle.undo.changed" />
             {paid && (
                 <Notice tone="ok" icon="check">
                     <p role="status">
                         {translate('settle.done')} <Money amount={paid.amount} className="font-semibold" />
                     </p>
-                    <Button disabled={disabled} onClick={() => void saving.run(() => move(undo))}>
+                    <Button disabled={disabled} onClick={() => void undoing.run(() => move(undo))}>
                         <Icon name="undo" />
                         {translate('undo')}
                     </Button>
@@ -93,7 +111,7 @@ export function Settlement({ orders }: SettlementProps) {
             )}
             {orders.length > 0 ? (
                 <>
-                    <div inert={saving.busy || (paused && orders !== opened)}>
+                    <div inert={busy || (paused && orders !== opened)}>
                         <Rows>
                             {orders.map((order) => (
                                 <OrderRow
@@ -118,7 +136,7 @@ export function Settlement({ orders }: SettlementProps) {
                         </Rows>
                     </div>
                     <ActionBar>
-                        {error}
+                        {payError}
                         <Facts>
                             <Fact name={`${translate('settle.sum')} (${String(selected.length)})`} strong>
                                 <Money amount={amount} />
@@ -128,7 +146,7 @@ export function Settlement({ orders }: SettlementProps) {
                         <Button
                             kind="primary"
                             disabled={disabled || selected.length === 0}
-                            onClick={() => void saving.run(() => move(pay))}
+                            onClick={() => void paying.run(() => move(pay))}
                         >
                             {translate('status.paid')}
                         </Button>
@@ -136,7 +154,7 @@ export function Settlement({ orders }: SettlementProps) {
                 </>
             ) : (
                 <>
-                    {error}
+                    {payError}
                     <PageMessage icon="check" title={translate('settle.none')} />
                 </>
             )}
