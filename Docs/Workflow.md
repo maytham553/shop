@@ -14,6 +14,13 @@ How a feature is built, reviewed and merged. What to build is in [`Features.md`]
 
 Session names start with the feature number in two digits. One feature has one session, one worktree and one branch, `feature/f07-stock`.
 
+A branch name starts with the kind of work:
+
+- `feature/`: a feature from the plan.
+- `bug/`: a mistake found in merged code.
+- `hotfix/`: an urgent fix for a shop that is already running.
+- `docs/`, `chore/`: documents only, or tools and dependencies.
+
 ## The path of a feature
 
 1. **Brief.** The tech lead starts the feature session with its section of `Features.md` and anything learned from earlier features.
