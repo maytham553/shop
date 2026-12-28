@@ -5,6 +5,10 @@ export interface TextLine {
     readonly quantity: number;
 }
 
-export function lineText({ name, label, price, quantity }: TextLine, money: (amount: number) => string) {
-    return `${String(quantity)} × ${[name, label].filter(Boolean).join(' · ')}\n${money(price * quantity)}`;
+export function piecesText({ name, label, quantity }: Omit<TextLine, 'price'>) {
+    return `${String(quantity)} × ${[name, label].filter(Boolean).join(' · ')}`;
+}
+
+export function lineText(line: TextLine, money: (amount: number) => string) {
+    return `${piecesText(line)}\n${money(line.price * line.quantity)}`;
 }

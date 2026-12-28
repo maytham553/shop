@@ -1,4 +1,4 @@
-import { Link, useLoaderData } from 'react-router';
+import { Link, useLoaderData, useNavigate } from 'react-router';
 import { buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
@@ -8,10 +8,11 @@ import { Picture } from '../../shared/picture.tsx';
 import { LongRows } from '../long-rows.tsx';
 import { Page } from '../page.tsx';
 import { Row, Rows } from '../rows.tsx';
+import { ScanButton } from '../scan/scanner.tsx';
 import { SearchField } from '../search-field.tsx';
 import { useIsMain } from '../user.ts';
 import { Left } from './left.tsx';
-import { loadProducts, type ListedProduct, type loadProductsPage } from './load.ts';
+import { findScanned, loadProducts, type ListedProduct, type loadProductsPage } from './load.ts';
 
 function ProductRow({ id, name, price, picture, left, wholesale, variant }: Readonly<ListedProduct>) {
     const translate = useTranslate();
@@ -71,6 +72,7 @@ function Results() {
 export function ProductsPage() {
     const translate = useTranslate();
     const isMain = useIsMain();
+    const navigate = useNavigate();
     const { typed, products } = useLoaderData<typeof loadProductsPage>();
     const add = isMain && (
         <Link to="/products/new" className={buttonStyle('primary')}>
@@ -86,7 +88,21 @@ export function ProductsPage() {
                 </PageMessage>
             ) : (
                 <div className="grid gap-4">
-                    <SearchField label={translate('items.search')} searched={typed} />
+                    <div className="flex items-center gap-3">
+                        <div className="flex-1">
+                            <SearchField label={translate('items.search')} searched={typed} />
+                        </div>
+                        <ScanButton
+                            kind="icon"
+                            closeText="scan.search"
+                            find={findScanned}
+                            onFound={(found) => {
+                                if (!found) return { refused: 'scan.unknown' };
+                                void navigate(`/products/${String(found.productId)}`);
+                                return { finished: true };
+                            }}
+                        />
+                    </div>
                     <Results />
                 </div>
             )}

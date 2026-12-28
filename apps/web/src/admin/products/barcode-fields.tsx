@@ -1,19 +1,57 @@
-import { productLimits } from '@shop/contracts';
-import { useId, type KeyboardEvent } from 'react';
+import { barcodeSchema, productLimits } from '@shop/contracts';
+import { useId, type ComponentProps, type KeyboardEvent } from 'react';
 import { useTranslate } from '../../shared/context.tsx';
-import { inputStyle, TextField } from '../field.tsx';
+import { Field, inputStyle } from '../field.tsx';
 import { Rows } from '../rows.tsx';
+import { ScanButton } from '../scan/scanner.tsx';
 
 function ignoreEnter(event: KeyboardEvent) {
     if (event.key === 'Enter') event.preventDefault();
 }
 
-const barcodeInput = {
-    dir: 'ltr',
-    autoComplete: 'off',
-    maxLength: productLimits.barcode,
-    onKeyDown: ignoreEnter,
-};
+function isBoxBarcode(text: string) {
+    return barcodeSchema.safeParse(text).success;
+}
+
+interface BarcodeInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onChange'> {
+    readonly value: string;
+    readonly onChange: (barcode: string) => void;
+}
+
+function BarcodeInput({ value, onChange, ...input }: Readonly<BarcodeInputProps>) {
+    const translate = useTranslate();
+    const problem = isBoxBarcode(value) ? '' : translate('scan.not_box');
+    return (
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+            <input
+                ref={(element) => {
+                    element?.setCustomValidity(problem);
+                }}
+                dir="ltr"
+                autoComplete="off"
+                maxLength={productLimits.barcode}
+                className={`${inputStyle} min-w-0 flex-1`}
+                value={value}
+                onChange={(event) => {
+                    onChange(event.target.value);
+                }}
+                onKeyDown={ignoreEnter}
+                {...input}
+                aria-invalid={problem !== ''}
+            />
+            <ScanButton
+                kind="icon"
+                closeText="back"
+                find={(text) => Promise.resolve(text)}
+                onFound={(text) => {
+                    if (!isBoxBarcode(text)) return { refused: 'scan.not_box' };
+                    onChange(text);
+                    return { finished: true };
+                }}
+            />
+        </div>
+    );
+}
 
 interface BarcodeFieldsProps {
     readonly variants: { id: number; label: string }[];
@@ -26,21 +64,18 @@ export function BarcodeFields({ variants, barcodes, onChange }: BarcodeFieldsPro
     const id = useId();
     const [first, ...others] = variants;
     const inputProps = (variantId: number) => ({
-        ...barcodeInput,
         value: barcodes[variantId] ?? '',
-        onChange: (event: { target: { value: string } }) => {
-            onChange({ [variantId]: event.target.value });
+        onChange: (barcode: string) => {
+            onChange({ [variantId]: barcode });
         },
     });
 
     if (!first) return null;
     if (others.length === 0) {
         return (
-            <TextField
-                label={translate('item.barcode')}
-                hint={translate('item.barcode.hint')}
-                {...inputProps(first.id)}
-            />
+            <Field label={translate('item.barcode')} hint={translate('item.barcode.hint')}>
+                {(control) => <BarcodeInput {...inputProps(first.id)} {...control} />}
+            </Field>
         );
     }
     return (
@@ -53,11 +88,7 @@ export function BarcodeFields({ variants, barcodes, onChange }: BarcodeFieldsPro
                         <label htmlFor={`${id}-${String(variant.id)}`} className="w-24 flex-none wrap-anywhere">
                             <bdi>{variant.label}</bdi>
                         </label>
-                        <input
-                            id={`${id}-${String(variant.id)}`}
-                            className={`${inputStyle} min-w-0 flex-1`}
-                            {...inputProps(variant.id)}
-                        />
+                        <BarcodeInput id={`${id}-${String(variant.id)}`} {...inputProps(variant.id)} />
                     </li>
                 ))}
             </Rows>

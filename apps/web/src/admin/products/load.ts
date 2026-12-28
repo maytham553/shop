@@ -1,3 +1,4 @@
+import { productSearchSchema } from '@shop/contracts';
 import { api } from '../../shared/api.ts';
 
 const pageAfter = (before?: number) => ({ query: before === undefined ? {} : { before: String(before) } });
@@ -8,6 +9,12 @@ export async function loadProducts(before?: number) {
 
 async function searchProducts(typed: string) {
     return (await (await api.api.products.search.$get({ query: { q: typed } })).json()).products;
+}
+
+export async function findScanned(text: string) {
+    if (!productSearchSchema.safeParse({ q: text }).success) return null;
+    const [found] = await searchProducts(text);
+    return found?.variant ? { productId: found.id, variantId: found.variant.id } : null;
 }
 
 export async function loadProductsPage(address: string) {
