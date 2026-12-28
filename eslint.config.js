@@ -62,6 +62,10 @@ export default defineConfig(
         },
     },
     {
+        files: ['apps/web/src/**'],
+        rules: { 'no-restricted-globals': ['error', 'process', 'Buffer', 'global', 'require'] },
+    },
+    {
         files: ['apps/web/**/*.tsx'],
         extends: [reactHooks.configs.flat.recommended],
         rules: {

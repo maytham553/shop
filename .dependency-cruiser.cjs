@@ -87,7 +87,13 @@ module.exports = {
             comment: 'The customer bundle stays separate and small.',
             severity: 'error',
             from: { path: '^apps/web/src/(store|shared)/' },
-            to: { path: '^apps/web/src/admin/' },
+            to: { path: ['^apps/web/src/admin/', 'node_modules/react-router/'] },
+        },
+        {
+            name: 'dev-page-stays-in-development',
+            severity: 'error',
+            from: { path: '^apps/web/src/(store|admin|shared)/' },
+            to: { path: '^apps/web/src/dev/' },
         },
         {
             name: 'admin-without-store',
