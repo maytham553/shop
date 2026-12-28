@@ -15,6 +15,7 @@ const commonSchema = z.object({
     OWNER_EMAIL: z.email().toLowerCase(),
     GOOGLE_CLIENT_ID: z.string().min(1),
     GOOGLE_CLIENT_SECRET: z.string().min(1),
+    ADDRESS_HEADER: z.string().optional(),
 });
 
 const localPicturesSchema = commonSchema.extend({ PICTURES_FOLDER: z.string() });

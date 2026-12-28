@@ -5,6 +5,8 @@ import { HTTPException } from 'hono/http-exception';
 import { requireUser, signInRoutes, signOutRoutes } from './auth/index.ts';
 import type { Database } from './db/index.ts';
 import { AppError, problemResponse } from './errors.ts';
+import { securityHeaders } from './headers.ts';
+import { limitRequests } from './limits.ts';
 import { catalogRoutes, mainCatalogRoutes, publicCatalogRoutes } from './modules/catalog/index.ts';
 import { mainOrderRoutes, orderRoutes } from './modules/orders/index.ts';
 import { mainReportRoutes } from './modules/reports/index.ts';
@@ -20,10 +22,12 @@ interface Services {
     google: OAuth2Client;
     siteUrl: string;
     ownerEmail: string;
+    addressHeader?: string | undefined;
 }
 
-export function createApp({ db, storage, google, siteUrl, ownerEmail }: Services) {
+export function createApp({ db, storage, google, siteUrl, ownerEmail, addressHeader }: Services) {
     const app = new Hono();
+    app.use(securityHeaders(storage.url), limitRequests(addressHeader));
     app.use('/api/*', csrf({ origin: siteUrl }), requireUser(db, ownerEmail));
     app.notFound(() => problemResponse('not_found'));
     app.onError((error) => {

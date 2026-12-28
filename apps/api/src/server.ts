@@ -19,6 +19,7 @@ export const app = createApp({
     google: googleClient(config.GOOGLE_CLIENT_ID, config.GOOGLE_CLIENT_SECRET, config.SITE_URL),
     siteUrl: config.SITE_URL,
     ownerEmail: config.OWNER_EMAIL,
+    addressHeader: config.ADDRESS_HEADER,
 });
 if ('PICTURES_FOLDER' in config) app.route('/', localPictureRoutes(config.PICTURES_FOLDER));
 

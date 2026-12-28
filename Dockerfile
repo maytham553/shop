@@ -14,6 +14,7 @@ FROM node:26-alpine
 WORKDIR /shop
 COPY --from=packages /shop/node_modules ./node_modules
 COPY --from=packages /shop/packages/contracts ./packages/contracts
+COPY --from=packages /shop/packages/locales ./packages/locales
 COPY --from=packages /shop/apps/api ./apps/api
 COPY --from=web /shop/apps/web/dist ./apps/web/dist
 USER node

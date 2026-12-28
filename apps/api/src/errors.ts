@@ -23,6 +23,7 @@ const statuses = {
     order_changed: 409,
     step_refused: 409,
     user_exists: 409,
+    too_many_requests: 429,
     unexpected: 500,
 } as const satisfies Record<ErrorCode, number>;
 
