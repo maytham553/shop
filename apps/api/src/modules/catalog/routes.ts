@@ -19,8 +19,29 @@ import { correctWholesale } from '../inventory/index.ts';
 import { getProduct, getProductToEdit, listDeletedProducts, listProducts, withStock } from './catalog.ts';
 import { addPicture, addProduct, changeProduct, deleteProduct, restoreProduct } from './editing.ts';
 import { listHistory } from './history.ts';
+import { getPublicProduct, listPublicProducts, searchPublicProducts } from './public.ts';
 import { findProducts } from './search.ts';
 import { addProductStock, correctProductCounts, getBatch } from './stock.ts';
+
+export function publicCatalogRoutes(db: Database) {
+    return new Hono()
+        .get(
+            '/',
+            defineHandler({ query: productPageSchema })(async (_c, { query }) => listPublicProducts(db, query.before)),
+        )
+        .get(
+            '/search',
+            defineHandler({ query: productSearchSchema })(async (_c, { query }) => ({
+                products: await searchPublicProducts(db, query.q),
+            })),
+        )
+        .get(
+            '/:id',
+            defineHandler({ param: idParamSchema })(async (_c, { param }) => ({
+                product: await getPublicProduct(db, param.id),
+            })),
+        );
+}
 
 export function catalogRoutes(db: Database) {
     return new Hono()
