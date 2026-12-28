@@ -35,8 +35,10 @@ export function s3Storage(settings: S3Settings): Storage {
             }
         },
         async read(path) {
-            const response = await fetch(`${settings.PICTURES_URL}/${path}`, { signal: AbortSignal.timeout(10_000) });
-            if (!response.ok) throw new Error(`The address of the pictures answered ${String(response.status)}`);
+            const response = await client.fetch(`${settings.S3_ENDPOINT}/${settings.S3_BUCKET}/${path}`, {
+                signal: AbortSignal.timeout(10_000),
+            });
+            if (!response.ok) throw new Error(`Picture storage answered ${String(response.status)}`);
             return Buffer.from(await response.arrayBuffer());
         },
     };

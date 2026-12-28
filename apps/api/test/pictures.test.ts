@@ -71,10 +71,9 @@ describe('S3 storage', () => {
     });
 
     function connectStorage() {
-        const address = `http://localhost:${String((server.address() as AddressInfo).port)}`;
         return s3Storage({
-            PICTURES_URL: `${address}/public`,
-            S3_ENDPOINT: address,
+            PICTURES_URL: 'https://pictures.example',
+            S3_ENDPOINT: `http://localhost:${String((server.address() as AddressInfo).port)}`,
             S3_REGION: 'auto',
             S3_BUCKET: 'shop',
             S3_ACCESS_KEY_ID: 'id',
@@ -113,11 +112,14 @@ describe('S3 storage', () => {
         });
     });
 
-    it('reads a picture from its public address, without a key', async () => {
+    it('reads a picture with a signed request', async () => {
         status = 200;
         expect((await connectStorage().read('shop/p4d8q1/240.webp')).toString()).toBe('picture');
-        expect(received[0]).toMatchObject({ method: 'GET', url: '/public/shop/p4d8q1/240.webp' });
-        expect(received[0]?.headers).not.toHaveProperty('authorization');
+        expect(received[0]).toMatchObject({
+            method: 'GET',
+            url: '/shop/shop/p4d8q1/240.webp',
+            headers: { authorization: expect.stringContaining('Credential=id/') as string },
+        });
     });
 
     it('fails when the file is refused', async () => {

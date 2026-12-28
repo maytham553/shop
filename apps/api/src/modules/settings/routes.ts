@@ -16,7 +16,7 @@ export function publicSettingsRoutes(db: Database, storage: Storage) {
             '/',
             defineHandler(async () => ({ shop: await getShop(db), picturesUrl: storage.url })),
         )
-        .get('/icon', async (c) =>
+        .get('/icon.svg', async (c) =>
             c.body(await drawIcon(db, storage), 200, {
                 'content-type': 'image/svg+xml',
                 'cache-control': 'public, max-age=86400',

@@ -1,6 +1,6 @@
 import { problemSchema, type ShopSettings, type ShopSetup } from '@shop/contracts';
 import sharp from 'sharp';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lockCurrency } from '../src/modules/settings/index.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { startDatabase } from './database.ts';
@@ -186,7 +186,7 @@ describe('settings', () => {
 
 describe('icon', () => {
     async function readIcon() {
-        const response = await app.request('/api/public/shop/icon');
+        const response = await app.request('/api/public/shop/icon.svg');
         expect(response.headers.get('content-type')).toBe('image/svg+xml');
         return response.text();
     }
@@ -215,10 +215,18 @@ describe('icon', () => {
         const storage = memoryStorage();
         await storage.upload('shop/0123456789ab/240.webp', Buffer.from('picture'));
         await setUp({ ...setup, logo: 'shop/0123456789ab' });
-        const response = await createTestApp({ ...database, storage }).request('/api/public/shop/icon');
+        const response = await createTestApp({ ...database, storage }).request('/api/public/shop/icon.svg');
         const icon = await response.text();
         expect(icon).toContain(`href="data:image/webp;base64,${Buffer.from('picture').toString('base64')}"`);
         expect(icon).not.toContain('<text');
+    });
+
+    it('lets nobody keep a failed answer', async () => {
+        vi.spyOn(console, 'error').mockReturnValue();
+        await setUp({ ...setup, logo: 'shop/0123456789ab' });
+        const response = await app.request('/api/public/shop/icon.svg');
+        expect(response.status).toBe(500);
+        expect(response.headers.get('cache-control')).toBeNull();
     });
 });
 
