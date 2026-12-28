@@ -2,7 +2,7 @@
 
 A simple system for running one shop, with a product page for customers. It is not an e-commerce platform.
 
-Status: the foundation is ready. No feature is built yet.
+Status: under construction. `Docs/Features.md` shows which features are ready.
 
 ## Running it for development
 
