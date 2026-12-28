@@ -120,6 +120,16 @@ describe('the cart code', () => {
         expect(send([{ variantId: 57, quantity: 2 }])).not.toBe(first);
     });
 
+    it('compares the pieces that are sent, not the saved ones', () => {
+        device.set('cart', '57x5');
+        const first = send([{ variantId: 57, quantity: 2 }]);
+        expect(cartText()).toBe('57x5');
+        changeQuantity(57, 2);
+        expect(send()).toBe(first);
+        changeQuantity(57, 5);
+        expect(send()).not.toBe(first);
+    });
+
     it.each([
         ['emptied', clearCart],
         [
