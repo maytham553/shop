@@ -8,7 +8,6 @@ const maxPixels = 60_000_000;
 const maxWebpSide = 16_383;
 
 sharp.cache(false);
-sharp.concurrency(1);
 sharp.block({ operation: ['VipsForeignLoad'] });
 sharp.unblock({
     operation: ['VipsForeignLoadJpegBuffer', 'VipsForeignLoadPngBuffer', 'VipsForeignLoadWebpBuffer'],
