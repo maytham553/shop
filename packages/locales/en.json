@@ -219,6 +219,12 @@
         "rep.lost": "Losses",
         "settle.sum": "Selected total",
         "order.unpaid": "Move back to delivered",
-        "log.unpaid": "Moved back to delivered"
+        "log.unpaid": "Moved back to delivered",
+        "accent.blue": "Blue",
+        "accent.green": "Green",
+        "accent.red": "Red",
+        "accent.orange": "Orange",
+        "accent.purple": "Purple",
+        "accent.black": "Black"
     }
 }

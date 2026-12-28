@@ -219,6 +219,12 @@
         "rep.lost": "النقص والتلف",
         "settle.sum": "مجموع المحدد",
         "order.unpaid": "إرجاع إلى «تم التسليم»",
-        "log.unpaid": "أُرجع إلى «تم التسليم»"
+        "log.unpaid": "أُرجع إلى «تم التسليم»",
+        "accent.blue": "أزرق",
+        "accent.green": "أخضر",
+        "accent.red": "أحمر",
+        "accent.orange": "برتقالي",
+        "accent.purple": "بنفسجي",
+        "accent.black": "أسود"
     }
 }
