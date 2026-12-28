@@ -59,3 +59,7 @@ Copy `packages/locales/en.json` to a file named after the language code, such as
 - [`Docs/Features.md`](./Docs/Features.md): the features and their order.
 - [`Docs/Workflow.md`](./Docs/Workflow.md): how a feature is built, reviewed and merged.
 - [`Design/`](./Design/): the designs.
+
+## Licence
+
+The code is under the [MIT licence](./LICENSE). The font, Readex Pro, has its own licence, OFL, whose text is beside the font files.

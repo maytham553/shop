@@ -41,7 +41,7 @@ In the [Cloudflare dashboard](https://dash.cloudflare.com), add your domain and 
 
 Wait until the dashboard shows the domain as active. This can take a day.
 
-Then open the domain, go to **SSL/TLS > Edge Certificates**, and turn on [**Always Use HTTPS**](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/).
+**Also when your domain was on Cloudflare before:** open the domain, go to **SSL/TLS > Edge Certificates**, and turn on [**Always Use HTTPS**](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/). Without it, the shop also opens on `http://`, which is not encrypted. It works for every name of the domain. If another name must stay on `http://`, make a [redirect rule](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-admin-https/) for the shop's name only.
 
 ## 3. Make the tunnel
 
@@ -56,6 +56,8 @@ The tunnel brings visitors from Cloudflare to your machine. You do not open any 
     ```
 
 The tunnel shows as not connected until step 7. More in [Cloudflare's guide](https://developers.cloudflare.com/tunnel/get-started/).
+
+Cloudflare may add its own visitor counting, Web Analytics, to the pages. The shop blocks that script, so it counts nothing and only leaves an error in the browser's console. To turn it off for the shop, open the domain, then **Rules > Overview > Create rule > Configuration Rule**. Choose the requests whose **Hostname** equals `shop.example.com`, add the setting [**Disable Real User Monitoring (RUM)**](https://developers.cloudflare.com/rules/configuration-rules/settings/#disable-real-user-monitoring-rum), and choose **Deploy**.
 
 **Without a tunnel:** the shop listens on `127.0.0.1:3000`, which only the machine itself can reach. Your own web server must receive HTTPS and pass it there. This guide does not explain that way.
 
@@ -78,26 +80,27 @@ Staff sign in with Google. Each shop needs its own Google app, and it is free.
 
 1. Open [Google Auth Platform](https://console.cloud.google.com/auth/clients) and create a project when it asks. Name it after your shop.
 2. Fill in the app's name and your email. For the audience choose **External**. Do not add a logo, because Google then asks to review the app.
-3. In **Audience**, choose **Publish app**.
-4. In **Clients**, choose **Create client**, then **Web application**. Under **Authorized redirect URIs** add this address with your own name, exactly, without a slash at the end:
+3. In **Clients**, choose **Create client**, then **Web application**. Under **Authorized redirect URIs** add this address with your own name, exactly, without a slash at the end:
 
     ```text
     https://shop.example.com/api/public/auth/google/callback
     ```
 
-5. Copy the **Client ID** (`GOOGLE_CLIENT_ID`) and the **Client secret** (`GOOGLE_CLIENT_SECRET`) to your note now, because the secret is [shown only once](https://support.google.com/cloud/answer/6158849).
+4. Copy the **Client ID** (`GOOGLE_CLIENT_ID`) and the **Client secret** (`GOOGLE_CLIENT_SECRET`) to your note now, because the secret is [shown only once](https://support.google.com/cloud/answer/6158849).
 
 Google can take from five minutes to a few hours to accept a new address.
+
+The app can stay in **Testing**. The shop asks Google only for the name, email and profile, and for these Google [needs no list of test users, shows no warning and does not end the sign-in after seven days](https://support.google.com/cloud/answer/15549945). **Publish app** in **Audience** is optional, and Google may first ask for the address of a home page and a privacy policy.
 
 ## 6. Write the settings
 
 On the machine, make a folder and download the two files of the shop. **Run this once only.** Running it again replaces `.env` and loses what you wrote in it:
 
 ```sh
-mkdir ~/shop
+mkdir -p ~/shop
 cd ~/shop
-curl -fLO https://raw.githubusercontent.com/owner/shop/main/deploy/compose.yaml
-curl -fL https://raw.githubusercontent.com/owner/shop/main/deploy/.env.example -o .env
+curl -fLO https://raw.githubusercontent.com/maytham553/shop/main/deploy/compose.yaml
+curl -fL https://raw.githubusercontent.com/maytham553/shop/main/deploy/.env.example -o .env
 chmod 600 .env
 ```
 
@@ -118,6 +121,7 @@ nano .env
 - `SITE_URL` is the address of the shop, such as `https://shop.example.com`.
 - `OWNER_EMAIL` is the Google account the owner signs in with. Keep the email of the first sign-in here, even if that account changes its email later.
 - Without a tunnel, delete both lines `COMPOSE_PROFILES` and `TUNNEL_TOKEN`.
+- Leave `VERSION` empty. The shop then runs the newest version, and changes it only when you follow "Updating".
 
 Save with Ctrl+O and Enter, and close with Ctrl+X.
 
@@ -162,6 +166,7 @@ sudo docker compose logs --tail 50 api
 | The shop's address does not open | Read `sudo docker compose logs --tail 50 cloudflared`. If it says `token is not valid`, `requires the ID or name of the tunnel` or `Failed to get tunnel`, correct `TUNNEL_TOKEN` and start again. Otherwise check the route in step 3 |
 | `container` … `is unhealthy` when starting | Read the log of the part it names, `api`, `postgres` or `cloudflared`. The reason is in this table |
 | Google says `redirect_uri_mismatch` | The address in step 5 differs from `SITE_URL`. It may also be too new: wait and try again |
+| Google refuses an account before the shop opens | In [Audience](https://console.cloud.google.com/auth/audience), add its email under **Test users** and try again |
 | "Account not found." | You signed in with an account other than `OWNER_EMAIL` |
 | A logo or picture is not saved | Read the log of `api`. Usually a value from step 4 is wrong |
 | A logo is saved but does not appear | `PICTURES_URL` is wrong, or its domain is not active yet in the bucket's settings |
@@ -207,11 +212,11 @@ Then print the version you have now, such as `1.2.0`, and write it down:
 sudo docker inspect shop-api-1 --format '{{ index .Config.Labels "org.opencontainers.image.version" }}'
 ```
 
-If the [notes of a version](https://github.com/owner/shop/releases) say that `compose.yaml` changed, download it again. Your settings are in `.env`, and they stay:
+If the [notes of a version](https://github.com/maytham553/shop/releases) say that `compose.yaml` changed, download it again. Your settings are in `.env`, and they stay:
 
 ```sh
 cd ~/shop
-curl -fLO https://raw.githubusercontent.com/owner/shop/main/deploy/compose.yaml
+curl -fLO https://raw.githubusercontent.com/maytham553/shop/main/deploy/compose.yaml
 ```
 
 Then update:
@@ -226,15 +231,15 @@ The shop closes for a moment, finishes the requests that are open, and changes i
 
 If the last command ends with an error, see which part it names, and read its log as in "When something is wrong".
 
-The copy of the data is for the worst case. This guide does not yet explain how to bring it back, so ask for help on the [project's page](https://github.com/owner/shop/issues) and do not delete anything.
+The copy of the data is for the worst case. This guide does not yet explain how to bring it back, so ask for help on the [project's page](https://github.com/maytham553/shop/issues) and do not delete anything.
 
-Go back to the version you had only if the log of `api` says `Failed query`. The change to the database then failed. Such a change is made completely or not at all, so nothing is lost. Add the number you wrote down to `.env`, and start again:
+Go back to the version you had only if the log of `api` says `Failed query`. The change to the database then failed. Such a change is made completely or not at all, so nothing is lost. Write the number you wrote down after `VERSION=` in `.env`, and start again:
 
 ```sh
 VERSION=1.2.0
 ```
 
-Remove that line when a corrected version is out.
+Leave `VERSION` empty again when a corrected version is out.
 
 In every other case do not go back, because the database may already be changed, and an older version could write wrong data in it. Correct the reason, or ask for help on the project's page.
 
