@@ -87,6 +87,7 @@ async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop 
     const searched = url.searchParams.get('q')?.trim() ?? '';
     const before = url.searchParams.get('before');
     const { products, next } = searched ? { ...(await api.search(searched)), next: null } : await api.products(before);
+    if (before !== null && !searched && products.length === 0) throw new RefusedError();
     const isEmpty = products.length === 0 && !searched;
     return {
         status: 200,

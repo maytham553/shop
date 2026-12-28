@@ -282,6 +282,18 @@ describe('products page', () => {
         for (const page of [html, await open('/')]) expect(page).not.toContain('<script');
     });
 
+    it('shows what is sold out, and opens the variant of a scanned barcode', async () => {
+        const id = await add({ name: 'Projector', barcode: '6291111111111' });
+        const [variant] = (await readProduct(id)).variants;
+        for (const address of ['/?q=projector', '/?q=6291111111111']) {
+            expect(await open(address)).toContain('Sold out');
+        }
+        await stock(id, [1]);
+        const html = await open('/?q=6291111111111');
+        expect(html).not.toContain('Sold out');
+        expect(optionAddresses(html)).toEqual([variantAddress(id, variant)]);
+    });
+
     it('says when nothing is found, and shows every product for an empty search', async () => {
         const none = await open('/?q=%22%3E%3Cscript%3Exyz');
         expect(none).toContain('No results');
@@ -295,6 +307,7 @@ describe('products page', () => {
         [`/?q=${'x'.repeat(5000)}`, 404],
         ['/?q=%00', 404],
         ['/?before=abc', 404],
+        ['/?before=1', 404],
         ['/?before=-1', 404],
         ['/?before=99999999999', 404],
         ['/%E0%A4%A', 404],
@@ -312,6 +325,7 @@ describe('products page', () => {
         let next: string | undefined = '/';
         while (next) {
             const html = await open(next);
+            expect(html).toContain(`<link rel="canonical" href="${siteUrl}${next}"/>`);
             seen.push(...[...html.matchAll(/href="\/products\/(\d+)"/g)].map(([, id]) => Number(id)));
             next = /href="(\/\?before=\d+)"/.exec(html)?.[1];
         }
