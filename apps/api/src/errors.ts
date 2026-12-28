@@ -40,6 +40,6 @@ export function problemResponse(code: ErrorCode) {
     const problem: Problem = { title: code, status, code };
     return new Response(JSON.stringify(problem), {
         status,
-        headers: { 'content-type': 'application/problem+json' },
+        headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store' },
     });
 }

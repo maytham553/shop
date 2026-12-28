@@ -117,7 +117,7 @@ How the store is rendered:
 - Going back to the list returns to the same place. The script saves the list and the position in `history.state`, which belongs to that one step of the history. If the browser did not keep the page in memory, the saved list replaces the first products, because Safari alone returns only as far as the first page is long. A saved list is used for one hour. A reload starts at the top with new products. If the list is too large for the browser to save, only the way back is lost. 1,000 products take about 1 MB.
 - The arrow in the header goes one step back when the customer came from the list or a search, and otherwise opens the first page. `back.ts` marks this in `history.state` when the page first opens, so code that changes the address must keep `history.state`.
 - The browser keeps the price text that the server wrote, because browsers write some currencies differently.
-- A page is never cached, in the store or the admin. A file with a hash in its name, and the font, are kept forever, so a new font file needs a new name.
+- A page is never cached, in the store or the admin. A file with a hash in its name, and the font, are kept forever, so a new font file needs a new name. An error of the API or a missing file is `no-store`, because Cloudflare keeps a 404 for hours when the address ends like a file.
 
 ## Import direction between modules
 
