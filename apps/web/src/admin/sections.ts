@@ -1,12 +1,21 @@
-import type { RouteObject } from 'react-router';
-import type { IconName } from '../shared/icon.tsx';
-import type { TextKey } from '../shared/locale.ts';
+import type { Role } from '@shop/contracts';
+import type { Section } from './page.tsx';
+import { loadShopSettings } from './settings/load.ts';
+import { SettingsPage } from './settings/settings-page.tsx';
 
-export interface Section {
-    title: TextKey;
-    icon: IconName;
-    path: string;
-    pages: RouteObject[];
+export function sectionsFor(role: Role): Section[] {
+    return [
+        {
+            title: 'nav.settings',
+            icon: 'gear',
+            path: '/settings',
+            pages: [
+                {
+                    path: '/settings',
+                    Component: SettingsPage,
+                    loader: role === 'main' ? loadShopSettings : () => null,
+                },
+            ],
+        },
+    ];
 }
-
-export const sections: Section[] = [];

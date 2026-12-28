@@ -37,6 +37,23 @@ export function Field({ label, hint, error, children }: FieldProps) {
     );
 }
 
+interface UnitInputProps extends Omit<ComponentProps<'input'>, 'className' | 'dir'> {
+    readonly unit: string;
+}
+
+export function UnitInput({ unit, ...input }: Readonly<UnitInputProps>) {
+    return (
+        <div className="relative">
+            <input
+                dir="ltr"
+                className={`${inputStyle} in-[[dir=ltr]]:pe-14 in-[[dir=rtl]]:ps-14 appearance-[textfield] tabular-nums`}
+                {...input}
+            />
+            <span className="pointer-events-none absolute inset-e-3 top-3 text-muted">{unit}</span>
+        </div>
+    );
+}
+
 interface TextFieldProps extends FieldTexts, Omit<ComponentProps<'input'>, 'className' | 'id'> {}
 
 export function TextField({ label, hint, error, ...input }: Readonly<TextFieldProps>) {

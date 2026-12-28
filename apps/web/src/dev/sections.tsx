@@ -1,4 +1,4 @@
-import type { Section } from '../admin/sections.ts';
+import type { Section } from '../admin/page.tsx';
 import { FieldsPage } from './fields-page.tsx';
 import { OrderPage, OrdersPage } from './orders-pages.tsx';
 import { PicturesPage } from './pictures-page.tsx';

@@ -1,34 +1,27 @@
-import { api } from '../shared/api.ts';
-import { PicturesUrlContext } from '../shared/context.tsx';
 import { browserLanguage, loadLocale } from '../shared/locale.ts';
 import { LoadError } from '../shared/page-message.tsx';
+import { loadShop } from '../shared/shop.ts';
 import { start } from '../shared/start.tsx';
-import { Admin } from './admin.tsx';
-import { sections } from './sections.ts';
+import { loadSession, Session } from './session.tsx';
 import { SignIn } from './sign-in.tsx';
-import { UserContext } from './user.ts';
 
-async function firstScreen() {
-    const { shop, picturesUrl } = await (await api.api.public.shop.$get()).json();
-    if (location.pathname === '/admin/sign-in') return <SignIn shopName={shop?.name} />;
-
-    const { user } = await (await api.api.me.$get()).json();
-    return (
-        <UserContext value={user}>
-            <PicturesUrlContext value={picturesUrl}>
-                <Admin sections={sections} basename="/admin" />
-            </PicturesUrlContext>
-        </UserContext>
-    );
+async function open() {
+    if (location.pathname === '/admin/sign-in') {
+        const { shop } = await loadShop();
+        return { locale: await loadLocale(browserLanguage()), screen: <SignIn shopName={shop?.name} /> };
+    }
+    const session = await loadSession();
+    return { locale: session.locale, screen: <Session first={session} /> };
 }
 
-start(
-    await loadLocale(browserLanguage()),
-    await firstScreen().catch(() => (
+const { locale, screen } = await open().catch(async () => ({
+    locale: await loadLocale(browserLanguage()),
+    screen: (
         <LoadError
             onRetry={() => {
                 location.reload();
             }}
         />
-    )),
-);
+    ),
+}));
+start(locale, screen);
