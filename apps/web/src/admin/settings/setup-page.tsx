@@ -43,6 +43,7 @@ export function SetupPage({ currencies }: SetupPageProps) {
     const saving = useSaving();
     const [setup, setSetup] = useState({
         language,
+        adminLanguage: language,
         name: '',
         currency: '',
         whatsapp: '',
@@ -77,6 +78,13 @@ export function SetupPage({ currencies }: SetupPageProps) {
                     value={setup.language}
                     onChange={(code) => {
                         change({ language: code });
+                    }}
+                />
+                <LanguageField
+                    label={translate('set.stafflang')}
+                    value={setup.adminLanguage}
+                    onChange={(adminLanguage) => {
+                        change({ adminLanguage });
                     }}
                 />
                 <ShopNameField

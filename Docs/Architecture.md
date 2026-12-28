@@ -255,6 +255,7 @@ These are hard to change after building, so no feature decides them again.
 - Every 401 opens the sign-in page from one place, `src/shared/api.ts`, so no screen handles it.
 - The routes under `/api/main/users` answer 404 for the owner's id, to everyone. The list returns the owner apart from the users, from `OWNER_EMAIL`, even before the first sign-in.
 - The signed-in user also carries `isOwner`. The owner alone can send the first setup.
+- `adminLanguage` in `languages.ts` decides the language of the admin and its sign-in page: the person's own choice, then the shop's `admin_language`, then the browser's.
 - `GET /api/public/shop` answers `shop: null` before the first setup, and the admin then shows the setup in place of every page. A product cannot be added before it, because `lockCurrency` finds no shop.
 - Logic throws `AppError` with an error code, and `app.ts` turns it into a response. Each feature adds its own codes.
 - A route names the schema of its input in `defineHandler({ query, param, json })`. Input that does not match answers 400 `invalid_input` by itself. Do not call `.parse()` on input: its error answers 500.

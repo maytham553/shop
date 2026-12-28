@@ -118,7 +118,7 @@ An optional text field. It appears on the product page and is used for search en
 
 ### First setup
 
-- One screen on first run: language, shop name, currency, WhatsApp number and logo (optional).
+- One screen on first run: customer language, default staff language, shop name, currency, WhatsApp number and logo (optional).
 - Only the owner can open it. The owner's email is in the environment variables. Customers do not see the store before setup is complete.
 - The currency locks after the first product is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee, the cancellation period for paid orders and the paper of the invoice.
 - The time zone is taken from the owner's device during setup.
@@ -127,7 +127,7 @@ An optional text field. It appears on the product page and is used for search en
 ### Languages
 
 - Arabic and English at first. Only the interface is translated, not product names or content.
-- The main role chooses the language of the customer pages in the settings.
+- The first setup chooses two languages: one for the customer pages and a default one for the staff. The main role changes them in the settings.
 - The whole admin is available in Arabic and English.
 - Each language is one JSON file. Adding a language means adding one translated file.
 - Choosing a language uses a list with search inside the interface, because there may be more than a hundred. Each language appears under its own name.
@@ -223,7 +223,8 @@ React with Vite, Drizzle for the database, and Docker Compose to run it. The rul
 
 ### Language details
 
-- Each staff member has their own admin language.
+- Each staff member can choose their own language for the admin. Without a choice they get the shop's default staff language. Before the first setup it is the browser's language.
+- The sign-in page uses the default staff language, because the person is not known yet.
 - The WhatsApp message and the invoice use the language of the customer pages.
 - The language file sets the language's name and direction. A missing text appears in English.
 

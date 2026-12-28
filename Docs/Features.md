@@ -152,13 +152,13 @@ One example, tested by features 7, 13 and 17:
 
 **Includes:**
 
-- The first setup screen, for the owner alone: customer language, name, currency, WhatsApp and logo.
+- The first setup screen, for the owner alone: customer language, default staff language, name, currency, WhatsApp and logo.
 - The store stays closed to customers before it is complete.
 - Settings: the same fields, with the delivery fee, the shop color, and the cancellation period for paid orders with its hint. Feature 13 uses the period.
 - The function that locks the currency, called by 6.
 - Before setup is complete, every admin page sends the owner to it.
 - The time zone from the owner's device during setup.
-- Each staff member's own language, and signing out of all their devices.
+- Each staff member's own language, which comes before the default staff language, and signing out of all their devices.
 
 **Screens:** `setup`, `settings`, `store-closed`.
 

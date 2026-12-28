@@ -85,6 +85,13 @@
       "when": 1798476139789,
       "tag": "0011_invoice-paper",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798488726352,
+      "tag": "0012_admin-language",
+      "breakpoints": true
     }
   ]
 }

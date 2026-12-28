@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { languages, searchLanguages } from '../src/admin/languages.ts';
+import { afterEach, expect, it, vi } from 'vitest';
+import { adminLanguage, languages, searchLanguages } from '../src/admin/languages.ts';
 
 const all = [
     { code: 'ar', name: 'العربية' },
@@ -8,6 +8,17 @@ const all = [
     { code: 'pl', name: 'Polski' },
     { code: 'fr', name: 'Français' },
 ];
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('opens the admin in the own choice, then the language of the shop, then the one of the browser', () => {
+    vi.stubGlobal('navigator', { language: 'fr-FR' });
+    const shop = { adminLanguage: 'ar' };
+    expect(adminLanguage(shop, { language: 'en' })).toBe('en');
+    expect(adminLanguage(shop, { language: null })).toBe('ar');
+    expect(adminLanguage(shop)).toBe('ar');
+    expect(adminLanguage(null, { language: null })).toBe('fr');
+});
 
 it('takes the languages from the language files', () => {
     expect(languages).toContainEqual({ code: 'ar', name: 'العربية' });

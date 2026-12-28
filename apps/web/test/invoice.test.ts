@@ -6,6 +6,7 @@ import { loadLocale } from '../src/shared/locale.ts';
 const shop: Invoice['shop'] = {
     name: 'Example',
     language: 'en',
+    adminLanguage: 'ar',
     currency: 'IQD',
     currencyDecimals: 0,
     timeZone: 'Asia/Baghdad',

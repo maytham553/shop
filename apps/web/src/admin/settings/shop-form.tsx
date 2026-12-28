@@ -114,6 +114,13 @@ export function ShopForm({ settings, currencies }: Readonly<LoadedSettings>) {
                     change({ language });
                 }}
             />
+            <LanguageField
+                label={translate('set.stafflang')}
+                value={form.adminLanguage}
+                onChange={(adminLanguage) => {
+                    change({ adminLanguage });
+                }}
+            />
             <AccentField
                 value={form.accent}
                 onChange={(accent) => {

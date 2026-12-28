@@ -12,6 +12,7 @@ type User = Awaited<ReturnType<typeof signInAs>>;
 const setup: ShopSetup = {
     name: 'Example',
     language: 'ar',
+    adminLanguage: 'en',
     currency: 'IQD',
     whatsapp: '9647700000000',
     logo: null,
@@ -21,6 +22,7 @@ const setup: ShopSetup = {
 const settings: ShopSettings = {
     name: 'New name',
     language: 'en',
+    adminLanguage: 'ar',
     currency: 'IQD',
     whatsapp: '9647800000000',
     logo: 'shop/0123456789ab',
@@ -114,6 +116,8 @@ describe('first setup', () => {
         ['an unknown currency', { ...setup, currency: 'ZZZ' }],
         ['an unknown time zone', { ...setup, timeZone: 'Asia/Nowhere' }],
         ['a language that is not a code', { ...setup, language: '../en' }],
+        ['a staff language that is not a code', { ...setup, adminLanguage: 'English' }],
+        ['a missing staff language', { ...setup, adminLanguage: undefined }],
         ['a picture from another folder', { ...setup, logo: 'products/12/0123456789ab' }],
     ])('refuses %s', async (_, body) => {
         await expectProblem(await setUp(body), 400, 'invalid_input');
@@ -141,7 +145,13 @@ describe('settings', () => {
     it('saves every field', async () => {
         expect((await save(settings)).status).toBe(204);
         expect(await readSettings()).toMatchObject({ ...settings, timeZone: 'Asia/Baghdad' });
-        expect(await readShop()).toMatchObject({ invoicePaper: 'receipt' });
+        expect(await readShop()).toMatchObject({ adminLanguage: 'ar', invoicePaper: 'receipt' });
+    });
+
+    it('cannot be changed by sales', async () => {
+        const sales = await signInAs(app, database.db, 'sales');
+        await expectProblem(await sendJson(sales, 'PUT', '/api/main/settings', settings), 404, 'not_found');
+        expect(await readShop()).toMatchObject({ name: 'Example', adminLanguage: 'en' });
     });
 
     it.each([
@@ -150,6 +160,7 @@ describe('settings', () => {
         ['a fee that is not a number', { deliveryFee: '5' }],
         ['a negative period', { cancelDays: -1 }],
         ['a color that is not offered', { accent: 'pink' }],
+        ['a staff language that is not a code', { adminLanguage: '../en' }],
         ['a paper that is not offered', { invoicePaper: 'a5' }],
     ])('refuses %s', async (_, change) => {
         await expectProblem(await save({ ...settings, ...change }), 400, 'invalid_input');

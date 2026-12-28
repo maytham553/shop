@@ -107,7 +107,7 @@ The script stops if a text is missing in one language, a text is no longer used,
 
 ### Language
 
-- Choosing a language is a list with search, the same one in the first setup, the customer page language and the staff language.
+- Choosing a language is a list with search, the same one in the first setup, the customer page language, the default staff language and the staff member's own language.
 - Each language appears under its own name. Search finds it by that name, or by its Arabic or English name (from the browser itself, so there is no list to translate).
 - Keyboard: arrows to move, Enter to choose, Escape to close. On a phone the keyboard does not appear before the search field is touched, so it does not cover the list.
 - The font file is Arabic and Latin only, so the names of other languages in the list use the device's font.
