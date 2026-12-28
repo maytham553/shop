@@ -55,6 +55,7 @@ it('counts a code again after it was taken away', async () => {
 it('counts two codes once each when both stay in view', async () => {
     const both = (seconds: number) => (seconds % 0.5 < 0.25 ? 'a' : 'b');
     expect(await watch({ inView: both })).toEqual(['a', 'b']);
+    expect(await watch({ inView: both, findSeconds: 1.7 })).toEqual(['a', 'b']);
 });
 
 it('stops at the first code when that finishes the work', async () => {

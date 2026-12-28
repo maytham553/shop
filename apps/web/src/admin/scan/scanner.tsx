@@ -154,7 +154,7 @@ function Scanner<Found>({ find, onFound, closeText, onClose, children }: Scanner
                     </>
                 )}
                 {children}
-                {children && !problem && (
+                {children !== undefined && !problem && (
                     <ActionBar>
                         <Button kind="primary" onClick={close}>
                             {translate('scan.done')}
@@ -180,6 +180,10 @@ export function ScanButton<Found>({ kind, ...scanner }: ScanButtonProps<Found>) 
                 kind={kind}
                 title={kind === 'icon' ? text : undefined}
                 aria-label={text}
+                // Focus stays in the search field, because the Enter of a barcode reader would press the button again.
+                onMouseDown={(event) => {
+                    event.preventDefault();
+                }}
                 onClick={() => {
                     setIsOpen(true);
                 }}

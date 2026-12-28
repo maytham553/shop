@@ -44,7 +44,7 @@ function BarcodeInput({ value, onChange, ...input }: Readonly<BarcodeInputProps>
                 closeText="back"
                 find={(text) => Promise.resolve(text)}
                 onFound={(text) => {
-                    if (!isBoxBarcode(text)) return { refused: 'scan.not_box' };
+                    if (text.includes('://') || !isBoxBarcode(text)) return { refused: 'scan.not_box' };
                     onChange(text);
                     return { finished: true };
                 }}

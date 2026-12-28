@@ -70,29 +70,27 @@ export function StockInPage() {
                             return { added: piecesText({ name, label: variant.label, quantity }) };
                         }}
                     >
-                        <>
-                            {added.length > 0 && (
-                                <Rows>
-                                    {added.map(({ id: variantId, label, picture }) => (
-                                        <Row
-                                            key={variantId}
-                                            start={<Picture path={picture} alt="" use="thumb" />}
-                                            title={<bdi>{label || name}</bdi>}
-                                            end={
-                                                <Stepper
-                                                    name={label || name}
-                                                    value={quantityOf(variantId)}
-                                                    max={stockLimits.quantity}
-                                                    onChange={(quantity) => {
-                                                        setQuantity(variantId, quantity > 0 ? String(quantity) : '');
-                                                    }}
-                                                />
-                                            }
-                                        />
-                                    ))}
-                                </Rows>
-                            )}
-                        </>
+                        {added.length > 0 && (
+                            <Rows>
+                                {added.map(({ id: variantId, label, picture }) => (
+                                    <Row
+                                        key={variantId}
+                                        start={<Picture path={picture} alt="" use="thumb" />}
+                                        title={<bdi>{label || name}</bdi>}
+                                        end={
+                                            <Stepper
+                                                name={label || name}
+                                                value={quantityOf(variantId)}
+                                                max={stockLimits.quantity}
+                                                onChange={(quantity) => {
+                                                    setQuantity(variantId, quantity > 0 ? String(quantity) : '');
+                                                }}
+                                            />
+                                        }
+                                    />
+                                ))}
+                            </Rows>
+                        )}
                     </ScanButton>
                 </div>
                 <QuantityFields
