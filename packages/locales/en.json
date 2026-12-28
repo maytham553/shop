@@ -266,6 +266,9 @@
         "error.price_changed": "A price has changed since you opened this page. Check the new total, then confirm again.",
         "error.order_changed": "This order changed after you opened it. Look at it again before you change it.",
         "error.step_refused": "This step is no longer possible for this order.",
-        "log.edited": "Order edited"
+        "log.edited": "Order edited",
+        "set.paper": "Invoice paper",
+        "paper.a4": "A4",
+        "paper.receipt": "Receipt, 80 mm"
     }
 }

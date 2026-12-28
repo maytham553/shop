@@ -1,5 +1,5 @@
 import type { Role } from '@shop/contracts';
-import { loadOrder, loadOrdersPage, loadOrderToEdit } from './orders/load.ts';
+import { loadInvoice, loadOrder, loadOrdersPage, loadOrderToEdit } from './orders/load.ts';
 import { EditOrderPage } from './orders/edit-order-page.tsx';
 import { NewOrderPage } from './orders/new-order-page.tsx';
 import { OrderPage } from './orders/order-page.tsx';
@@ -60,6 +60,11 @@ export function sectionsFor(role: Role): Section[] {
                     path: '/orders/:id/edit',
                     Component: EditOrderPage,
                     loader: ({ params }) => loadOrderToEdit(params.id),
+                },
+                {
+                    path: '/orders/:id/invoice',
+                    lazy: async () => ({ Component: (await import('./orders/invoice-page.tsx')).InvoicePage }),
+                    loader: ({ params }) => loadInvoice(params.id),
                 },
                 { path: '/new', Component: NewOrderPage, loader: ({ request }) => loadNewOrder(request.url) },
             ],

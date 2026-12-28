@@ -102,6 +102,9 @@ importers:
       hono:
         specifier: ^5.0.6
         version: 5.0.6
+      lean-qr:
+        specifier: ^2.7.4
+        version: 2.7.4
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2375,6 +2378,10 @@ packages:
   knip@6.58.0:
     resolution: {integrity: sha512-8nsR2coSp3AS4uFclRFVX5DOAS3Fi9SFhPUj3ztW2M+xKzfVP7xXqx9drWlcOFj9hLACQt6rhVtmcjCiiGIHpg==}
     engines: {node: ^20.19.0 || >=22.12.0}
+    hasBin: true
+
+  lean-qr@2.7.4:
+    resolution: {integrity: sha512-tlMPFfqhAAZN7+j/djRSvl/2+AYT2+7RRuyq8bvcbV8gMiENiscquQ9WTfCSyeEdxsVaEB+tU7e9nFZC63BFnQ==}
     hasBin: true
 
   lefthook-android-arm64@2.3.3:
@@ -5012,6 +5019,8 @@ snapshots:
       strip-json-comments: 5.0.3
       unbash: 6.0.6
       yaml: 2.9.1
+
+  lean-qr@2.7.4: {}
 
   lefthook-android-arm64@2.3.3:
     optional: true

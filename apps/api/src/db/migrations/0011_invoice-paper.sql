@@ -1,0 +1,1 @@
+ALTER TABLE "shop_settings" ADD COLUMN "invoice_paper" text DEFAULT 'a4' NOT NULL;

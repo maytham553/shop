@@ -1,7 +1,7 @@
 import { useShop, useTranslate } from './context.tsx';
 import type { Translate } from './locale.ts';
 
-function dayAndTime(date: Date, timeZone: string) {
+export function dayAndTime(date: Date, timeZone: string) {
     const [day = '', time = ''] = new Intl.DateTimeFormat('sv', { dateStyle: 'short', timeStyle: 'short', timeZone })
         .format(date)
         .split(' ');

@@ -338,9 +338,9 @@ One example, tested by features 7, 13 and 17:
 
 **Goal:** a page or file to give the customer.
 
-**Includes:** the print page in the language of the customer pages, the discount and fee, a QR that opens the order for staff, and sending through the device's share menu.
+**Includes:** the print page in the language of the customer pages, the discount and fee, a QR that opens the order for staff, sending as text through the device's share menu, and a shop setting for the paper: A4 or an 80 mm receipt.
 
-**Adds to existing screens:** "Invoice" on the order page in its different states.
+**Adds to existing screens:** "Invoice" on the order page in its different states, and "Invoice paper" in `settings`.
 
 **Screens:** `invoice`, `invoice-direct`.
 

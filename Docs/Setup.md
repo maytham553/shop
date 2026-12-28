@@ -161,6 +161,16 @@ After every change in `.env`, start again with `sudo docker compose up -d --wait
 
 **Order links from WhatsApp:** open them in the phone's normal browser, such as Chrome or Safari. Google refuses to sign in inside another app.
 
+## Printing invoices
+
+Choose the paper in the shop's settings: A4 or an 80 mm receipt. Then check these in the print window of the browser, once for each printer:
+
+- **Paper size:** A4 for A4. For a receipt, the 80 mm roll of the printer.
+- **Scale:** 100%, or "Default".
+- **Headers and footers:** off. Otherwise the browser prints the date and the address of the page.
+
+If a receipt comes out small on a large page, the browser or the printer ignored the size of the page. Choose the 80 mm paper in the printer's own settings on the computer.
+
 ## Updating
 
 First print the version you have now, such as `1.2.0`, and write it down:

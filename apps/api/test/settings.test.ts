@@ -27,6 +27,7 @@ const settings: ShopSettings = {
     accent: 'green',
     deliveryFee: 96_000,
     cancelDays: 0,
+    invoicePaper: 'receipt',
 };
 
 let database: Awaited<ReturnType<typeof startDatabase>>;
@@ -75,7 +76,13 @@ describe('first setup', () => {
         expect(await closed.json()).toEqual({ shop: null, picturesUrl: 'https://pictures.example' });
 
         expect((await setUp()).status).toBe(204);
-        expect(await readShop()).toEqual({ ...setup, currencyDecimals: 0, deliveryFee: 0, accent: 'blue' });
+        expect(await readShop()).toEqual({
+            ...setup,
+            currencyDecimals: 0,
+            deliveryFee: 0,
+            accent: 'blue',
+            invoicePaper: 'a4',
+        });
         expect(await readSettings()).toMatchObject({ deliveryFee: 0, cancelDays: 3, currencyLocked: false });
     });
 
@@ -134,6 +141,7 @@ describe('settings', () => {
     it('saves every field', async () => {
         expect((await save(settings)).status).toBe(204);
         expect(await readSettings()).toMatchObject({ ...settings, timeZone: 'Asia/Baghdad' });
+        expect(await readShop()).toMatchObject({ invoicePaper: 'receipt' });
     });
 
     it.each([
@@ -142,6 +150,7 @@ describe('settings', () => {
         ['a fee that is not a number', { deliveryFee: '5' }],
         ['a negative period', { cancelDays: -1 }],
         ['a color that is not offered', { accent: 'pink' }],
+        ['a paper that is not offered', { invoicePaper: 'a5' }],
     ])('refuses %s', async (_, change) => {
         await expectProblem(await save({ ...settings, ...change }), 400, 'invalid_input');
     });

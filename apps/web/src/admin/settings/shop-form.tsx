@@ -1,8 +1,9 @@
-import { latinDigits } from '@shop/contracts';
+import { invoicePapers, latinDigits } from '@shop/contracts';
 import { useState } from 'react';
 import { useRevalidator } from 'react-router';
 import { api } from '../../shared/api.ts';
 import { Button } from '../../shared/button.tsx';
+import { Choice } from '../../shared/choice.tsx';
 import { ShopContext, useShop, useTranslate } from '../../shared/context.tsx';
 import { Field, TextField, UnitInput } from '../field.tsx';
 import { LanguageField } from '../language-field.tsx';
@@ -98,6 +99,14 @@ export function ShopForm({ settings, currencies }: Readonly<LoadedSettings>) {
                     />
                 )}
             </Field>
+            <Choice
+                label={translate('set.paper')}
+                options={invoicePapers.map((paper) => ({ value: paper, label: translate(`paper.${paper}`) }))}
+                value={form.invoicePaper}
+                onChange={(invoicePaper) => {
+                    change({ invoicePaper });
+                }}
+            />
             <LanguageField
                 label={translate('set.lang')}
                 value={form.language}

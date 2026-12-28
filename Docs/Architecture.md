@@ -254,7 +254,10 @@ These are hard to change after building, so no feature decides them again.
 - "Buy" uses the code of `cart-sent` again when the products and quantities are the same, and makes a new one otherwise. Emptying the cart removes both texts.
 - The cart page asks `GET /api/public/products/variants?ids=57,61` (30 at most) for today's names, prices and quantities. A deleted variant has `left: 0`, so the customer sees it as sold out. When fewer pieces are left, the page shows and sends the lower number, and the saved one does not change.
 - WhatsApp publishes no length limit for `wa.me`. `message.ts` keeps the address under 8,000 characters by naming fewer products.
-- `SITE_URL` in the environment is used for CSRF, the Google return address, links and QR codes.
+- `SITE_URL` in the environment is used for CSRF, the Google return address and links. A QR code is made in the admin from `location.origin`, which is the same address: Google sign-in returns only to `SITE_URL`, so nobody is signed in anywhere else.
+- `QrCode` in the admin draws every QR code as SVG with `lean-qr`, which has no dependencies.
+- `/admin/orders/1042/invoice` reads the same `getOrder` as the order page. Only this page refuses a cancelled order. The paper has its own `LocaleContext` with the language of the customer pages, inside a page in the language of the staff member.
+- `Paper` writes the `@page` rule. A receipt is drawn on the screen at its printed width, 72 mm with margins of 4 mm, and its measured height becomes the height of the page.
 
 ### Tests
 
