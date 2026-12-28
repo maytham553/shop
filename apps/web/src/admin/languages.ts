@@ -1,3 +1,5 @@
+import { matchesName, simplify, translatedNames } from './search-names.ts';
+
 export interface Language {
     code: string;
     name: string;
@@ -14,35 +16,9 @@ export const languages: Language[] = Object.entries(names).map(([path, name]) =>
     name,
 }));
 
-function simplify(text: string) {
-    return text
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/\p{M}/gu, '')
-        .replace(/[ىی]/g, 'ي')
-        .replace(/ک/g, 'ك')
-        .replace(/ة/g, 'ه');
-}
-
-function withoutArticle(word: string) {
-    return word.replace(/^ال/, '');
-}
-
-function translatedWords(code: string) {
-    return ['ar', 'en'].flatMap((language) =>
-        simplify(new Intl.DisplayNames([language], { type: 'language' }).of(code) ?? '')
-            .split(/[^\p{L}]+/u)
-            .map(withoutArticle),
-    );
-}
+const translatedName = translatedNames('language', ['ar', 'en']);
 
 export function searchLanguages(all: Language[], typed: string) {
     const query = simplify(typed);
-    const start = withoutArticle(query);
-    return all.filter(
-        ({ code, name }) =>
-            simplify(name).includes(query) ||
-            (start !== '' && translatedWords(code).some((word) => word.startsWith(start))),
-    );
+    return all.filter(({ code, name }) => simplify(name).includes(query) || matchesName(translatedName(code), typed));
 }

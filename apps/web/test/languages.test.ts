@@ -22,6 +22,7 @@ it.each([
     ['arabic', ['ar']],
     ['الفرنسيه', ['fr']],
     ['عرب', ['ar']],
+    ['لغة عربية', []],
     ['xyz', []],
 ])('finds "%s"', (typed, codes) => {
     expect(searchLanguages(all, typed).map(({ code }) => code)).toEqual(codes);
