@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto';
 import { pictureWidths } from '@shop/contracts';
 import sharp from 'sharp';
 import { AppError } from '../errors.ts';
-import { createQueue } from '../queue.ts';
 import type { Storage } from './storage.ts';
 
 const maxPixels = 60_000_000;
@@ -14,10 +13,13 @@ sharp.unblock({
     operation: ['VipsForeignLoadJpegBuffer', 'VipsForeignLoadPngBuffer', 'VipsForeignLoadWebpBuffer'],
 });
 
-const inTurn = createQueue(1);
+let previous: Promise<unknown> = Promise.resolve();
 
 export async function savePicture(storage: Storage, folder: string, file: Buffer) {
-    const versions = await inTurn(() => resize(file));
+    const resizing = previous.then(() => resize(file));
+    previous = resizing.catch(() => null);
+    const versions = await resizing;
+
     const path = `${folder}/${randomBytes(6).toString('hex')}`;
     await Promise.all(versions.map(({ width, content }) => storage.upload(`${path}/${String(width)}.webp`, content)));
     return path;
