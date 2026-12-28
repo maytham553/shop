@@ -159,7 +159,7 @@ export function Settlement({ orders, owed }: SettlementProps) {
                             )}
                         </LongRows>
                     </div>
-                    <ActionBar>
+                    <ActionBar alwaysInView>
                         {payError}
                         <Facts>
                             <Fact name={`${translate('settle.sum')} (${String(count)})`} strong>
