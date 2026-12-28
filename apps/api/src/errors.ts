@@ -7,6 +7,15 @@ const statuses = {
     unexpected: 500,
 } as const satisfies Record<ErrorCode, number>;
 
+export class AppError extends Error {
+    readonly code: ErrorCode;
+
+    constructor(code: ErrorCode) {
+        super(code);
+        this.code = code;
+    }
+}
+
 export function problemResponse(code: ErrorCode) {
     const status = statuses[code];
     const problem: Problem = { title: code, status, code };

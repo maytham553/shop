@@ -9,6 +9,7 @@ One repository (pnpm workspaces):
 ```text
 apps/
   api/            Hono: all shop logic, and the only part that reaches the database
+    seed/           sample data for development
     src/
       modules/
         catalog/    products, their options and search
@@ -38,7 +39,7 @@ orders/
   schema.ts       the module's tables
 ```
 
-Tests live in `apps/api/test/`, and each file is named after its module.
+Tests live in `apps/api/test/`, and each file is named after its module. Tests of interface logic live in `apps/web/test/`.
 
 ## Rules and their sources
 
@@ -104,7 +105,7 @@ Vite describes its SSR interface as low level and meant for library authors, alt
 
 ## Import direction between modules
 
-Nothing is imported against this direction, not even a type:
+Nothing is imported against this direction, not even a type. The only exception: a `schema.ts` may import another module's `schema.ts` in any direction, for `.references()` only and never for a query. The table is repeated in `.dependency-cruiser.cjs`, which checks it:
 
 ```text
 settings, users, inventory   import no module
@@ -178,7 +179,10 @@ These are hard to change after building, so no feature decides them again.
 
 - `/api/public/` is for everyone. `/api/main/` is for the main role alone, and others get 404. Everything else under `/api` is for any signed-in user. One check and one test cover all routes.
 - Logic throws `AppError` with an error code, and `app.ts` turns it into a response. Each feature adds its own codes.
-- Logic functions accept the database or a transaction. Whoever owns the operation opens the transaction.
+- Logic functions take a `Database`, which is the connection or a transaction. Whoever owns the operation opens the transaction.
+- `createApp` receives everything the routes need from outside in one object: the database now, then configuration and picture storage from the features that use them.
+- Any address under `/admin/` without a dot opens the admin page, so links open and refresh directly. An address with a dot is a file, and a missing one gives 404.
+- A value inside a text is written `{n}` in the language file and passed by name: `translate('left', { n: 3 })`.
 - Admin navigation and data loading use React Router. Forms use React and the `contracts` schemas. The store uses ordinary links.
 - Long lists load 50 rows, and the rest while scrolling.
 - The store shows customers the quantity left up to 20 only, not the real number.
@@ -204,14 +208,14 @@ One command on the machine: `pnpm check`. The result is pass or fail, with no AI
 | 4 | Boundaries | [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) | Reaching inside another module, circular imports, and the interface reaching the database |
 | 5 | Dead code | [knip](https://knip.dev) | Unused files, functions and dependencies |
 | 6 | Copies | [jscpd](https://github.com/kucherenko/jscpd) | Copy and paste |
-| 7 | Languages | Our small script | A missing text in any language file |
+| 7 | Languages | Our small script | A missing text in any language file, or different values inside it |
 | 8 | Routes | Our test | An admin route that works without sign-in |
 | 9 | Secrets | [secretlint](https://github.com/secretlint/secretlint) | A key or password in the code |
 | 10 | Tests | Vitest on a real PostgreSQL | Stock and order mistakes |
 
 - All checks run together. The target is under a minute. The foundation alone takes about 6 seconds on the development machine.
 - We use secretlint instead of gitleaks because it installs with `pnpm install`, so a contributor needs no extra program.
-- Extra ESLint rules from our decisions: no `pgEnum`, no fractions for money, no permanent deletion, no `sql.raw`, no text inside screens, and no fixed left or right in CSS. They catch the usual forms, not every possible trick. The skill covers the rest.
+- Extra ESLint rules from our decisions: no `pgEnum`, no fractions for money, no permanent deletion except from `sessions`, no `sql.raw`, no text inside screens, and no fixed left or right in CSS. They catch the usual forms, not every possible trick. The skill covers the rest.
 - TypeScript stays on version 6 because typescript-eslint does not support 7 yet.
 - [lefthook](https://github.com/evilmartians/lefthook) stops the operation on failure and installs itself with `pnpm install`:
   - Before every commit: format and ESLint on changed files only, and secrets. The target is a few seconds.

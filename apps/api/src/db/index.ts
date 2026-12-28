@@ -1,8 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { drizzle } from 'drizzle-orm/node-postgres';
+import { drizzle, type NodePgQueryResultHKT } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import type { PgDatabase } from 'drizzle-orm/pg-core';
 
-export type Database = ReturnType<typeof connect>;
+export type Database = PgDatabase<NodePgQueryResultHKT>;
 
 export function connect(url: string) {
     const db = drizzle({ connection: { connectionString: url } });
@@ -10,6 +11,6 @@ export function connect(url: string) {
     return db;
 }
 
-export async function runMigrations(db: Database) {
+export async function runMigrations(db: ReturnType<typeof connect>) {
     await migrate(db, { migrationsFolder: fileURLToPath(new URL('./migrations', import.meta.url)) });
 }

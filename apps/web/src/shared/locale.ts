@@ -3,7 +3,7 @@ import type english from '@shop/locales/en.json';
 type Locale = Omit<typeof english, 'text'> & { text: Partial<Record<TextKey, string>> };
 
 type TextKey = keyof typeof english.text;
-export type Translate = (key: TextKey) => string;
+export type Translate = (key: TextKey, values?: Record<string, string | number>) => string;
 
 const files = import.meta.glob<Locale>('../../../../packages/locales/*.json', { import: 'default' });
 
@@ -15,6 +15,13 @@ export function browserLanguage() {
     return navigator.language.split('-')[0] ?? 'en';
 }
 
+export function createTranslate(text: Locale['text'], fallback: Locale['text']): Translate {
+    return (key, values = {}) =>
+        (text[key] ?? fallback[key] ?? key).replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+            String(values[name] ?? placeholder),
+        );
+}
+
 export async function loadLocale(code: string) {
     const loadEnglish = findFile('en');
     if (!loadEnglish) throw new Error('en.json is missing');
@@ -24,6 +31,5 @@ export async function loadLocale(code: string) {
 
     document.documentElement.lang = load ? code : 'en';
     document.documentElement.dir = locale.dir;
-    const translate: Translate = (key) => locale.text[key] ?? fallback.text[key] ?? key;
-    return translate;
+    return createTranslate(locale.text, fallback.text);
 }

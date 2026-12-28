@@ -8,8 +8,10 @@
     },
     "scripts": {
         "prepare": "lefthook install",
+        "worktree:prepare": "node scripts/prepare-worktree.ts && docker compose -f compose.dev.yaml up -d --wait",
         "dev": "pnpm --parallel --filter \"./apps/*\" dev",
         "build": "pnpm --filter @shop/web build",
+        "seed": "pnpm --filter @shop/api seed",
         "test": "vitest run",
         "check": "node scripts/check.ts",
         "fix": "eslint . --fix && prettier --write . --log-level warn"

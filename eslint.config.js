@@ -7,7 +7,7 @@ const letters = String.raw`/[A-Za-z\u0600-\u06FF]/`;
 const physicalClass = String.raw`/(^|[\s:!-])((m|p|scroll-m|scroll-p)[lr]-|(left|right)-[\d[]|(text|float|clear)-(left|right)(\s|$)|(border|rounded)-[tb]?[lr](-|\s|$))/`;
 
 export default defineConfig(
-    { ignores: ['Design/**', '**/dist/**', '**/node_modules/**', '.dependency-cruiser.cjs'] },
+    { ignores: ['.claude/worktrees/**', 'Design/**', '**/dist/**', '**/node_modules/**', '.dependency-cruiser.cjs'] },
     { linterOptions: { reportUnusedDisableDirectives: 'error' } },
     tseslint.configs.strictTypeChecked,
     sonarjs.configs.recommended,
@@ -41,8 +41,8 @@ export default defineConfig(
                 },
                 {
                     selector:
-                        'CallExpression[callee.property.name="delete"][callee.object.name=/^(db|tx|trx|database|transaction)$/]',
-                    message: 'Use a soft delete: set deletedAt.',
+                        'CallExpression[callee.property.name="delete"][callee.object.name=/^(db|tx|trx|database|transaction)$/]:not([arguments.0.name="sessions"])',
+                    message: 'Use a soft delete: set deletedAt. Only sessions are deleted.',
                 },
                 {
                     selector:
