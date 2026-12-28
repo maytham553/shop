@@ -56,6 +56,8 @@ describe('typing an amount', () => {
         ['1.25', 3, 1250],
         ['0.005', 3, 5],
         ['1,250', 3, 1_250_000],
+        ['0,250', 3, 250],
+        ['\u200f96,000', 0, 96_000],
     ])('reads "%s" with %s decimals as %s, typed or pasted', (text, decimals, amount) => {
         expect(parseAmount(text, decimals)).toBe(amount);
         expect(typeKeys(text, decimals)).toBe(amount);
@@ -80,10 +82,22 @@ describe('typing an amount', () => {
     it.each([
         [null, 2, ''],
         [85_000, 0, '85,000'],
-        [123_450, 2, '1,234.50'],
+        [123_450, 2, '1234.50'],
         [5, 3, '0.005'],
     ])('writes %s with %s decimals as "%s"', (amount, decimals, text) => {
         expect(amountText(amount, decimals)).toBe(text);
         expect(parseAmount(text, decimals)).toBe(amount);
+    });
+
+    it.each([
+        [1_250_000, 0],
+        [1_250_000, 2],
+        [1_250_000, 3],
+    ])('never moves the decimal point while %s with %s decimals is deleted', (amount, decimals) => {
+        const text = amountText(amount, decimals);
+        for (let length = text.length; length > 0; length--) {
+            const left = text.slice(0, length);
+            expect(parseAmount(left, decimals)).toBe(Math.round(Number(left.replaceAll(',', '')) * 10 ** decimals));
+        }
     });
 });

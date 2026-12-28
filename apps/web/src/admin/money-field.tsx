@@ -24,9 +24,10 @@ export function MoneyField({ label, hint, error, value, onChange }: MoneyFieldPr
             {(control) => (
                 <div className="relative">
                     <input
+                        dir="ltr"
                         inputMode={decimals === 0 ? 'numeric' : 'decimal'}
                         autoComplete="off"
-                        className={`${inputStyle} pe-14 tabular-nums`}
+                        className={`${inputStyle} in-[[dir=ltr]]:pe-14 in-[[dir=rtl]]:ps-14 tabular-nums`}
                         value={text}
                         onChange={(event) => {
                             const amount = parseAmount(event.target.value, decimals);

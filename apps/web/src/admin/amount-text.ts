@@ -1,11 +1,13 @@
+const decimalComma = /(?:(?<=^0),)|(?:,(?=\d{0,2}$))/;
+
 export function parseAmount(typed: string, decimals: number) {
     const text = typed
         .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) % 16))
         .replaceAll('٫', '.')
         .replaceAll('٬', ',')
-        .replace(/\s/g, '');
+        .replace(/[\s\p{Cf}]/gu, '');
     const commasOnlyGroup = decimals === 0 || text.includes('.');
-    const plain = (commasOnlyGroup ? text : text.replace(/,(\d{0,2})$/, '.$1')).replaceAll(',', '');
+    const plain = (commasOnlyGroup ? text : text.replace(decimalComma, '.')).replaceAll(',', '');
 
     const [whole = '', fraction = '', ...rest] = plain.split('.');
     const digits = whole + fraction;
@@ -20,5 +22,6 @@ export function amountText(amount: number | null, decimals: number) {
     return (amount / 10 ** decimals).toLocaleString('en-US', {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
+        useGrouping: decimals === 0,
     });
 }
