@@ -36,7 +36,8 @@ export function Paper({ size, language, dir, children }: PaperProps) {
         };
     }, []);
     // CSS has no automatic page height, so the page of a receipt gets the height of what is on it.
-    const receiptHeight = Math.ceil(height * millimetresPerPixel) + receiptMargin * 2;
+    // It gets one millimetre more, because a scaled display measures a little less than what is printed.
+    const receiptHeight = Math.ceil(height * millimetresPerPixel) + 1 + receiptMargin * 2;
     const page =
         size === 'a4'
             ? 'size: A4; margin: 15mm'
