@@ -41,8 +41,8 @@ export default defineConfig(
                 },
                 {
                     selector:
-                        'CallExpression[callee.property.name="delete"][callee.object.name=/^(db|tx|trx|database|transaction)$/]',
-                    message: 'Use a soft delete: set deletedAt.',
+                        'CallExpression[callee.property.name="delete"][callee.object.name=/^(db|tx|trx|database|transaction)$/]:not([arguments.0.name="sessions"])',
+                    message: 'Use a soft delete: set deletedAt. Only sessions are deleted.',
                 },
                 {
                     selector:
