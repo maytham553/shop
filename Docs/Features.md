@@ -443,6 +443,7 @@ In no final order:
 - The mobile app, for staff and customers.
 - A public link where a customer follows their order.
 - Several delivery companies, with separate accounts.
+- Labels on a roll printer and in other sizes. Today they print on A4.
 - Password sign-in.
 - Electronic payment.
 - The licence.
