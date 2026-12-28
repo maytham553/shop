@@ -40,7 +40,7 @@ export function ReportsPage() {
                     to="/orders?state=delivered"
                     title={translate('settle.owed')}
                     end={<Money amount={owed} className="font-semibold" />}
-                    action={<Icon name="go" />}
+                    action={<Icon name="go" className="size-5.5 text-muted" />}
                 />
             </Rows>
             {staff.length > 0 && (
