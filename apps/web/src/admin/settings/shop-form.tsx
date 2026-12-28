@@ -1,4 +1,4 @@
-import { maxCancelDays } from '@shop/contracts';
+import { latinDigits } from '@shop/contracts';
 import { useState } from 'react';
 import { useRevalidator } from 'react-router';
 import { api } from '../../shared/api.ts';
@@ -44,7 +44,7 @@ export function ShopForm({ settings, currencies }: Readonly<LoadedSettings>) {
 
     async function save() {
         const { deliveryFee, cancelDays } = form;
-        if (deliveryFee === null) return;
+        if (deliveryFee === null) throw new Error('The delivery fee is missing');
         await api.api.main.settings.$put({ json: { ...form, deliveryFee, cancelDays: Number(cancelDays) } });
         await Promise.all([reload(), revalidate()]);
     }
@@ -86,14 +86,13 @@ export function ShopForm({ settings, currencies }: Readonly<LoadedSettings>) {
                 {(control) => (
                     <UnitInput
                         unit={translate('set.days')}
-                        type="number"
                         inputMode="numeric"
                         required
-                        min={0}
-                        max={maxCancelDays}
+                        pattern="\d+"
+                        maxLength={3}
                         value={form.cancelDays}
                         onChange={(event) => {
-                            change({ cancelDays: event.target.value });
+                            change({ cancelDays: latinDigits(event.target.value) });
                         }}
                         {...control}
                     />

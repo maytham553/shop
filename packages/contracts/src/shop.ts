@@ -4,7 +4,6 @@ import { latinDigits } from './digits.ts';
 import { languageCodeSchema } from './languages.ts';
 
 export const maxShopName = 80;
-export const maxCancelDays = 365;
 
 export const whatsappSchema = z
     .string()
@@ -31,7 +30,7 @@ export const shopSetupSchema = z.object({
 export const shopSettingsSchema = shopSetupSchema.omit({ timeZone: true }).extend({
     accent: z.enum(Object.keys(accentColors) as AccentColor[]),
     deliveryFee: z.int().nonnegative(),
-    cancelDays: z.int().min(0).max(maxCancelDays),
+    cancelDays: z.int().min(0).max(999),
 });
 
 export type ShopSetup = z.infer<typeof shopSetupSchema>;

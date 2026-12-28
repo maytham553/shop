@@ -46,7 +46,7 @@ export function UnitInput({ unit, ...input }: Readonly<UnitInputProps>) {
         <div className="relative">
             <input
                 dir="ltr"
-                className={`${inputStyle} in-[[dir=ltr]]:pe-14 in-[[dir=rtl]]:ps-14 appearance-[textfield] tabular-nums`}
+                className={`${inputStyle} in-[[dir=ltr]]:pe-14 in-[[dir=rtl]]:ps-14 tabular-nums`}
                 {...input}
             />
             <span className="pointer-events-none absolute inset-e-3 top-3 text-muted">{unit}</span>

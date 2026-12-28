@@ -44,8 +44,9 @@ export function MoneyField({ label, hint, error, required, value, onChange }: Mo
                         if (allSelected) input.select();
                     }}
                     onChange={(event) => {
-                        setTyped(event.target.value);
-                        onChange(parseAmount(event.target.value, decimals) ?? null);
+                        const read = parseAmount(event.target.value, decimals);
+                        setTyped(read === null ? '' : event.target.value);
+                        onChange(read ?? null);
                     }}
                     onBlur={() => {
                         setFocused(false);

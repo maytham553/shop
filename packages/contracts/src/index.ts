@@ -6,7 +6,6 @@ export { accountLanguageSchema } from './languages.ts';
 export { pictureWidths } from './picture-widths.ts';
 export { pictureUploadSchema } from './pictures.ts';
 export {
-    maxCancelDays,
     maxShopName,
     shopSettingsSchema,
     shopSetupSchema,

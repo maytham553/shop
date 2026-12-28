@@ -36,6 +36,9 @@ export function PictureField({ label, hint, value, upload, onChange }: PictureFi
                     aria-describedby={`${id}-note`}
                     aria-invalid={error !== null}
                     className="absolute inset-0 cursor-pointer opacity-0"
+                    onClick={(event) => {
+                        if (uploading.busy) event.preventDefault();
+                    }}
                     onChange={(event) => {
                         const input = event.currentTarget;
                         const [file] = input.files ?? [];
