@@ -41,7 +41,7 @@ They are not repeated in each feature:
 | 15 | Invoice | 13 | 14 | |
 | 16 | Labels and scanning | 9, 11, 15 | 17 | |
 | 17 | Reports | 14 | 16 | |
-| 18 | First run on the server | 9 | 10 to 17 | |
+| 18 | First run on the server | 9 | 10 to 17 | merged, still to run and measure on the real machine |
 | 19 | Launch | 16, 17, 18 | nothing | |
 | 20 | Backup button | 19 | nothing | |
 
