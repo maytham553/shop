@@ -23,7 +23,7 @@ They are not repeated in each feature:
 
 | # | Feature | Depends on | Can run with | Status |
 | --- | --- | --- | --- | --- |
-| 0 | Foundation | nothing | nothing | |
+| 0 | Foundation | nothing | nothing | merged |
 | 1 | Interface shell | 0 | 3 | |
 | 2 | Sign-in and permissions | 1 | 3 | |
 | 3 | Picture storage | 0 | 1, 2 | |
