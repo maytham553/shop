@@ -8,6 +8,7 @@ export const errorCodes = [
     'already_set_up',
     'currency_locked',
     'currency_changed',
+    'user_exists',
     'unexpected',
 ] as const;
 

@@ -42,6 +42,7 @@
         "error.already_set_up": "المحل مُعدّ من قبل. أعد تحميل الصفحة.",
         "error.currency_locked": "العملة مقفلة لأن المحل فيه منتجات.",
         "error.currency_changed": "تغيّرت عملة المحل. أعد تحميل الصفحة.",
+        "error.user_exists": "هذا البريد موجود في قائمة المستخدمين.",
         "error.unexpected": "حدث خطأ. حاول مرة أخرى.",
         "nav.orders": "الطلبات",
         "nav.products": "المنتجات",

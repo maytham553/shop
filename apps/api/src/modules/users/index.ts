@@ -1,4 +1,4 @@
-export { accountRoutes } from './routes.ts';
+export { accountRoutes, mainUserRoutes } from './routes.ts';
 export {
     endAllSessions,
     endSession,

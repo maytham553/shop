@@ -15,4 +15,4 @@ export {
     type ShopSetup,
     whatsappSchema,
 } from './shop.ts';
-export { type Role, type SignedInUser } from './users.ts';
+export { newUserSchema, userIdSchema, userRoleSchema, type NewUser, type Role, type SignedInUser } from './users.ts';
