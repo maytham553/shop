@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 import { accentColors, type AccentColor } from './accent.ts';
 import { latinDigits } from './digits.ts';
 import { languageCodeSchema } from './languages.ts';

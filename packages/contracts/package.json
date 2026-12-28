@@ -2,7 +2,9 @@
     "name": "@shop/contracts",
     "private": true,
     "type": "module",
-    "sideEffects": false,
+    "sideEffects": [
+        "./src/zod.ts"
+    ],
     "exports": "./src/index.ts",
     "dependencies": {
         "zod": "^4.6.7"

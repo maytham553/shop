@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 import { cartLimits } from './cart-link.ts';
 import { idInAddressSchema, idSchema } from './ids.ts';
 import { readLabelLink } from './label-link.ts';
