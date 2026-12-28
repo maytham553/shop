@@ -82,6 +82,7 @@ function PriceField({ goods, price, onChange }: PriceFieldProps) {
 }
 
 const changedCodes = ['not_enough_stock', 'product_deleted', 'price_changed'];
+const readingPause = 1000;
 
 export function NewOrderPage() {
     const translate = useTranslate();
@@ -94,6 +95,7 @@ export function NewOrderPage() {
     const [customer, setCustomer] = useState({ phone: '', place: '' });
     const [discount, setDiscount] = useState<number | null>(0);
     const [fee, setFee] = useState<number | null>(deliveryFee);
+    const [justChanged, setJustChanged] = useState(false);
 
     const sent = lines.map(({ variant, quantity }) => ({ variantId: variant.id, quantity, price: variant.price }));
     const goods = goodsPrice(sent);
@@ -116,6 +118,10 @@ export function NewOrderPage() {
             if (error instanceof ApiError && changedCodes.includes(error.code)) {
                 const variants = await loadVariants(sent.map(({ variantId }) => variantId));
                 setLines((current) => refreshLines(current, variants));
+                setJustChanged(true);
+                setTimeout(() => {
+                    setJustChanged(false);
+                }, readingPause);
             }
             throw error;
         }
@@ -195,7 +201,11 @@ export function NewOrderPage() {
                     )}
                     <ActionBar>
                         <ErrorNotice error={saving.error} />
-                        <Button type="submit" kind="primary" disabled={saving.busy || lines.length === 0}>
+                        <Button
+                            type="submit"
+                            kind="primary"
+                            disabled={saving.busy || justChanged || lines.length === 0}
+                        >
                             {translate(isDirect ? 'order.now' : 'order.confirm')}
                         </Button>
                     </ActionBar>
