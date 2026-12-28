@@ -1,5 +1,5 @@
-import { useTranslate } from '../../shared/context.tsx';
-import { Icon } from '../../shared/icon.tsx';
+import { useTranslate } from './context.tsx';
+import { Icon } from './icon.tsx';
 
 const buttonStyle = 'grid size-11 place-items-center rounded-md disabled:opacity-35';
 

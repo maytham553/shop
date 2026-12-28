@@ -91,6 +91,14 @@ async function readProduct(id: number) {
     return (JSON.parse(text) as { product: PublicProduct }).product;
 }
 
+function variantsAddress(ids: unknown[]) {
+    return `/api/public/products/variants?ids=${ids.join(',')}`;
+}
+
+async function readCart(ids: unknown[]) {
+    return (JSON.parse(await open(variantsAddress(ids))) as { variants: unknown[] }).variants;
+}
+
 const openProduct = (id: number, query = '') => open(`/products/${String(id)}${query}`);
 
 function variantAddress(productId: number, variant?: { id: number }) {
@@ -122,6 +130,7 @@ describe('what leaves the server', () => {
             '/api/public/products',
             '/api/public/products/search?q=Private',
             `/api/public/products/${String(id)}`,
+            `/api/public/products/variants?ids=${String((await readProduct(id)).variants[0]?.id)}`,
         ];
         for (const address of addresses) {
             const text = (await open(address)).replaceAll(/<input[^>]*>|<title>.*?<\/title>/g, '');
@@ -150,6 +159,9 @@ describe('what leaves the server', () => {
         });
         const { products } = JSON.parse(await open('/api/public/products')) as { products: unknown[] };
         expect(products[0]).toEqual({ id, name: 'Watch', price: 85_000, picture: picture(0), soldOut: false });
+        expect(await readCart([variant?.id])).toEqual([
+            { id: variant?.id, name: 'Watch', label: 'Black · 41', price: 85_000, picture: picture(0), left: 20 },
+        ]);
     });
 
     it.each([
@@ -161,6 +173,32 @@ describe('what leaves the server', () => {
         const id = await add();
         if (pieces > 0) await stock(id, [pieces]);
         expect((await readProduct(id)).variants).toMatchObject([{ left }]);
+    });
+});
+
+describe('the cart', () => {
+    it('shows a deleted product as sold out, and leaves out an unknown one', async () => {
+        const id = await add();
+        await stock(id, [5]);
+        const [variant] = (await readProduct(id)).variants;
+        expect(await readCart([variant?.id, 999_999])).toMatchObject([{ id: variant?.id, left: 5 }]);
+        expect((await sendJson(main, 'DELETE', `/api/main/products/${String(id)}`)).status).toBe(204);
+        expect(await readCart([variant?.id])).toMatchObject([{ id: variant?.id, name: 'Watch', left: 0 }]);
+    });
+
+    it('reads 30 variants at most', async () => {
+        const ids = Array.from({ length: 31 }, (_, index) => index + 1);
+        await open(variantsAddress(ids.slice(0, 30)));
+        for (const wrong of [ids, [], ['x'], [0], [2_147_483_648]]) await open(variantsAddress(wrong), 400);
+    });
+
+    it('has a page that search engines leave out, with what the order needs', async () => {
+        await database.db.update(shopSettings).set({ deliveryFee: 6000 });
+        const html = await open('/cart');
+        expect(html).toContain('content="noindex"');
+        expect(html).toContain('<noscript>');
+        expect(html).toContain('&quot;deliveryFee&quot;:6000');
+        expect(html).toContain(`&quot;siteUrl&quot;:&quot;${siteUrl}&quot;`);
     });
 });
 
@@ -279,7 +317,9 @@ describe('products page', () => {
         expect(html).not.toContain('Watch');
         expect(html).toContain('name="q" value="loudspeaker"');
         expect(html).toContain('content="noindex"');
-        for (const page of [html, await open('/')]) expect(page).not.toContain('<script');
+        for (const page of [html, await open('/')]) {
+            expect(page.match(/<script[^>]*>/g)).toEqual(['<script type="module" src="/src/store/cart-count.ts">']);
+        }
     });
 
     it('shows what is sold out, and opens the variant of a scanned barcode', async () => {

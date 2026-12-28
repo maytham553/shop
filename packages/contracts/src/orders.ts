@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { latinDigits } from './digits.ts';
+import { goodsPrice } from './goods-price.ts';
 import { idInAddressSchema, idSchema } from './ids.ts';
+import { orderCodeShape } from './order-code.ts';
 import { priceSchema } from './prices.ts';
 import { productLimits } from './products.ts';
 import { eachVariantOnce, quantitySchema } from './stock.ts';
@@ -23,7 +25,7 @@ export const phoneSchema = z
     .pipe(z.string().regex(/^(\+|0*)[1-9]\d{5,14}$/));
 
 const newOrderFields = {
-    code: z.string().regex(/^[a-z\d]{12}$/),
+    code: z.string().regex(orderCodeShape),
     lines: z
         .array(z.object({ variantId: idSchema, quantity: quantitySchema.positive(), price: priceSchema }))
         .min(1)
@@ -43,10 +45,6 @@ export const newOrderSchema = z
         }),
     ])
     .refine(({ lines, price }) => price <= goodsPrice(lines));
-
-export function goodsPrice(lines: { price: number; quantity: number }[]) {
-    return lines.reduce((total, { price, quantity }) => total + price * quantity, 0);
-}
 
 export const orderPageSchema = z.object({
     state: z.enum(orderStates),

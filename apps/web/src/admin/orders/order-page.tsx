@@ -4,11 +4,11 @@ import { Money } from '../../shared/money.tsx';
 import { Notice } from '../../shared/notice.tsx';
 import { Picture } from '../../shared/picture.tsx';
 import { Card } from '../card.tsx';
-import { Fact, Facts } from '../facts.tsx';
+import { Fact, Facts } from '../../shared/facts.tsx';
 import { HistoryItem } from '../history-item.tsx';
 import { Page } from '../page.tsx';
 import { Row, Rows } from '../rows.tsx';
-import { splitStyle } from '../split.ts';
+import { splitStyle } from '../../shared/split.ts';
 import type { loadOrder, Order } from './load.ts';
 import { StateBadge } from './state-badge.tsx';
 

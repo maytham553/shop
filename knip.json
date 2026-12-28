@@ -5,7 +5,7 @@
         ".": { "entry": ["scripts/*.ts"], "project": ["scripts/**/*.ts"], "ignoreDependencies": ["jscpd"] },
         "apps/api": { "project": ["src/**/*.ts", "test/**/*.ts", "seed/**/*.ts", "dev/**/*.ts"] },
         "apps/web": {
-            "entry": ["src/*/main.tsx"],
+            "entry": ["src/*/main.tsx", "src/store/cart-main.tsx", "src/store/cart-count.ts"],
             "project": ["src/**/*.{ts,tsx,css}", "test/**/*.{ts,tsx}"]
         },
         "packages/contracts": { "project": ["src/**/*.ts"] }

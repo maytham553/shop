@@ -2,6 +2,7 @@ const icons = {
     alert: 'M12 4l9 16H3zM12 10v4M12 17v.1',
     back: 'M15 5l-7 7 7 7',
     box: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',
+    cart: 'M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0M19 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0M2 3h3l2.6 12h11L21 7H6',
     chart: 'M5 20v-8M12 20V4M19 20v-5',
     check: 'M5 13l4 4L19 7',
     down: 'M6 9l6 6 6-6',
@@ -22,7 +23,7 @@ const icons = {
     users: 'M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6.5M17.5 15a6 6 0 0 1 3.5 5',
 };
 
-const directional: IconName[] = ['back', 'go', 'undo'];
+const directional: IconName[] = ['back', 'cart', 'go', 'undo'];
 
 export type IconName = keyof typeof icons;
 

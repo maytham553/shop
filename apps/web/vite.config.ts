@@ -57,7 +57,9 @@ export default defineConfig(({ mode, isSsrBuild = false }) => {
         plugins: [react(), tailwindcss(), adminPages, storePages(env.SITE_URL ?? '', apiUrl)],
         build: {
             copyPublicDir: !isSsrBuild,
-            rolldownOptions: { input: ['store/page.html', 'store/product.html', 'admin/index.html'] },
+            rolldownOptions: {
+                input: ['store/page.html', 'store/product.html', 'store/cart.html', 'admin/index.html'],
+            },
         },
         ...(isSsrBuild && {
             ssr: { noExternal: true },

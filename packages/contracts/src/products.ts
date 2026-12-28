@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cartLimits } from './cart-link.ts';
 import { latinDigits } from './digits.ts';
 import { idInAddressSchema, idSchema } from './ids.ts';
 import { priceSchema } from './prices.ts';
@@ -101,6 +102,8 @@ export const saleVariantsSchema = z.object({
         .transform((ids) => ids.split(','))
         .pipe(z.array(idInAddressSchema)),
 });
+
+export const cartVariantsSchema = saleVariantsSchema.refine(({ ids }) => ids.length <= cartLimits.variants);
 
 export type NewProduct = z.infer<typeof newProductSchema>;
 export type ProductChanges = z.infer<typeof productChangesSchema>;

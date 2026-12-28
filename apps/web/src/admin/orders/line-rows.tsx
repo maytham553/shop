@@ -5,7 +5,8 @@ import { formatMoney, Money } from '../../shared/money.tsx';
 import { Picture } from '../../shared/picture.tsx';
 import { Rows } from '../rows.tsx';
 import type { DraftLine } from './draft.ts';
-import { Stepper } from './stepper.tsx';
+import { Stepper } from '../../shared/stepper.tsx';
+import { VariantName } from '../../shared/variant-name.tsx';
 
 function Problem({ variant, quantity, oldPrice }: Readonly<DraftLine>) {
     const { language, translate } = useLocale();
@@ -40,14 +41,7 @@ function LineRow({ line, onChange }: LineRowProps) {
         <li className="flex items-start gap-3 py-3">
             <Picture path={variant.picture} alt="" use="thumb" />
             <div className="grid min-w-0 flex-1 gap-0.5">
-                <div className="font-medium wrap-anywhere">
-                    <bdi>{variant.name}</bdi>
-                </div>
-                {variant.label && (
-                    <div className="wrap-anywhere text-muted">
-                        <bdi>{variant.label}</bdi>
-                    </div>
-                )}
+                <VariantName name={variant.name} label={variant.label} />
                 <div>
                     <Problem {...line} />
                 </div>
