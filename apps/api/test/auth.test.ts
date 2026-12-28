@@ -163,6 +163,17 @@ describe('sign-in with Google', () => {
         expect(await database.db.select().from(sessions)).toEqual([]);
     });
 
+    it('returns to the whole order link', async () => {
+        await addUser();
+        const link = '/admin/new?c=k7x2m9q4t8wz&i=57x2,61x1';
+        expect((await signInWithGoogle({}, link)).location).toBe(link);
+    });
+
+    it('opens the admin instead of an address that is too long', async () => {
+        await addUser();
+        expect((await signInWithGoogle({}, `/admin/new?i=${'1'.repeat(2000)}`)).location).toBe('/admin/');
+    });
+
     it('returns without a message when the person cancels', async () => {
         const { cookie, state } = await startSignIn('/admin/new?c=x');
         const response = await finishSignIn({ error: 'access_denied', state }, cookie);
