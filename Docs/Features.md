@@ -407,10 +407,6 @@ This run is for trying only. The shop does not open to customers before feature 
 - The final measurement on the server machine: memory and page speed.
 - The complete guide, including updating, with one command that copies the data by hand before an update. The guide says that the shop has no automatic backup yet, and how to turn on Cloudflare's protection during an attack.
 
-The server gets only trial data first. These must be in `main` before the shop opens to real customers:
-
-- The report and the running-low list with many records.
-
 **Done when:** a person who follows only the guide goes from an empty server to a first sale, and an update keeps the data.
 
 ### 20. Backup and restore
