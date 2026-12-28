@@ -2,10 +2,13 @@ import { cartLimits, pageSize } from '@shop/contracts';
 import { desc, isNull } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
+import { createQueue } from '../../queue.ts';
 import { countLeft, findProduct, liveOptions, newestProducts } from './catalog.ts';
 import { listSaleVariants } from './sale.ts';
 import { products } from './schema.ts';
 import { findProducts, type FoundProduct } from './search.ts';
+
+const searchInTurn = createQueue(2, 100);
 
 export async function listPublicProducts(db: Database, before?: number) {
     const rows = await newestProducts(db, pageSize + 1, before);
@@ -17,7 +20,7 @@ export async function listPublicProducts(db: Database, before?: number) {
 }
 
 export async function searchPublicProducts(db: Database, typed: string) {
-    return withSoldOut(db, await findProducts(db, typed));
+    return searchInTurn(async () => withSoldOut(db, await findProducts(db, typed)));
 }
 
 async function withSoldOut(db: Database, rows: FoundProduct[]) {
