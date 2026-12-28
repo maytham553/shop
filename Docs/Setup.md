@@ -219,6 +219,8 @@ cd ~/shop
 curl -fLO https://raw.githubusercontent.com/maytham553/shop/main/deploy/compose.yaml
 ```
 
+If `VERSION` in `.env` has a number, write the number of the new version there first. Otherwise the shop stays on the old one without a message.
+
 Then update:
 
 ```sh

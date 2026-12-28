@@ -226,7 +226,7 @@ describe('icon', () => {
         await setUp({ ...setup, logo: 'shop/0123456789ab' });
         const response = await app.request('/api/public/shop/icon.svg');
         expect(response.status).toBe(500);
-        expect(response.headers.get('cache-control')).toBeNull();
+        expect(response.headers.get('cache-control')).toBe('no-store');
     });
 });
 
