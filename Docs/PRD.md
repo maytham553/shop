@@ -61,9 +61,20 @@ An optional text field. It appears on the product page and is used for search en
 - A wrong wholesale price is corrected from the product page, which also corrects the profit of what was sold from that batch. The old price and who corrected it stay in the product history.
 - "Running low" means three pieces or fewer.
 
+### Categories
+
+- A product has one category or none. A shop without categories looks as if the feature does not exist.
+- Categories can hold categories, up to 3 levels, such as Electronics › Chargers › Wireless. Two levels are too few for a shop with mixed goods. A fourth adds one more press for the customer and holds only a few products in a small shop.
+- A product can be in a category of any level. Opening a category shows its products and those of every category below it, the newest first.
+- The main role adds, renames, orders, moves and deletes categories. A category moves with everything below it.
+- Deleting a category moves what is directly inside it, categories and products, one level up. The products of a top category stay without one. No product is deleted, and a deleted category cannot be restored.
+- The product form has an optional category field.
+- In the store, the categories are a filter above the products, one category at a time. Each has its own address, which search engines can read. A category does not show when it and everything below it are empty. A sold-out product counts.
+- The search always covers the whole shop, so a customer never misses a product because of a category that was opened before.
+- A name is written once, like the name of a product.
+
 ### Search
 
-- No categories at first.
 - Search ignores spelling differences (أ/ا, ة/ه, ى/ي, diacritics, the prefix "ال") and accepts part of a word and a small typing mistake.
 
 ### Orders

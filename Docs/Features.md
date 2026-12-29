@@ -43,7 +43,8 @@ They are not repeated in each feature:
 | 17 | Reports | 14 | 16 | merged |
 | 18 | First run on the server | 9 | 10 to 17 | merged, still to run and measure on the real machine |
 | 19 | Launch | 16, 17, 18 | nothing | merged, still to try on the real machine |
-| 20 | Backup and restore | 19 | nothing | |
+| 21 | Categories | 19 | nothing | |
+| 20 | Backup and restore | 21 | nothing | |
 
 Milestones that can be tried:
 
@@ -51,7 +52,7 @@ Milestones that can be tried:
 - **After 13:** selling is complete, from the customer's cart to delivery.
 - **After 17:** the whole design is built.
 - **After 19:** our shop really runs on it.
-- **After 20:** the first public release.
+- **After 21 and 20:** the first public release.
 
 Sign-in comes before products because every admin operation needs a user and a role, and the product history names who made each change.
 
@@ -409,6 +410,26 @@ This run is for trying only. The shop does not open to customers before feature 
 
 **Done when:** a person who follows only the guide goes from an empty server to a first sale, and an update keeps the data.
 
+### 21. Categories
+
+It was added after the plan, so its number does not follow the order. It comes before 20.
+
+**Goal:** a customer reaches a kind of product without typing.
+
+**Includes:**
+
+- The categories screen for the main role: adding, renaming, ordering, moving and deleting, on 3 levels.
+- The category field in the product form.
+- The filter in the store, with its own address for each category, its title and its line in the sitemap. The next 25 products and going back to the same place work inside a category too.
+
+**Does not include:** adding many products to a category at once, several categories for one product, pictures for categories, a filter in the admin, and sales by category.
+
+**Screens:** to be designed and approved before building.
+
+**Adds to existing screens:** the way to the categories on the products page of the admin, the category field in the product form, and the filter on the store's products page.
+
+**Done when:** a category shows the products of every level below it, two people who change the tree at the same moment cannot make a loop or a fourth level, deleting a category loses no product, and a shop without categories looks exactly as before.
+
 ### 20. Backup and restore
 
 **Goal:** the shop's data survives a broken machine, and the owner saves it without commands.
@@ -446,6 +467,8 @@ In no final order:
 - The mobile app, for staff and customers.
 - A public link where a customer follows their order.
 - Several delivery companies, with separate accounts.
+- Adding many products to a category at once, from the page of the category.
+- Sales by category in the reports.
 - Labels on a roll printer and in other sizes. Today they print on A4.
 - A privacy page, edited in the settings, with a link in a place that customers reach, because the list of products loads on while they scroll: what we keep about customers (phone, address) and staff (email, history), and why. Perhaps with return rules. No terms of use for now.
 - Password sign-in.

@@ -177,6 +177,16 @@ These are hard to change after building, so no feature decides them again.
 - Every product needs a picture, and a new product gets its id from the upload of the first one. The API accepts only an id that the sequence has already given. Sending a product twice answers 409 `product_exists`, and the form says that it is already saved.
 - Barcodes are sent by variant id, so a product added with several variants gets its barcodes in the edit screen.
 
+### Categories
+
+- One table in `catalog`: `categories` with name, `parent_id` (empty at the top) and position. A product has an optional `category_id`. `categoryLevels` in `contracts` is the maximum depth, 3.
+- The address is `/?category=3`, and the next page is `/?category=3&before=<id>`. An unknown, deleted or empty category answers 404.
+- A recursive query gives the ids of a category and everything below it, and the list compares with them as an array: `category_id = any(array(select id from below))`. With `in (select ...)` PostgreSQL compares each product with each category one by one.
+- Measured on a development Mac with 10,000 products and 411 categories on 3 levels: a page takes 0.2 ms, and 2.1 ms for a category whose few products are the oldest. With `in` the last one takes 52 ms. So `category_id` has no index.
+- Every change of the tree runs in one transaction that starts with `lock table categories in share row exclusive mode`, and then checks the depth and that a category does not move inside itself. Without the lock, two people who move two categories into each other at the same moment make a loop. The lock does not stop reading, or saving a product.
+- Deleting gives the parent's id to the products and categories directly inside, and raises the `version` of these products. So a product form that is open answers 409 `product_changed` and does not save the deleted category.
+- Saving a product locks its new category before the product, because deleting a category takes them in this order too.
+
 ### Stock
 
 - Batch: product, wholesale price per piece, note. One stock-in for several variants is one batch.
@@ -340,7 +350,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - Deletion is a soft delete wherever possible: a `deleted_at` column, queries leave deleted rows out by default, and the main role can restore.
 - A unique rule on names and codes that can be reused covers only rows that are not deleted.
 - Never deleted at all: orders (cancelled), stock entries and history (insert only), and users (banned).
-- Permanent deletion is for expired sessions only, because they have no value after they end.
+- Permanent deletion is for expired sessions, because they have no value after they end, and for categories, because one holds only a name and its products stay.
 - Selling at zero stock is forbidden. The main role adds a stock-in or a correction first.
 - The products of a confirmed order can be edited while it is "new", and the quantity difference is recorded as entries. Once it is out for delivery, it is cancelled and a new one is created.
 
