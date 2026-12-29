@@ -83,7 +83,7 @@ The sources were read on 2026-12-28. A rule without a source belongs under "Our 
 21. **An error returns a fixed code that the interface reads and translates.** The shape comes from [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html). Translating in the interface is our decision.
 22. **`dir` goes on the html element, and CSS uses start/end.** [W3C: Structural markup and RTL](https://www.w3.org/International/questions/qa-html-dir)
 23. **The products and product pages arrive as complete HTML from the server, with a canonical link.** [Google: JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)
-24. **Each product has structured data with its price and availability.** [Google: Product structured data](https://developers.google.com/search/docs/appearance/structured-data/product)
+24. **Each product has structured data with its price and availability.** [Google: Product structured data](https://developers.google.com/search/docs/appearance/structured-data/product) A product with the price 0 has none, because 0 means free. The first page has the shop's name, address and logo. Nothing is written there that the shop did not say.
 
 ### Simplicity and testing
 

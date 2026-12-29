@@ -149,6 +149,23 @@ Until the setup is saved, the store itself shows that it is not open yet.
 
 **Search words:** customers often write an English name in Arabic letters. If a product's name is only in Latin letters, such as "iPhone", write its Arabic spelling, "ايفون", in the search words of the product. Otherwise that search does not find it.
 
+## Appearing in Google
+
+Google finds a new shop slowly by itself. Google Search Console is free, tells Google about the shop, and shows what customers searched for. Do this when these two are true:
+
+- The products have their prices and stock. Otherwise Google first sees a shop where everything costs 0 or is sold out.
+- The machine stays on all day, and the address will not change. If the shop is often closed, Google visits it less, and in the end removes its pages.
+
+Then:
+
+1. Open [Search Console](https://search.google.com/search-console/welcome) with the owner's Google account, and [add a property](https://support.google.com/webmasters/answer/34592) of the kind **Domain property**. Write your domain only, such as `example.com`. It covers `shop.example.com` too.
+2. Google asks for [proof that the domain is yours](https://support.google.com/webmasters/answer/9008080). If Cloudflare is in its list, choose it and sign in. Otherwise choose **Any DNS provider** and copy the text that starts with `google-site-verification=`. In the Cloudflare dashboard, open the domain, then **DNS > Records > Add record**. Choose the type **TXT**, write `@` as the name, paste the text as the content, and save.
+3. Go back to Google and choose **Verify**. If it fails, try again after a day. Never delete this record, even after it works.
+4. Open [**Sitemaps**](https://support.google.com/webmasters/answer/7451001), write the whole address `https://shop.example.com/sitemap.xml`, and choose **Submit**. The shop keeps this list of its products up to date by itself, so you send it once.
+5. Write `https://shop.example.com/` in the bar at the top, and choose [**Request indexing**](https://support.google.com/webmasters/answer/9012289).
+
+The first pages can take from some days to some weeks to appear, and [repeating the request does not make it faster](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl). Google does not promise to show every page.
+
 ## When something is wrong
 
 Read what the shop says:
