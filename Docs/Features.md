@@ -420,13 +420,13 @@ It was added after the plan, so its number does not follow the order. It comes b
 
 - The categories screen for the main role: adding, renaming, ordering, moving and deleting, on 3 levels, with an optional picture for each category.
 - The category field in the product form.
-- The filter in the store, with its own address for each category, its title and its line in the sitemap. The next 25 products and going back to the same place work inside a category too.
+- The row of tiles in the store and the way back up, with its own address for each category, its title and its line in the sitemap. The next 25 products and going back to the same place work inside a category too.
 
-**Does not include:** adding many products to a category at once, several categories for one product, a filter in the admin, and sales by category.
+**Does not include:** adding many products to a category at once, several categories for one product, a list of all levels in the store, a filter in the admin, and sales by category.
 
 **Screens:** to be designed and approved before building.
 
-**Adds to existing screens:** the way to the categories on the products page of the admin, the category field in the product form, and the filter on the store's products page.
+**Adds to existing screens:** the way to the categories on the products page of the admin, the category field in the product form, and the row of tiles on the store's products page.
 
 **Done when:** a category shows the products of every level below it, two people who change the tree at the same moment cannot make a loop or a fourth level, deleting a category unlinks no more products than the person agreed to, and a shop without categories looks exactly as before.
 

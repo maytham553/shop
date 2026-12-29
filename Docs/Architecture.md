@@ -180,7 +180,7 @@ These are hard to change after building, so no feature decides them again.
 ### Categories
 
 - One table in `catalog`: `categories` with name, `parent_id` (empty at the top), position and an optional `picture`. A product has an optional `category_id`. `categoryLevels` in `contracts` is the maximum depth, 3.
-- The address is `/?category=3`, and the next page is `/?category=3&before=<id>`. An unknown, deleted or empty category answers 404.
+- The address is `/?category=3`, and the next page is `/?category=3&before=<id>`. An unknown, deleted or empty category answers 404. The store page gets only the tiles of its row and the categories above the open one, never the whole tree.
 - A recursive query gives the ids of a category and everything below it, and the list compares with them as an array: `category_id = any(array(select id from below))`. With `in (select ...)` PostgreSQL compares each product with each category one by one.
 - Measured on a development Mac with 10,000 products and 411 categories on 3 levels: a page takes 0.2 ms, and 2.1 ms for a category whose few products are the oldest. With `in` the last one takes 52 ms. So `category_id` has no index.
 - A unique index on the parent and the name, without letter case, refuses the same name twice in one place, also at the top. The answer is 409 `category_exists`.
