@@ -447,7 +447,7 @@ It was added after the plan, so its number does not follow the order. It comes b
 
 **Does not include:** any other filter, adding many products to a category at once, several categories for one product, a list of all levels in the store, a filter in the admin, and sales by category.
 
-**Screens:** to be designed and approved before building.
+**Screens:** `cat*`, `cats*`, `item-cat-open`, `products-search`, `products-none` (approved).
 
 **Adds to existing screens:** the way to the categories on the products page of the admin, the category field in the product form, and the row of tiles on the store's products page.
 
