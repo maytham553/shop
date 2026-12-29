@@ -180,7 +180,7 @@ These are hard to change after building, so no feature decides them again.
 ### Categories
 
 - One table in `catalog`: `categories` with name, `parent_id` (empty at the top), position and an optional `picture`. A product has an optional `category_id`. `categoryLevels` in `contracts` is the maximum depth, 3.
-- The address is `/?category=3`, and the next page is `/?category=3&before=<id>`. An unknown, deleted or empty category answers 404. The store page gets only the tiles of its row and the categories above the open one, never the whole tree.
+- The address is `/?category=3`, and the next page is `/?category=3&before=<id>`. An unknown, deleted or empty category answers 404. The store page gets only the tiles of its row and the categories above the open one, never the whole tree. While searching, the tiles are the same and keep the text. They do not say which categories hold a result, because that is one search for each tile.
 - A recursive query gives the ids of a category and everything below it, and the list compares with them as an array: `category_id = any(array(select id from below))`. With `in (select ...)` PostgreSQL compares each product with each category one by one.
 - Measured on a development Mac with 10,000 products and 411 categories on 3 levels: a page takes 0.2 ms, and 2.1 ms for a category whose few products are the oldest. With `in` the last one takes 52 ms. So `category_id` has no index.
 - A unique index on the parent and the name, without letter case, refuses the same name twice in one place, also at the top. The answer is 409 `category_exists`.
@@ -262,6 +262,18 @@ These are hard to change after building, so no feature decides them again.
 - Measured on a development Mac in a shop with repeated words, with 50 rows in a page: a page takes 8 to 20 ms with 1,000 products and 50 to 135 ms with 10,000, also for a wrong word and for page 2.
 - The order form shows the products of the first page only, and says when there are more.
 - The typed text is `?q=` in the address, and typing replaces the history step.
+
+### What the customer is looking at
+
+- `listing.ts` in `contracts` is the one description of a store list: `q` (the searched text), the filters (today only `category`) and `before` (the place in the list). `listingSchema` checks it, and an empty `q` counts as none. `listingAddress` writes it as an address, always in the same order and without empty values. No other code reads or writes these parameters of the store.
+- The store page checks its address once with `listingSchema` and passes the result on. `GET /api/public/products` takes the same description, and replaces the separate public search route. The tiles, the "More products" link, "search the whole shop", the canonical address and the sitemap are all `listingAddress` with one value changed. The search form sends the filters as hidden fields, made from the description too. The way back needs nothing, because it belongs to a step of the history.
+- `filters.ts` in `catalog` turns the filters into one SQL condition. The list and the search both add it, and so does the search for a barcode or a label link.
+- In the search, the condition is in the query that chooses and orders the products, before the 25 are cut. So a page is full and has the same order as in the whole shop. The step before it, which asks if a word matches exactly or a mistake must be forgiven, looks at the whole shop without the filters. If the shop has the word, but not in this category, the answer is "nothing found" and not products with a similar name.
+- Measured with the code of the search and this condition, on a development Mac with 10,000 products and 311 categories, 25 rows in a page: 4 to 55 ms inside a category, where the same words take 12 to 126 ms in the whole shop. That holds for a category of 998 products, one of 7 and an empty one, for a word that is in a third of the shop, and for a wrong word. A category made no search slower.
+- "Nothing found" does not say how many products the whole shop has, because counting them is a second search of the slow kind.
+- A page may be kept by search engines only when its description holds nothing but `category` and `before`. A later filter is therefore not kept, without a change.
+- A later filter means one field in `listing.ts`, one condition in `filters.ts`, and its control on the page with its texts. A highest price, tried on paper, touches these three places, the two language files and the tests: no route, link, sitemap or paging. Sorting by price is not a filter, because it also changes `before`.
+- The admin keeps its own lists and search without filters. It shares `findProducts`.
 
 ### API and interface
 
