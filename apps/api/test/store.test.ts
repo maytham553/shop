@@ -465,7 +465,8 @@ describe('the shop', () => {
             addresses.push(await readAddress());
         }
         await database.db.update(shopSettings).set({ name: 'Example', logo: null });
-        expect(addresses).not.toContain(undefined);
+        expect(addresses.at(0)).toContain('/icon.svg?v=');
+        expect(addresses.at(-1)).toContain('/icon.png?v=');
         expect(new Set(addresses).size).toBe(changes.length);
     });
 

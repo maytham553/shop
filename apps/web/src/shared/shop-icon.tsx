@@ -5,6 +5,9 @@ interface ShopIconProps {
 }
 
 export function ShopIcon({ shop }: ShopIconProps) {
-    const version = shop ? (shop.logo ?? `${shop.accent} ${shop.name}`) : '';
-    return <link rel="icon" type="image/svg+xml" href={`/api/public/shop/icon.svg?v=${encodeURIComponent(version)}`} />;
+    const address = '/api/public/shop/icon';
+    if (shop?.logo)
+        return <link rel="icon" type="image/png" href={`${address}.png?v=${encodeURIComponent(shop.logo)}`} />;
+    const version = shop ? `${shop.accent} ${shop.name}` : '';
+    return <link rel="icon" type="image/svg+xml" href={`${address}.svg?v=${encodeURIComponent(version)}`} />;
 }

@@ -7,8 +7,10 @@ import { savePicture } from '../../pictures/pictures.ts';
 import type { Storage } from '../../pictures/storage.ts';
 import { limitPicture } from '../../pictures/upload.ts';
 import { currencies } from './currencies.ts';
-import { drawIcon } from './icon.ts';
+import { drawLetterIcon, drawLogoIcon } from './icon.ts';
 import { changeSettings, getSettings, getShop, setUpShop } from './settings.ts';
+
+const keptForOneDay = { 'cache-control': 'public, max-age=86400' };
 
 export function publicSettingsRoutes(db: Database, storage: Storage) {
     return new Hono()
@@ -17,9 +19,12 @@ export function publicSettingsRoutes(db: Database, storage: Storage) {
             defineHandler(async () => ({ shop: await getShop(db), picturesUrl: storage.url })),
         )
         .get('/icon.svg', async (c) =>
-            c.body(await drawIcon(db, storage), 200, {
-                'content-type': 'image/svg+xml',
-                'cache-control': 'public, max-age=86400',
+            c.body(await drawLetterIcon(db), 200, { 'content-type': 'image/svg+xml', ...keptForOneDay }),
+        )
+        .get('/icon.png', async (c) =>
+            c.body(new Uint8Array(await drawLogoIcon(db, storage)), 200, {
+                'content-type': 'image/png',
+                ...keptForOneDay,
             }),
         );
 }
