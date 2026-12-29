@@ -428,7 +428,7 @@ It was added after the plan, so its number does not follow the order. It comes b
 
 **Adds to existing screens:** the way to the categories on the products page of the admin, the category field in the product form, and the filter on the store's products page.
 
-**Done when:** a category shows the products of every level below it, two people who change the tree at the same moment cannot make a loop or a fourth level, deleting a category loses no product, and a shop without categories looks exactly as before.
+**Done when:** a category shows the products of every level below it, two people who change the tree at the same moment cannot make a loop or a fourth level, deleting a category unlinks no more products than the person agreed to, and a shop without categories looks exactly as before.
 
 ### 20. Backup and restore
 

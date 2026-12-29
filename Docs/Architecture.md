@@ -184,7 +184,8 @@ These are hard to change after building, so no feature decides them again.
 - A recursive query gives the ids of a category and everything below it, and the list compares with them as an array: `category_id = any(array(select id from below))`. With `in (select ...)` PostgreSQL compares each product with each category one by one.
 - Measured on a development Mac with 10,000 products and 411 categories on 3 levels: a page takes 0.2 ms, and 2.1 ms for a category whose few products are the oldest. With `in` the last one takes 52 ms. So `category_id` has no index.
 - Every change of the tree runs in one transaction that starts with `lock table categories in share row exclusive mode`, and then checks the depth and that a category does not move inside itself. Without the lock, two people who move two categories into each other at the same moment make a loop. The lock does not stop reading, or saving a product.
-- Deleting gives the parent's id to the products and categories directly inside, and raises the `version` of these products. So a product form that is open answers 409 `product_changed` and does not save the deleted category.
+- A request to delete a category carries the number of live products that the question showed, 0 for none. In one transaction, the API locks the category's row, empties `category_id` of all its products, deleted ones too, and counts the live ones that it changed. If the number is different, or if another category is inside, everything is rolled back and the answer is 409 `category_changed`. Counting before unlinking would miss a product that is restored at that moment.
+- Unlinking raises the `version` of the product, so a product form that is open answers 409 `product_changed`. Saving a product with a category that was deleted meanwhile answers 409 `category_changed`.
 - Saving a product locks its new category before the product, because deleting a category takes them in this order too.
 
 ### Stock
