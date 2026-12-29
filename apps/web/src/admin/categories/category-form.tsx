@@ -68,10 +68,11 @@ function CategoryForm({ tree, category }: CategoryFormProps) {
     const saving = useSaving();
     const [name, setName] = useState(category?.name ?? '');
     const [picture, setPicture] = useState(category?.picture ?? null);
-    const [parentId, setParentId] = useState(category?.parentId ?? null);
+    const [chosenParentId, setChosenParentId] = useState<number | null>();
     const [chosenAfter, setChosenAfter] = useState<number | null>();
     const { others, before } = category ? besides(tree, category) : { others: [], before: undefined };
     const after = chosenAfter === undefined ? (before?.id ?? null) : chosenAfter;
+    const parentId = chosenParentId === undefined ? (category?.parentId ?? null) : chosenParentId;
     const staysInPlace = parentId === category?.parentId;
     const nameIsUsed = saving.error instanceof ApiError && saving.error.code === 'category_exists';
 
@@ -131,7 +132,7 @@ function CategoryForm({ tree, category }: CategoryFormProps) {
                 categories={placesFor(tree, category)}
                 value={parentId}
                 onChange={(id) => {
-                    setParentId(id);
+                    setChosenParentId(id);
                     saving.clear();
                 }}
             />

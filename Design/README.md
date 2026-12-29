@@ -126,7 +126,7 @@ At most 3 levels. The rules are in `Docs/PRD.md`, "Categories".
 - The same name may be used in two places, but not twice in the same place.
 - Deleting, decided by the owner. Products are never deleted:
   - No products linked (`cat-delete`): the usual question.
-  - Products linked (`cat-delete-linked`): the question says how many, and the button says what it does, "Unlink 12 products and delete". Going back leaves everything as it was, to move the products first.
+  - Products linked (`cat-delete-linked`): the question says how many, and the button says what it does, "Unlink products (12) and delete". Going back leaves everything as it was, to move the products first.
   - Categories inside it (`cat-delete-no`): refused, with a short text that says to move or delete them first.
   - The number changed after the question was shown (`cat-delete-changed`): nothing is deleted, and the question comes again with the new number.
 
