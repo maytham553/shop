@@ -39,13 +39,23 @@ interface ProductsProps {
     readonly products: ListedProduct[];
     readonly next: number | null;
     readonly listing: Listing;
+    readonly categoryName: string | undefined;
 }
 
-export function Products({ products, next, listing }: ProductsProps) {
+export function Products({ products, next, listing, categoryName }: ProductsProps) {
     const translate = useTranslate();
     if (products.length === 0) {
         if (!listing.q) {
             return <PageMessage icon="shop" title={translate('store.empty')} body={translate('store.empty.body')} />;
+        }
+        if (categoryName) {
+            return (
+                <PageMessage icon="search" title={translate('store.none.in', { name: categoryName })}>
+                    <a href={listingAddress({ q: listing.q })} className={buttonStyle('primary')}>
+                        {translate('store.search.all')}
+                    </a>
+                </PageMessage>
+            );
         }
         return (
             <PageMessage icon="search" title={translate('store.none')} body={translate('store.none.body')}>

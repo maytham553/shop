@@ -26,6 +26,8 @@ export function storeApi(callApi: CallApi) {
 }
 
 export type StoreApi = ReturnType<typeof storeApi>;
-export type ListedProduct = Awaited<ReturnType<StoreApi['products']>>['products'][number];
+type ListPage = Awaited<ReturnType<StoreApi['products']>>;
+export type ListedProduct = ListPage['products'][number];
+export type Category = ListPage['row'][number];
 export type CartVariant = Awaited<ReturnType<StoreApi['cartVariants']>>['variants'][number];
 export type Product = Awaited<ReturnType<StoreApi['product']>>['product'];

@@ -1,14 +1,15 @@
 import type { RenderStore } from '@shop/api/web';
-import { accentColors, listingAddress, listingSchema, type Shop } from '@shop/contracts';
+import { accentColors, listingAddress, listingSchema, mayBeIndexed, type Shop } from '@shop/contracts';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { buttonStyle } from '../shared/button.tsx';
 import { loadLocale, type Locale } from '../shared/locale.ts';
 import { PageMessage } from '../shared/page-message.tsx';
 import { ShopIcon } from '../shared/shop-icon.tsx';
-import { RefusedError, storeApi, type StoreApi } from './api.ts';
+import { RefusedError, storeApi, type Category, type StoreApi } from './api.ts';
 import { productAddress } from './addresses.ts';
 import type { CartIslandData } from './cart-view.tsx';
+import { Categories } from './categories.tsx';
 import { HiddenHead, pictureAddress, ProductData, PublicHead, ShopData } from './head.tsx';
 import { ProductIsland } from './product-island.tsx';
 import { Products } from './products.tsx';
@@ -94,35 +95,50 @@ async function openPage(url: URL, store: Store) {
 async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop }: Store): Promise<Page> {
     const listing = readListing(url);
     if (!listing) throw new RefusedError();
-    const { products, next } = await api.products(listing);
+    const { products, next, above, row } = await api.products(listing);
     if (listing.before && products.length === 0) throw new RefusedError();
     const isEmpty = products.length === 0 && !listing.q;
     const address = siteUrl + listingAddress(listing);
     const logo = shop.logo && pictureAddress(siteUrl, picturesUrl, shop.logo);
-    const title = shop.about ? `${shop.name} · ${shop.about}` : shop.name;
+    const open = [...above, ...row].find(({ id }) => id === listing.category);
+    const title = open ? categoryTitle(open, above, shop) : shopTitle(shop);
     return {
         status: 200,
         title: listing.q ? `${listing.q} · ${shop.name}` : title,
-        head: listing.q ? (
-            <HiddenHead />
-        ) : (
+        head: mayBeIndexed(listing) ? (
             <>
                 <PublicHead
                     title={title}
-                    description={aboutShop(shop.about, locale.translate('store.about'))}
+                    description={
+                        open
+                            ? locale.translate('store.about.category', { name: open.name, shop: shop.name })
+                            : aboutShop(shop.about, locale.translate('store.about'))
+                    }
                     address={address}
-                    picture={logo}
+                    picture={open?.picture ? pictureAddress(siteUrl, picturesUrl, open.picture) : logo}
                     siteName={shop.name}
                 />
-                {!listing.before && <ShopData name={shop.name} address={address} logo={logo} />}
+                {address === `${siteUrl}/` && <ShopData name={shop.name} address={address} logo={logo} />}
             </>
+        ) : (
+            <HiddenHead />
         ),
         body: (
-            <StoreFrame shop={shop} {...(!isEmpty && { listing })}>
-                <Products products={products} next={next} listing={listing} />
+            <StoreFrame shop={shop} heading={open?.name} {...(!isEmpty && { listing })}>
+                <Categories above={above} row={row} listing={listing} />
+                <Products products={products} next={next} listing={listing} categoryName={open?.name} />
             </StoreFrame>
         ),
     };
+}
+
+function shopTitle({ name, about }: Shop) {
+    return about ? `${name} · ${about}` : name;
+}
+
+function categoryTitle(open: Category, above: Category[], shop: Shop) {
+    const parent = above.filter(({ id }) => id !== open.id).at(-1);
+    return [open, ...(parent ? [parent] : []), shop].map(({ name }) => name).join(' · ');
 }
 
 function aboutShop(about: string | null, general: string) {

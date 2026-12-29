@@ -45,11 +45,11 @@ interface ShopDataProps {
 }
 
 export function ShopData({ name, address, logo }: ShopDataProps) {
-    const about = { name, url: address };
+    const identity = { name, url: address };
     const data = {
         '@graph': [
-            { '@type': 'WebSite', ...about },
-            { '@type': 'OnlineStore', ...about, logo: logo ?? undefined },
+            { '@type': 'WebSite', ...identity },
+            { '@type': 'OnlineStore', ...identity, logo: logo ?? undefined },
         ],
     };
     return <StructuredData data={data} />;
