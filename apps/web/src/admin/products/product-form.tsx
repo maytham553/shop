@@ -7,7 +7,7 @@ import { Button } from '../../shared/button.tsx';
 import { useShop, useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
 import { CategoryField } from '../categories/category-field.tsx';
-import type { loadTree } from '../categories/load.ts';
+import { loadTree } from '../categories/load.ts';
 import { listAll, type Category } from '../categories/tree.ts';
 import { ConfirmDialog } from '../confirm-dialog.tsx';
 import { Field, inputStyle, TextField } from '../field.tsx';
@@ -45,12 +45,13 @@ interface ProductFormProps {
     readonly tree: Category[];
 }
 
-function ProductForm({ product, tree }: ProductFormProps) {
+function ProductForm({ product, tree: firstTree }: ProductFormProps) {
     const translate = useTranslate();
     const navigate = useNavigate();
     const { currency } = useShop();
     const saving = useSaving();
     const { productId, upload } = usePictureUpload(product?.id);
+    const [tree, setTree] = useState(firstTree);
     const [draft, setDraft] = useState(product ? draftOf(product) : emptyDraft);
     const hasOneVariant = live(draft.colors).length === 1 && live(draft.values).length <= 1;
     const newVariants = hasOneVariant ? [{ id: newVariant, label: '' }] : [];
@@ -61,6 +62,11 @@ function ProductForm({ product, tree }: ProductFormProps) {
     }
 
     const asksToHide = saving.error instanceof ApiError && saving.error.code === 'pieces_hidden';
+
+    async function reloadTree(error: unknown) {
+        if (error instanceof ApiError && error.code === 'category_changed') setTree(await loadTree());
+        throw error;
+    }
 
     async function save(hidePieces: boolean) {
         const { price, barcodes, ...rest } = draft;
@@ -87,7 +93,7 @@ function ProductForm({ product, tree }: ProductFormProps) {
                 className="grid gap-8"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    void saving.run(() => save(false));
+                    void saving.run(() => save(false).catch(reloadTree));
                 }}
             >
                 <ColorsField
@@ -117,7 +123,7 @@ function ProductForm({ product, tree }: ProductFormProps) {
                         change({ price });
                     }}
                 />
-                {tree.length > 0 && (
+                {(tree.length > 0 || draft.categoryId !== null) && (
                     <CategoryField
                         label={translate('item.cat')}
                         noneText={translate('item.cat.no')}
@@ -207,7 +213,7 @@ function ProductForm({ product, tree }: ProductFormProps) {
                     title={translate('item.hide.title')}
                     body={translate('error.pieces_hidden')}
                     confirm={translate('save')}
-                    onConfirm={() => void saving.run(() => save(true))}
+                    onConfirm={() => void saving.run(() => save(true).catch(reloadTree))}
                     onClose={saving.clear}
                 />
             )}

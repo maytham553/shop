@@ -45,7 +45,7 @@ async function add(name: string, parentId: number | null = null) {
 }
 
 const change = (id: number, name: string, parentId: number | null, after?: number | null) =>
-    send('PUT', `/${String(id)}`, { name, picture: null, parentId, after });
+    send('PUT', `/${String(id)}`, { name, picture: null, place: { parentId, after } });
 
 const remove = (id: number, agreed: number) => send('DELETE', `/${String(id)}?products=${String(agreed)}`);
 
@@ -145,6 +145,19 @@ describe('the tree', () => {
         expect(await namesIn(null)).toEqual(['Audio', 'Phones', 'Cables']);
     });
 
+    it('keeps the place that someone else chose when only the name is saved', async () => {
+        const audio = await add('Audio');
+        const cables = await add('Cables');
+        const wired = await add('Wired', audio);
+        expect((await change(cables, 'Cables', audio, null)).status).toBe(204);
+        expect((await send('PUT', `/${String(cables)}`, { name: 'Leads', picture: null })).status).toBe(204);
+        expect(await list()).toMatchObject([
+            { id: audio, parentId: null },
+            { id: cables, name: 'Leads', parentId: audio },
+            { id: wired, parentId: audio },
+        ]);
+    });
+
     it('refuses a fourth level, a place inside itself and a place that is gone', async () => {
         const top = await add('Top');
         const middle = await add('Middle', top);
@@ -194,7 +207,8 @@ describe('the tree', () => {
     ])('refuses %o', async (wrong) => {
         const body = { name: 'Audio', picture: null, parentId: null, ...wrong };
         await expectProblem(send('POST', '', body), 400, 'invalid_input');
-        await expectProblem(send('PUT', '/1', body), 400, 'invalid_input');
+        const place = { parentId: body.parentId };
+        await expectProblem(send('PUT', '/1', { ...body, place }), 400, 'invalid_input');
     });
 
     it('keeps an uploaded picture', async () => {
@@ -249,7 +263,7 @@ describe('deleting', () => {
         expect(await place(live)).toMatchObject({ categoryId: null, version: 2, deletedAt: null });
         expect(await place(deleted)).toMatchObject({ categoryId: null });
         await expectProblem(remove(audio, 0), 404, 'not_found');
-        await expectProblem(saveOpenForm(), 409, 'category_changed');
+        await expectProblem(saveOpenForm(), 409, 'product_changed');
         await expectProblem((await sendToCategory(live, 999_999))(), 409, 'category_changed');
         await expectProblem(save(newProduct(999_999)), 409, 'category_changed');
     });

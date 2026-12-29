@@ -4,9 +4,9 @@ import { AppError } from '../../errors.ts';
 import { categories, colors, products, variants } from './schema.ts';
 
 export async function lockCategory(tx: Database, id: number | null) {
-    if (id === null) return;
+    if (id === null) return true;
     const [category] = await tx.select().from(categories).where(eq(categories.id, id)).for('key share');
-    if (!category) throw new AppError('category_changed');
+    return category !== undefined;
 }
 
 export async function lockProduct(tx: Database, id: number) {

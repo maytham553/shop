@@ -1,9 +1,23 @@
+import { Fragment } from 'react';
 import { useTranslate } from '../../shared/context.tsx';
 import { PickerField } from '../picker-field.tsx';
 import { searchPlaces, type Category } from './tree.ts';
 
 const none = '0';
-const joined = (names: string[]) => names.join(' › ');
+const arrow = ' › ';
+
+interface PathProps {
+    readonly names: string[];
+}
+
+function Path({ names }: PathProps) {
+    return names.map((name, index) => (
+        <Fragment key={index}>
+            {index > 0 && arrow}
+            <bdi>{name}</bdi>
+        </Fragment>
+    ));
+}
 
 interface CategoryFieldProps {
     readonly label: string;
@@ -23,10 +37,18 @@ export function CategoryField({ label, noneText, categories, value, onChange }: 
             show={({ name, above }) => (
                 <span className="grid py-1.5 wrap-anywhere">
                     <bdi>{name}</bdi>
-                    {above.length > 0 && <bdi className="text-sm font-normal text-muted">{joined(above)}</bdi>}
+                    {above.length > 0 && (
+                        <span className="text-sm font-normal text-muted">
+                            <Path names={above} />
+                        </span>
+                    )}
                 </span>
             )}
-            showChosen={({ name, above }) => <bdi className="wrap-anywhere">{joined([...above, name])}</bdi>}
+            showChosen={({ name, above }) => (
+                <span className="wrap-anywhere">
+                    <Path names={[...above, name]} />
+                </span>
+            )}
             search={searchPlaces}
             searchLabel={translate('cat.search')}
             value={String(value ?? none)}

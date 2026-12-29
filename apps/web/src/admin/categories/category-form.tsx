@@ -76,13 +76,14 @@ function CategoryForm({ tree, category }: CategoryFormProps) {
     const nameIsUsed = saving.error instanceof ApiError && saving.error.code === 'category_exists';
 
     async function save() {
-        const json = { name, picture, parentId };
+        const isMoved = !staysInPlace || chosenAfter !== undefined;
+        const place = isMoved ? { parentId, ...(staysInPlace && { after }) } : undefined;
         try {
             if (category) {
                 const param = { id: String(category.id) };
-                await api.api.main.categories[':id'].$put({ param, json: { ...json, ...(staysInPlace && { after }) } });
+                await api.api.main.categories[':id'].$put({ param, json: { name, picture, place } });
             } else {
-                await api.api.main.categories.$post({ json });
+                await api.api.main.categories.$post({ json: { name, picture, parentId } });
             }
         } catch (error) {
             if (error instanceof ApiError && error.code === 'category_changed') {

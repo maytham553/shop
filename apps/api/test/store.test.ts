@@ -447,6 +447,7 @@ describe('categories', () => {
         const read = async () => [await open('/'), await open('/?before=3'), await open('/?q=watch')];
         const before = await read();
         expect(before.join('')).not.toContain('<nav');
+        expect(before[2]).toContain('href="/" aria-label="Clear the search"');
         empty = await addCategory('Empty', null);
         expect(await read()).toEqual(before);
     });

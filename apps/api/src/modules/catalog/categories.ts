@@ -96,22 +96,30 @@ export async function addCategory(db: Database, category: NewCategory) {
     });
 }
 
-export async function changeCategory(db: Database, id: number, { after, ...changes }: CategoryChanges) {
+function orderAfterMove(all: Placed[], id: number, { parentId, after }: NonNullable<CategoryChanges['place']>) {
+    checkPlace(all, parentId, id);
+    const ids = all
+        .filter((category) => category.parentId === parentId && category.id !== id)
+        .map((category) => category.id);
+    if (after && !ids.includes(after)) throw new AppError('category_changed');
+    const index = after === undefined ? ids.length : ids.indexOf(after ?? 0) + 1;
+    return ids.toSpliced(index, 0, id);
+}
+
+export async function changeCategory(db: Database, id: number, { place, ...details }: CategoryChanges) {
     await changeTree(db, async (tx) => {
         const all = await tx
             .select()
             .from(categories)
             .orderBy(...inOrder);
         if (!all.some((category) => category.id === id)) throw new AppError('not_found');
-        checkPlace(all, changes.parentId, id);
-        const ids = all
-            .filter((category) => category.parentId === changes.parentId && category.id !== id)
-            .map((category) => category.id);
-        if (after && !ids.includes(after)) throw new AppError('category_changed');
-        const place = after === undefined ? ids.length : ids.indexOf(after ?? 0) + 1;
+        const order = place ? orderAfterMove(all, id, place) : [];
 
-        await tx.update(categories).set(changes).where(eq(categories.id, id));
-        for (const [index, placed] of ids.toSpliced(place, 0, id).entries()) {
+        await tx
+            .update(categories)
+            .set({ ...details, parentId: place?.parentId })
+            .where(eq(categories.id, id));
+        for (const [index, placed] of order.entries()) {
             await tx
                 .update(categories)
                 .set({ position: index + 1 })

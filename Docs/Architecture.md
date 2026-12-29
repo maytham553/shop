@@ -13,7 +13,7 @@ apps/
     dev/            the development server, with a test sign-in that production never imports
     src/
       modules/
-        catalog/    products, their options and search
+        catalog/    products, their options, categories and search
         inventory/  stock entries and cost
         orders/     orders, their states and the cart link
         users/      users, roles, bans and sessions
@@ -145,7 +145,7 @@ How the hard cases are solved:
 | Staff names | From `users`, by id |
 | Ending sessions | `endAllSessions` in `users`, called by "Sign out of all devices" and by lifting a ban, in the same transaction. A ban only sets `banned_at` and keeps the sessions: the check on every request stops the person, and the session is how it can answer "Account not found." |
 
-Lock order everywhere: the order row, then the product row, then the variants in ascending id. Quantities are read after the lock, in a separate statement. The product row is locked only to edit, delete or restore it, with `for no key update`, so a new row that points to the product does not wait.
+Lock order everywhere: the order row, then the category row, then the product row, then the variants in ascending id. Quantities are read after the lock, in a separate statement. The product row is locked only to edit, delete or restore it, with `for no key update`, so a new row that points to the product does not wait.
 
 ## Fixed decisions
 
@@ -187,8 +187,9 @@ These are hard to change after building, so no feature decides them again.
 - Every opening of the store's list also asks which categories hold products, because an empty one does not show. This counts all the live products: 1.3 ms with 10,000 products and 434 categories. The whole first page then takes about 4 ms more on the server than before the categories, and 1 kB more after compression, with 13 tiles.
 - A unique index on the parent and the name, without letter case, refuses the same name twice in one place, also at the top. The answer is 409 `category_exists`.
 - Every change of the tree runs in one transaction that starts with `lock table categories in share row exclusive mode`, and then checks the depth and that a category does not move inside itself. Without the lock, two people who move two categories into each other at the same moment make a loop. The lock does not stop reading, or saving a product.
+- A change of a category carries a place only when the person chose one in the form: `place` with the category above and the one before it. So a form that was open for a long time saves a new name, and does not undo a move that someone else made. The name and the picture have no such check, and the last save counts: a category has no `version`, because few people change it and nothing else depends on its name.
 - A request to delete a category carries the number of live products that the question showed, 0 for none. In one transaction, the API locks the category's row, empties `category_id` of all its products, deleted ones too, and counts the live ones that it changed. If the number is different, or if another category is inside, everything is rolled back and the answer is 409 `category_changed`. Counting before unlinking would miss a product that is restored at that moment.
-- Unlinking raises the `version` of the product, so a product form that is open answers 409 `product_changed`. Saving a product with a category that was deleted meanwhile answers 409 `category_changed`.
+- Unlinking raises the `version` of the product, so a product form that is open answers 409 `product_changed`. Saving a new product, or moving one, into a category that was deleted meanwhile answers 409 `category_changed`. The form then loads the categories again.
 - Saving a product locks its new category before the product, because deleting a category takes them in this order too.
 
 ### Stock
@@ -346,7 +347,7 @@ One command on the machine: `pnpm check`. The result is pass or fail, with no AI
 
 - All checks run together. The target is under a minute. The foundation alone takes about 6 seconds on the development machine.
 - We use secretlint instead of gitleaks because it installs with `pnpm install`, so a contributor needs no extra program.
-- Extra ESLint rules from our decisions: no `pgEnum`, no fractions for money, no permanent deletion except from `sessions`, no `sql.raw`, no text inside screens, and no fixed left or right in CSS. They catch the usual forms, not every possible trick. The skill covers the rest.
+- Extra ESLint rules from our decisions: no `pgEnum`, no fractions for money, no permanent deletion except from `sessions` and `categories`, no `sql.raw`, no text inside screens, and no fixed left or right in CSS. They catch the usual forms, not every possible trick. The skill covers the rest.
 - TypeScript stays on version 6 because typescript-eslint does not support 7 yet.
 - [lefthook](https://github.com/evilmartians/lefthook) stops the operation on failure and installs itself with `pnpm install`:
   - Before every commit: format and ESLint on changed files only, and secrets. The target is a few seconds.

@@ -35,7 +35,7 @@ export async function addProduct(db: Database, product: NewProduct) {
     const { id, currency, barcode, colors: newColors, values, ...details } = product;
     await saveTogether(db, async (tx) => {
         if (!(await isReserved(tx, id))) throw new AppError('invalid_input');
-        await lockCategory(tx, details.categoryId);
+        if (!(await lockCategory(tx, details.categoryId))) throw new AppError('category_changed');
         const added = await tx
             .insert(products)
             .values({ id, ...details })
@@ -57,10 +57,11 @@ export async function addProduct(db: Database, product: NewProduct) {
 export async function changeProduct(db: Database, id: number, changes: ProductChanges, userId: number) {
     const { version, barcodes, hidePieces, colors: changedColors, values, ...details } = changes;
     await saveTogether(db, async (tx) => {
-        await lockCategory(tx, details.categoryId);
+        const categoryExists = await lockCategory(tx, details.categoryId);
         const product = await lockProduct(tx, id);
         if (product.deletedAt) throw new AppError('not_found');
         if (product.version !== version) throw new AppError('product_changed');
+        if (!categoryExists) throw new AppError('category_changed');
         const known = await lockVariantsOf(tx, id);
 
         await tx
