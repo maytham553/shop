@@ -1,4 +1,4 @@
-import { productLimits, type Shop } from '@shop/contracts';
+import { productLimits, type Listing, type Shop } from '@shop/contracts';
 import type { ReactNode } from 'react';
 import { buttonStyle } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
@@ -8,10 +8,10 @@ import { Picture } from '../shared/picture.tsx';
 const width = 'mx-auto w-full max-w-296 px-4 md:px-8';
 
 interface SearchFormProps {
-    readonly searched: string;
+    readonly listing: Listing;
 }
 
-function SearchForm({ searched }: SearchFormProps) {
+function SearchForm({ listing }: SearchFormProps) {
     const translate = useTranslate();
     return (
         <form action="/" role="search" className="relative flex-1">
@@ -23,7 +23,7 @@ function SearchForm({ searched }: SearchFormProps) {
                 placeholder={translate('store.search')}
                 autoComplete="off"
                 maxLength={productLimits.search}
-                defaultValue={searched}
+                defaultValue={listing.q ?? ''}
                 className="min-h-12 w-full rounded-md border border-edge bg-paper ps-11 pe-3 placeholder:text-muted"
             />
         </form>
@@ -33,11 +33,11 @@ function SearchForm({ searched }: SearchFormProps) {
 interface StoreFrameProps {
     readonly shop: Pick<Shop, 'name' | 'logo'>;
     readonly back?: boolean;
-    readonly searched?: string;
+    readonly listing?: Listing;
     readonly children: ReactNode;
 }
 
-export function StoreFrame({ shop, back = false, searched, children }: StoreFrameProps) {
+export function StoreFrame({ shop, back = false, listing, children }: StoreFrameProps) {
     const translate = useTranslate();
     const home = (
         <a href="/" className="flex min-h-12 items-center wrap-anywhere">
@@ -60,15 +60,15 @@ export function StoreFrame({ shop, back = false, searched, children }: StoreFram
                         </a>
                     )}
                     {back ? <div className="text-lg font-semibold">{home}</div> : <h1 className="text-lg">{home}</h1>}
-                    {searched !== undefined && (
+                    {listing && (
                         <div className="mx-auto hidden max-w-lg flex-1 md:flex">
-                            <SearchForm searched={searched} />
+                            <SearchForm listing={listing} />
                         </div>
                     )}
                     <a
                         href="/cart"
                         title={translate('cart.title')}
-                        className={`relative ms-auto -me-3 md:me-0 ${searched === undefined ? '' : 'md:ms-0'} ${buttonStyle('icon')}`}
+                        className={`relative ms-auto -me-3 md:me-0 ${listing ? 'md:ms-0' : ''} ${buttonStyle('icon')}`}
                     >
                         <Icon name="cart" />
                         <span className="sr-only">{translate('cart.title')}</span>
@@ -81,9 +81,9 @@ export function StoreFrame({ shop, back = false, searched, children }: StoreFram
                 </div>
             </header>
             <main className={`flex flex-1 flex-col gap-4 pt-4 pb-10 md:pt-8 ${width}`}>
-                {searched !== undefined && (
+                {listing && (
                     <div className="flex md:hidden">
-                        <SearchForm searched={searched} />
+                        <SearchForm listing={listing} />
                     </div>
                 )}
                 {children}

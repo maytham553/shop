@@ -1,5 +1,5 @@
 import type { RenderStore } from '@shop/api/web';
-import { accentColors, type Shop } from '@shop/contracts';
+import { accentColors, listingAddress, listingSchema, type Shop } from '@shop/contracts';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { buttonStyle } from '../shared/button.tsx';
@@ -75,6 +75,10 @@ export const renderStore: RenderStore = async (request, { siteUrl, callApi, read
     });
 };
 
+function readListing(url: URL) {
+    return listingSchema.safeParse(Object.fromEntries(url.searchParams)).data;
+}
+
 async function openPage(url: URL, store: Store) {
     const productId = /^\/products\/([^/]+)$/.exec(url.pathname)?.[1];
     try {
@@ -88,18 +92,18 @@ async function openPage(url: URL, store: Store) {
 }
 
 async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop }: Store): Promise<Page> {
-    const searched = url.searchParams.get('q')?.trim() ?? '';
-    const before = url.searchParams.get('before');
-    const { products, next } = await (searched ? api.search(searched, before) : api.products(before));
-    if (before !== null && products.length === 0) throw new RefusedError();
-    const isEmpty = products.length === 0 && !searched;
-    const address = before === null ? `${siteUrl}/` : `${siteUrl}/?before=${before}`;
+    const listing = readListing(url);
+    if (!listing) throw new RefusedError();
+    const { products, next } = await api.products(listing);
+    if (listing.before && products.length === 0) throw new RefusedError();
+    const isEmpty = products.length === 0 && !listing.q;
+    const address = siteUrl + listingAddress(listing);
     const logo = shop.logo && pictureAddress(siteUrl, picturesUrl, shop.logo);
     const title = shop.about ? `${shop.name} · ${shop.about}` : shop.name;
     return {
         status: 200,
-        title: searched ? `${searched} · ${shop.name}` : title,
-        head: searched ? (
+        title: listing.q ? `${listing.q} · ${shop.name}` : title,
+        head: listing.q ? (
             <HiddenHead />
         ) : (
             <>
@@ -110,12 +114,12 @@ async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop 
                     picture={logo}
                     siteName={shop.name}
                 />
-                {before === null && <ShopData name={shop.name} address={address} logo={logo} />}
+                {!listing.before && <ShopData name={shop.name} address={address} logo={logo} />}
             </>
         ),
         body: (
-            <StoreFrame shop={shop} {...(!isEmpty && { searched })}>
-                <Products products={products} next={next} searched={searched} />
+            <StoreFrame shop={shop} {...(!isEmpty && { listing })}>
+                <Products products={products} next={next} listing={listing} />
             </StoreFrame>
         ),
     };
@@ -241,7 +245,7 @@ function failedPage(url: URL, siteUrl: string, { translate }: Locale, shop: Shop
         title: translate('error.title'),
         head: <HiddenHead />,
         body: shop ? (
-            <StoreFrame shop={shop} searched={url.searchParams.get('q') ?? ''}>
+            <StoreFrame shop={shop} listing={readListing(url) ?? {}}>
                 {message}
             </StoreFrame>
         ) : (

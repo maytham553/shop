@@ -3,6 +3,7 @@ import {
     cartVariantsSchema,
     countsSchema,
     idParamSchema,
+    listingSchema,
     newProductSchema,
     pictureUploadSchema,
     productChangesSchema,
@@ -22,7 +23,7 @@ import { correctWholesale } from '../inventory/index.ts';
 import { getProduct, getProductToEdit, listDeletedProducts, listProducts, withStock } from './catalog.ts';
 import { addPicture, addProduct, changeProduct, deleteProduct, restoreProduct } from './editing.ts';
 import { listHistory } from './history.ts';
-import { getPublicProduct, listCartVariants, listPublicProducts, searchPublicProducts } from './public.ts';
+import { getPublicProduct, listCartVariants, listPublicProducts } from './public.ts';
 import { findSaleVariants, listSaleVariants } from './sale.ts';
 import { findProducts } from './search.ts';
 import { addProductStock, correctProductCounts, getBatch } from './stock.ts';
@@ -31,13 +32,7 @@ export function publicCatalogRoutes(db: Database) {
     return new Hono()
         .get(
             '/',
-            defineHandler({ query: productPageSchema })(async (_c, { query }) => listPublicProducts(db, query.before)),
-        )
-        .get(
-            '/search',
-            defineHandler({ query: productSearchPageSchema })(async (_c, { query }) =>
-                searchPublicProducts(db, query.q, query.before),
-            ),
+            defineHandler({ query: listingSchema })(async (_c, { query }) => listPublicProducts(db, query)),
         )
         .get(
             '/variants',

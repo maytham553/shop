@@ -1,3 +1,4 @@
+import { listingAddress, type Listing } from '@shop/contracts';
 import { Badge } from '../shared/badge.tsx';
 import { buttonStyle } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
@@ -5,7 +6,7 @@ import { Money } from '../shared/money.tsx';
 import { Notice } from '../shared/notice.tsx';
 import { PageMessage } from '../shared/page-message.tsx';
 import { Picture } from '../shared/picture.tsx';
-import { moreAddress, productAddress } from './addresses.ts';
+import { productAddress } from './addresses.ts';
 import type { ListedProduct } from './api.ts';
 
 const firstOnScreen = 4;
@@ -37,13 +38,13 @@ function Tile({ product: { id, name, price, picture, soldOut, variant }, eager }
 interface ProductsProps {
     readonly products: ListedProduct[];
     readonly next: number | null;
-    readonly searched: string;
+    readonly listing: Listing;
 }
 
-export function Products({ products, next, searched }: ProductsProps) {
+export function Products({ products, next, listing }: ProductsProps) {
     const translate = useTranslate();
     if (products.length === 0) {
-        if (!searched) {
+        if (!listing.q) {
             return <PageMessage icon="shop" title={translate('store.empty')} body={translate('store.empty.body')} />;
         }
         return (
@@ -69,7 +70,7 @@ export function Products({ products, next, searched }: ProductsProps) {
                     <div className="hidden group-data-failed:block">
                         <Notice tone="danger">{translate('error.body')}</Notice>
                     </div>
-                    <a href={moreAddress(searched, next)} className={buttonStyle()}>
+                    <a href={listingAddress({ ...listing, before: next })} className={buttonStyle()}>
                         <span className="group-data-failed:hidden">{translate('store.more')}</span>
                         <span className="hidden group-data-failed:inline">{translate('retry')}</span>
                     </a>

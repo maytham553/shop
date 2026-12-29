@@ -128,7 +128,7 @@ describe('what leaves the server', () => {
             `/?q=${secrets.searchWords}`,
             `/products/${String(id)}`,
             '/api/public/products',
-            '/api/public/products/search?q=Private',
+            '/api/public/products?q=Private',
             `/api/public/products/${String(id)}`,
             `/api/public/products/variants?ids=${String((await readProduct(id)).variants[0]?.id)}`,
         ];

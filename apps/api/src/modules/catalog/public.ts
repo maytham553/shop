@@ -1,4 +1,4 @@
-import { cartLimits } from '@shop/contracts';
+import { cartLimits, type Listing } from '@shop/contracts';
 import { desc, isNull } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
@@ -7,14 +7,15 @@ import { listSaleVariants } from './sale.ts';
 import { products } from './schema.ts';
 import { findProducts, type FoundProduct } from './search.ts';
 
-export async function listPublicProducts(db: Database, before?: number) {
-    const { page, next } = cutPage(await newestProducts(db, rowsToCut, before));
+export async function listPublicProducts(db: Database, listing: Listing) {
+    const { products: page, next } = await readPage(db, listing);
     return { products: await withSoldOut(db, page), next };
 }
 
-export async function searchPublicProducts(db: Database, typed: string, before?: number) {
-    const { products: found, next } = await findProducts(db, typed, before);
-    return { products: await withSoldOut(db, found), next };
+async function readPage(db: Database, { q, before }: Listing) {
+    if (q) return findProducts(db, q, before);
+    const { page, next } = cutPage(await newestProducts(db, rowsToCut, before));
+    return { products: page, next };
 }
 
 async function withSoldOut(db: Database, rows: FoundProduct[]) {
