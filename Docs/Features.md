@@ -43,7 +43,8 @@ They are not repeated in each feature:
 | 17 | Reports | 14 | 16 | merged |
 | 18 | First run on the server | 9 | 10 to 17 | merged, still to run and measure on the real machine |
 | 19 | Launch | 16, 17, 18 | nothing | merged, still to try on the real machine |
-| 21 | Categories | 19 | nothing | |
+| 22 | SEO | 19 | nothing | |
+| 21 | Categories | 22 | nothing | |
 | 20 | Backup and restore | 21 | nothing | |
 
 Milestones that can be tried:
@@ -52,7 +53,7 @@ Milestones that can be tried:
 - **After 13:** selling is complete, from the customer's cart to delivery.
 - **After 17:** the whole design is built.
 - **After 19:** our shop really runs on it.
-- **After 21 and 20:** the first public release.
+- **After 22, 21 and 20:** the first public release.
 
 Sign-in comes before products because every admin operation needs a user and a role, and the product history names who made each change.
 
@@ -410,6 +411,27 @@ This run is for trying only. The shop does not open to customers before feature 
 
 **Done when:** a person who follows only the guide goes from an empty server to a first sale, and an update keeps the data.
 
+### 22. SEO
+
+It was added after the plan, so its number does not follow the order. It comes before 21, because both change the head of the store's pages.
+
+**Goal:** search engines and shared links say what the shop and each product are. The pages are already complete, so this corrects what is wrong or missing.
+
+**Includes:**
+
+- A product without a description gets its own sentence, with the names of the product and the shop, for search engines and shared links. It has no price, because a link in an old chat keeps the old one.
+- A product with the price 0 has no structured data, because it would say that the product is free.
+- The first page tells search engines the shop's name, address and logo as structured data (`WebSite` and `OnlineStore`). A search and a next page do not.
+- The icon of the browser tab is a square PNG when the shop has a logo, because Google does not show an SVG. Without a logo it stays the SVG with the first letter.
+- The main picture of the product page loads before the others, and `robots.txt` also covers `/admin` without a slash at its end.
+- A short part in the guide: Google Search Console, and what to do before it.
+
+**Waits for the owner:** an optional sentence in the settings that says what the shop sells and where, for the title and description of the first page.
+
+**Does not include:** names in addresses, structured data for each color or size, delivery, returns, brand, barcode or ratings, a date of change in the sitemap, pictures in the sitemap, and JPEG copies for shared links. A test in WhatsApp decides the last one.
+
+**Done when:** each of these is in the HTML of a real page, no page became slower, and nothing in the data is something that the shop did not say.
+
 ### 21. Categories
 
 It was added after the plan, so its number does not follow the order. It comes before 20.
@@ -421,6 +443,7 @@ It was added after the plan, so its number does not follow the order. It comes b
 - The categories screen for the main role: adding, renaming, ordering, moving and deleting, on 3 levels, with an optional picture for each category.
 - The category field in the product form.
 - The row of tiles in the store and the way back up, with its own address for each category, its title and its line in the sitemap. The next 25 products and going back to the same place work inside a category too.
+- The page of a category for search engines, as in "Categories" in `Architecture.md`.
 - The search inside a category, and one press to search the whole shop when nothing is found there. The list has one description, as in "What the customer is looking at" in `Architecture.md`, so that later filters fit in.
 
 **Does not include:** any other filter, adding many products to a category at once, several categories for one product, a list of all levels in the store, a filter in the admin, and sales by category.
