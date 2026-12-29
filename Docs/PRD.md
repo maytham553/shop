@@ -68,7 +68,7 @@ An optional text field. It appears on the product page and is used for search en
 - A product can be in a category of any level. Opening a category shows its products and those of every category below it, the newest first.
 - The main role adds, renames, orders, moves and deletes categories. A category moves with everything below it, and goes to the end of its new place.
 - A category that holds other categories cannot be deleted. They are moved or deleted first, so one press never removes a whole branch.
-- Before a category with products is deleted, the question says how many they are, and its button says what happens, such as "Unlink 12 products and delete". The products stay, without a category. If their number changed after the question was shown, nothing is deleted and the question comes again with the new number.
+- Before a category with products is deleted, the question says how many they are, and its button says what happens, such as "Unlink products (12) and delete". The products stay, without a category. If their number changed after the question was shown, nothing is deleted and the question comes again with the new number.
 - Deleted products do not count in this number, because nobody sees them. They lose the category too, so a restored one comes back without a category.
 - A deleted category cannot be restored.
 - The product form has an optional category field.
