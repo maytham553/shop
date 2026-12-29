@@ -44,6 +44,7 @@ They are not repeated in each feature:
 | 18 | First run on the server | 9 | 10 to 17 | merged, still to run and measure on the real machine |
 | 19 | Launch | 16, 17, 18 | nothing | merged, still to try on the real machine |
 | 22 | SEO | 19 | nothing | |
+| 23 | Share a product | 22 | 21 | |
 | 21 | Categories | 22 | nothing | |
 | 20 | Backup and restore | 21 | nothing | |
 
@@ -53,7 +54,7 @@ Milestones that can be tried:
 - **After 13:** selling is complete, from the customer's cart to delivery.
 - **After 17:** the whole design is built.
 - **After 19:** our shop really runs on it.
-- **After 22, 21 and 20:** the first public release.
+- **After 22, 23, 21 and 20:** the first public release.
 
 Sign-in comes before products because every admin operation needs a user and a role, and the product history names who made each change.
 
@@ -430,6 +431,23 @@ It was added after the plan, so its number does not follow the order. It comes b
 **Does not include:** names in addresses, structured data for each color or size, delivery, returns, brand, barcode or ratings, a date of change in the sitemap, pictures in the sitemap, and JPEG copies for shared links. A test in WhatsApp decides the last one.
 
 **Done when:** each of these is in the HTML of a real page, no page became slower, nothing in the data is something that the shop did not say, and a shop without the sentence has the title and description of before.
+
+### 23. Share a product
+
+It was added after the plan, so its number does not follow the order. It comes before 21.
+
+**Goal:** a customer sends a product to someone else with one press.
+
+**Includes:**
+
+- The share button of the product page, as in "Sharing a product" in `PRD.md`.
+- Copying the link where the browser has no share menu, and showing the link where copying is refused.
+
+**Does not include:** buttons for single apps, a counter, tracking, and sharing the cart or a search.
+
+**Screens:** `product`, `product-simple`, `product-out`, `product-copied`, `product-copy`.
+
+**Done when:** the shared address opens the same color and size, closing the share menu shows no error, a customer whose browser refuses everything still gets the link, and nothing moves on the page when the button appears.
 
 ### 21. Categories
 
