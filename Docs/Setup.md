@@ -151,10 +151,11 @@ Until the setup is saved, the store itself shows that it is not open yet.
 
 ## Appearing in Google
 
-Google finds a new shop slowly by itself. Google Search Console is free, tells Google about the shop, and shows what customers searched for. Do this when these two are true:
+Google finds a new shop slowly by itself. Google Search Console is free, tells Google about the shop, and shows what customers searched for. Do this when these are true:
 
 - The products have their prices and stock. Otherwise Google first sees a shop where everything costs 0 or is sold out.
 - The machine stays on all day, and the address will not change. If the shop is often closed, Google visits it less, and in the end removes its pages.
+- The shop's settings in the admin say what the shop sells. This is optional, but it tells Google more than the shop's name.
 
 Then:
 

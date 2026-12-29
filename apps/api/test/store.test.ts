@@ -311,7 +311,7 @@ describe('product page', () => {
     it('names itself and the shop when it has no description', async () => {
         const html = await openProduct(await add({ name: 'شاحن "Fast" <65W> & كيبل' }));
         const sentence =
-            '\u2068شاحن &quot;Fast&quot; &lt;65W&gt; &amp; كيبل\u2069 from \u2068Example\u2069. Price and ordering on WhatsApp.';
+            '\u2068شاحن &quot;Fast&quot; &lt;65W&gt; &amp; كيبل\u2069 from \u2068Example\u2069. See the price, and order on WhatsApp.';
         expect(html).toContain(`<meta name="description" content="${sentence}"/>`);
         expect(html).toContain(`<meta property="og:description" content="${sentence}"/>`);
     });

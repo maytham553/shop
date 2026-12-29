@@ -57,7 +57,7 @@
         "store.all": "All products",
         "store.more": "More products",
         "store.about": "See the products and their prices, and order on WhatsApp.",
-        "store.about.product": "{name} from {shop}. Price and ordering on WhatsApp.",
+        "store.about.product": "{name} from {shop}. See the price, and order on WhatsApp.",
         "store.empty": "No products yet",
         "store.empty.body": "See you soon.",
         "store.closed": "The shop is not open yet",
