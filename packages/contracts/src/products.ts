@@ -73,6 +73,7 @@ const productSchema = z.object({
     description: optionalText(productLimits.description),
     optionName: optionalText(productLimits.optionName),
     searchWords: optionalText(productLimits.searchWords),
+    categoryId: idSchema.nullable(),
     colors: colorsSchema,
     values: valuesSchema,
 });

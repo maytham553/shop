@@ -2,19 +2,24 @@ import { cartLimits, type Listing } from '@shop/contracts';
 import { desc, isNull } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
+import { readCategoryRow } from './categories.ts';
 import { countLeft, cutPage, findProduct, liveOptions, newestProducts, rowsToCut } from './catalog.ts';
+import { matchesFilters } from './filters.ts';
 import { listSaleVariants } from './sale.ts';
 import { products } from './schema.ts';
 import { findProducts, type FoundProduct } from './search.ts';
 
 export async function listPublicProducts(db: Database, listing: Listing) {
+    const tiles = await readCategoryRow(db, listing.category);
     const { products: page, next } = await readPage(db, listing);
-    return { products: await withSoldOut(db, page), next };
+    return { products: await withSoldOut(db, page), next, ...tiles };
 }
 
-async function readPage(db: Database, { q, before }: Listing) {
-    if (q) return findProducts(db, q, before);
-    const { page, next } = cutPage(await newestProducts(db, rowsToCut, before));
+async function readPage(db: Database, listing: Listing) {
+    const { q, before } = listing;
+    const filter = matchesFilters(listing);
+    if (q) return findProducts(db, q, before, filter);
+    const { page, next } = cutPage(await newestProducts(db, rowsToCut, before, filter));
     return { products: page, next };
 }
 

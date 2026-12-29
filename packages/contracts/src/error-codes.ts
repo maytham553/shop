@@ -10,6 +10,8 @@ export const errorCodes = [
     'currency_changed',
     'product_exists',
     'product_changed',
+    'category_exists',
+    'category_changed',
     'barcode_used',
     'pieces_hidden',
     'stock_exists',

@@ -6,7 +6,7 @@ import { requireUser, signInRoutes, signOutRoutes } from './auth/index.ts';
 import type { Database } from './db/index.ts';
 import { AppError, problemResponse } from './errors.ts';
 import { securityHeaders } from './headers.ts';
-import { catalogRoutes, mainCatalogRoutes, publicCatalogRoutes } from './modules/catalog/index.ts';
+import { catalogRoutes, mainCatalogRoutes, mainCategoryRoutes, publicCatalogRoutes } from './modules/catalog/index.ts';
 import { mainOrderRoutes, orderRoutes } from './modules/orders/index.ts';
 import { mainReportRoutes } from './modules/reports/index.ts';
 import { mainSettingsRoutes, publicSettingsRoutes } from './modules/settings/index.ts';
@@ -42,6 +42,7 @@ export function createApp({ db, storage, google, siteUrl, ownerEmail }: Services
         .route('/api/public/products', publicCatalogRoutes(db))
         .route('/api/products', catalogRoutes(db))
         .route('/api/main/products', mainCatalogRoutes(db, storage))
+        .route('/api/main/categories', mainCategoryRoutes(db, storage))
         .route('/api/orders', orderRoutes(db))
         .route('/api/main/orders', mainOrderRoutes(db))
         .route('/api/main/reports', mainReportRoutes(db))

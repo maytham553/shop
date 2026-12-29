@@ -87,7 +87,7 @@ function color(name: string): Option {
     return { ...option(name), picture: `products/${String(productId)}/0123456789ab` };
 }
 
-const texts = { name: 'Watch', price: 80_000, description: '', searchWords: '' };
+const texts = { name: 'Watch', price: 80_000, description: '', searchWords: '', categoryId: null };
 
 async function add(colorNames = [''], valueNames: string[] = []) {
     const product = {

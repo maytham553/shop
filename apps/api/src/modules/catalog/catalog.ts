@@ -1,5 +1,5 @@
 import { pageSize, type Role } from '@shop/contracts';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { latestPrices, quantitiesOf } from '../inventory/index.ts';
@@ -32,11 +32,11 @@ function after(before: number | undefined) {
     return before === undefined ? undefined : lt(products.id, before);
 }
 
-export async function newestProducts(db: Database, limit: number, before?: number) {
+export async function newestProducts(db: Database, limit: number, before?: number, filter?: SQL) {
     return db
         .select(listed(db))
         .from(products)
-        .where(and(isNull(products.deletedAt), after(before)))
+        .where(and(isNull(products.deletedAt), after(before), filter))
         .orderBy(desc(products.id))
         .limit(limit);
 }
@@ -195,7 +195,10 @@ export async function getProduct(db: Database, id: number, role: Role) {
 }
 
 export async function getProductToEdit(db: Database, id: number) {
-    const { version, name, price, description, optionName, searchWords, deletedAt } = await findProduct(db, id);
+    const { version, name, price, description, optionName, searchWords, categoryId, deletedAt } = await findProduct(
+        db,
+        id,
+    );
     if (deletedAt) throw new AppError('not_found');
     const options = await listOptions(db, id);
     return {
@@ -206,6 +209,7 @@ export async function getProductToEdit(db: Database, id: number) {
         description,
         optionName,
         searchWords,
+        categoryId,
         ...options,
         variants: (await listVariants(db, id)).map(({ id: variantId, colorId, valueId, barcode }) => ({
             id: variantId,

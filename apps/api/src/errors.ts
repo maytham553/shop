@@ -12,6 +12,8 @@ const statuses = {
     currency_changed: 409,
     product_exists: 409,
     product_changed: 409,
+    category_exists: 409,
+    category_changed: 409,
     barcode_used: 409,
     pieces_hidden: 409,
     stock_exists: 409,

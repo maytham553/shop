@@ -1,5 +1,5 @@
 import { plainCode, readLabelLink } from '@shop/contracts';
-import { and, eq, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { cutPage, listed, listVariants, rowsToCut } from './catalog.ts';
 import { colors, products, variants } from './schema.ts';
@@ -17,13 +17,15 @@ interface FoundPage {
     next: number | null;
 }
 
-export async function findProducts(db: Database, typed: string, before?: number): Promise<FoundPage> {
-    const scanned = await findScanned(db, typed);
-    const { page, next } = cutPage(await findNamed(db, typed, before, scanned?.id));
+export async function findProducts(db: Database, typed: string, before?: number, filter?: SQL): Promise<FoundPage> {
+    const scanned = await findScanned(db, typed, filter);
+    const { page, next } = cutPage(
+        await findNamed(db, typed, before, and(filter, scanned && ne(products.id, scanned.id))),
+    );
     return { products: scanned && before === undefined ? [scanned, ...page] : page, next };
 }
 
-async function findScanned(db: Database, typed: string) {
+async function findScanned(db: Database, typed: string, filter?: SQL) {
     const label = readLabelLink(typed);
     const [found] = await db
         .select({ ...listed(db), variantId: variants.id })
@@ -33,6 +35,7 @@ async function findScanned(db: Database, typed: string) {
         .where(
             and(
                 isNull(variants.deletedAt),
+                filter,
                 label
                     ? and(eq(products.id, label.productId), eq(variants.id, label.variantId))
                     : eq(variants.barcode, plainCode(typed)),
@@ -45,7 +48,7 @@ async function findScanned(db: Database, typed: string) {
     return variant && { ...product, picture: variant.picture, variant: { id: variant.id, label: variant.label } };
 }
 
-async function findNamed(db: Database, typed: string, before?: number, scannedId?: number) {
+async function findNamed(db: Database, typed: string, before?: number, wanted?: SQL) {
     const words = await simpleWords(db, typed);
     if (words.length === 0) return [];
     return db.transaction(async (tx) => {
@@ -65,7 +68,7 @@ async function findNamed(db: Database, typed: string, before?: number, scannedId
                 and(
                     isNull(products.deletedAt),
                     ...words.map(match),
-                    scannedId === undefined ? undefined : ne(products.id, scannedId),
+                    wanted,
                     before === undefined
                         ? undefined
                         : sql`(${place}) < (select ${place} from ${products} where ${products.id} = ${before})`,

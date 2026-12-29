@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import type { Database } from '../src/db/index.ts';
 import { getProduct } from '../src/modules/catalog/catalog.ts';
+import { addCategory } from '../src/modules/catalog/categories.ts';
 import { addPicture, addProduct } from '../src/modules/catalog/editing.ts';
 import { listHistory } from '../src/modules/catalog/history.ts';
 import { products } from '../src/modules/catalog/schema.ts';
@@ -11,8 +12,13 @@ import { correctWholesale } from '../src/modules/inventory/index.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import type { Storage } from '../src/pictures/storage.ts';
 
+const audio = 'صوتيات';
+const watches = 'ساعات';
+const power = 'شواحن وكيابل';
+
 const samples = [
     {
+        category: power,
         name: 'شاحن سريع 65W',
         price: 18_000,
         barcode: '6290000000016',
@@ -20,6 +26,7 @@ const samples = [
         stock: [{ price: 11_000, pieces: [3] }],
     },
     {
+        category: 'سماعات',
         name: 'سماعة رأس لاسلكية',
         price: 45_000,
         colors: [
@@ -30,6 +37,7 @@ const samples = [
         stock: [{ price: 30_000, pieces: [4, 0, 6] }],
     },
     {
+        category: power,
         name: 'كيبل USB-C',
         price: 5_000,
         optionName: 'الطول',
@@ -37,6 +45,7 @@ const samples = [
         values: ['1 م', '2 م'],
     },
     {
+        category: watches,
         name: 'ساعة ذكية',
         price: 85_000,
         description: 'تقيس النبض وتعدّ الخطوات، وتعرض إشعارات الهاتف.\nالبطارية تكفي يومين تقريباً. مقاومة لرذاذ الماء.',
@@ -65,7 +74,8 @@ export async function addProducts(db: Database, storage: Storage, userId: number
     const [existing] = await db.select().from(products).limit(1);
     const [shop] = await db.select().from(shopSettings);
     if (existing || !shop) return false;
-    for (const { colors, values = [], stock = [], ...sample } of samples) {
+    const categoryIds = await addCategories(db);
+    for (const { category, colors, values = [], stock = [], ...sample } of samples) {
         const { id, pictures } = await addDrawings(
             db,
             storage,
@@ -75,6 +85,7 @@ export async function addProducts(db: Database, storage: Storage, userId: number
             description: null,
             optionName: null,
             searchWords: null,
+            categoryId: categoryIds.get(category) ?? null,
             barcode: null,
             ...sample,
             id,
@@ -89,6 +100,21 @@ export async function addProducts(db: Database, storage: Storage, userId: number
         await addSampleStock(db, id, stock, userId);
     }
     return true;
+}
+
+async function addCategories(db: Database) {
+    const ids = new Map<string, number>();
+    for (const { name, above } of [
+        { name: audio },
+        { name: 'سماعات', above: audio },
+        { name: watches },
+        { name: power },
+    ]) {
+        const parentId = ids.get(above ?? '') ?? null;
+        const added = await addCategory(db, { name, picture: null, parentId });
+        if (added) ids.set(name, added.id);
+    }
+    return ids;
 }
 
 async function addSampleStock(db: Database, productId: number, stock: SampleStock[], userId: number) {

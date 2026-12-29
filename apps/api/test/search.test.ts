@@ -54,7 +54,7 @@ function color(name: string, picture: string) {
 
 async function add(product: { name: string; [field: string]: unknown }) {
     lastId += 1;
-    const plain = { description: '', optionName: '', searchWords: '', barcode: '', values: [] };
+    const plain = { description: '', optionName: '', searchWords: '', categoryId: null, barcode: '', values: [] };
     const colors = [color('', '0123456789ab')];
     const sent = { ...plain, id: lastId, currency: 'IQD', price: 1000, colors, ...product };
     expect((await sendJson(main, 'POST', '/api/main/products', sent)).status).toBe(204);
