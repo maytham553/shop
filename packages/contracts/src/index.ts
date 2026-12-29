@@ -48,6 +48,7 @@ export {
 } from './products.ts';
 export {
     invoicePapers,
+    maxShopAbout,
     maxShopName,
     shopSettingsSchema,
     shopSetupSchema,

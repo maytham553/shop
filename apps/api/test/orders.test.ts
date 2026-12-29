@@ -140,7 +140,7 @@ async function batchCounts() {
 
 async function setCancelDays(cancelDays: number) {
     const { settings } = await read<{ settings: object }>('/api/main/settings');
-    await saved(sendJson(main, 'PUT', '/api/main/settings', { ...settings, cancelDays }));
+    await saved(sendJson(main, 'PUT', '/api/main/settings', { ...settings, about: '', cancelDays }));
 }
 
 async function paidAgo(id: number, seconds: number) {

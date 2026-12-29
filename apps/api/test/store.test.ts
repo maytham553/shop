@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { pageSize } from '@shop/contracts';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { products } from '../src/modules/catalog/schema.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { webRoutes, type StoreServer } from '../src/web.ts';
@@ -213,6 +213,8 @@ describe('product page', () => {
         for (const text of ['Black', 'Size', '41', '45', description]) expect(html).toContain(`>${text}</bdi>`);
         for (const color of ['Black', 'Rose']) expect(html).toContain(`alt="${color}"`);
         expect(html).toContain(`src="https://pictures.example/${picture(0)}/600.webp"`);
+        const loadedFirst = [...html.matchAll(/<img[^>]*fetchPriority="high"[^>]*alt="([^"]*)"/g)];
+        expect(loadedFirst.map(([, alt]) => alt)).toEqual(['Watch · Black']);
         const [black41, black45, rose41] = (await readProduct(id)).variants;
         expect(optionAddresses(html)).toEqual(
             [black41, rose41, black41, black45].map((variant) => variantAddress(id, variant)),
@@ -289,12 +291,29 @@ describe('product page', () => {
         });
     });
 
+    it('is not offered to search engines as free while its price is 0', async () => {
+        const id = await add({ price: 0 });
+        await stock(id, [1]);
+        const html = await openProduct(id);
+        expect(html).toMatch(/>IQD\s0</);
+        expect(html).toContain(`<link rel="canonical" href="${siteUrl}/products/${String(id)}"/>`);
+        expect(html).not.toContain('application/ld+json');
+    });
+
     it('describes itself when its link is shared', async () => {
         const html = await openProduct(await add({ name: 'Speaker', description: 'Loud' }));
         expect(html).toContain('<title>Speaker · Example</title>');
         expect(html).toContain('<meta name="description" content="Loud"/>');
         expect(html).toContain('<meta property="og:title" content="Speaker"/>');
         expect(html).toContain(`<meta property="og:image" content="https://pictures.example/${picture(0)}/600.webp"/>`);
+    });
+
+    it('names itself and the shop when it has no description', async () => {
+        const html = await openProduct(await add({ name: 'شاحن "Fast" <65W> & كيبل' }));
+        const sentence =
+            '\u2068شاحن &quot;Fast&quot; &lt;65W&gt; &amp; كيبل\u2069 from \u2068Example\u2069. See the price, and order on WhatsApp.';
+        expect(html).toContain(`<meta name="description" content="${sentence}"/>`);
+        expect(html).toContain(`<meta property="og:description" content="${sentence}"/>`);
     });
 
     it('answers 404 for a deleted, missing or wrong product', async () => {
@@ -318,7 +337,7 @@ describe('products page', () => {
         expect(html).toContain('name="q" value="loudspeaker"');
         expect(html).toContain('content="noindex"');
         for (const page of [html, await open('/')]) {
-            expect(page.match(/<script[^>]*>/g)).toEqual([
+            expect(page.match(/<script(?! type="application\/ld\+json")[^>]*>/g)).toEqual([
                 '<script type="module" src="/src/store/cart-count.ts">',
                 '<script type="module" src="/src/store/more-products.ts">',
             ]);
@@ -383,7 +402,7 @@ describe('products page', () => {
             `${siteUrl}/`,
             ...all.map((id) => `${siteUrl}/products/${String(id)}`),
         ]);
-        expect(await open('/robots.txt')).toContain(`Disallow: /admin/\n\nSitemap: ${siteUrl}/sitemap.xml`);
+        expect(await open('/robots.txt')).toContain(`Disallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml`);
     });
 });
 
@@ -406,9 +425,73 @@ async function deletedIds() {
 }
 
 describe('the shop', () => {
+    it('tells search engines its name, address and logo on the first page alone', async () => {
+        const name = 'محلي </script><script>alert(1)</script> "Shop" & sons';
+        await database.db.update(shopSettings).set({ name, logo: null });
+        const about = { name, url: `${siteUrl}/` };
+        const website = { '@type': 'WebSite', ...about };
+        const store = { '@type': 'OnlineStore', ...about };
+        const first = await open('/');
+        expect(first).not.toContain('<script>alert');
+        expect(structuredData(first)).toEqual({ '@context': 'https://schema.org', '@graph': [website, store] });
+
+        await database.db.update(shopSettings).set({ logo: 'shop/0123456789ab' });
+        const logo = 'https://pictures.example/shop/0123456789ab/600.webp';
+        expect(structuredData(await open('/'))).toMatchObject({ '@graph': [website, { ...store, logo }] });
+
+        await add();
+        for (const address of [`/?before=${String(await add())}`, '/?q=watch']) {
+            const html = await open(address);
+            expect(html).toContain('id="products"');
+            expect(html).not.toContain('application/ld+json');
+        }
+        await database.db.update(shopSettings).set({ name: 'Example', logo: null });
+    });
+
     it('has its language, direction and color in the first HTML', async () => {
         await database.db.update(shopSettings).set({ language: 'ar', accent: 'green' });
         expect(await open('/')).toContain('<html lang="ar" dir="rtl" style="--color-accent: #0b6b57">');
+    });
+
+    describe('what it sells', () => {
+        const general = 'See the products and their prices, and order on WhatsApp.';
+        const headOf = (html: string) => [
+            /<title>(.*?)<\/title>/.exec(html)?.[1],
+            /<meta property="og:title" content="(.*?)"\/>/.exec(html)?.[1],
+            /<meta name="description" content="(.*?)"\/>/.exec(html)?.[1],
+            /<meta property="og:description" content="(.*?)"\/>/.exec(html)?.[1],
+        ];
+        const sell = (about: string | null) => database.db.update(shopSettings).set({ about });
+        afterEach(() => sell(null));
+
+        it.each([
+            [null, 'Example', general],
+            ['Phones in Baghdad', 'Example · Phones in Baghdad', `Phones in Baghdad. ${general}`],
+            ['كل شيء للهاتف!', 'Example · كل شيء للهاتف!', `كل شيء للهاتف! ${general}`],
+            [
+                'شواحن USB-C <65W> & "more"',
+                'Example · شواحن USB-C &lt;65W&gt; &amp; &quot;more&quot;',
+                `شواحن USB-C &lt;65W&gt; &amp; &quot;more&quot;. ${general}`,
+            ],
+        ])('is in the title and description of the list for "%s"', async (about, title, description) => {
+            await sell(about);
+            await add();
+            for (const address of ['/', `/?before=${String(await add())}`]) {
+                expect(headOf(await open(address))).toEqual([title, title, description, description]);
+            }
+        });
+
+        it('appears nowhere else', async () => {
+            const id = await add();
+            await sell('Only for search engines');
+            const first = await open('/');
+            expect(first.replace(/<head>.*<\/head>/s, '')).not.toContain('Only for search engines');
+            expect(first).toContain('<meta property="og:site_name" content="Example"/>');
+            expect(JSON.stringify(structuredData(first))).not.toContain('Only for search engines');
+            for (const address of ['/?q=watch', '/cart', '/missing', `/products/${String(id)}`]) {
+                expect(await (await app.request(address)).text(), address).not.toContain('Only for search engines');
+            }
+        });
     });
 
     it('gives the icon a new address when the logo, the name or the color changes', async () => {
@@ -425,7 +508,8 @@ describe('the shop', () => {
             addresses.push(await readAddress());
         }
         await database.db.update(shopSettings).set({ name: 'Example', logo: null });
-        expect(addresses).not.toContain(undefined);
+        expect(addresses.at(0)).toContain('/icon.svg?v=');
+        expect(addresses.at(-1)).toContain('/icon.png?v=');
         expect(new Set(addresses).size).toBe(changes.length);
     });
 

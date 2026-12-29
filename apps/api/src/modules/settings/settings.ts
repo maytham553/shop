@@ -11,6 +11,7 @@ export async function getShop(db: Database): Promise<Shop | null> {
     const [shop] = await db
         .select({
             name: shopSettings.name,
+            about: shopSettings.about,
             language: shopSettings.language,
             adminLanguage: shopSettings.adminLanguage,
             currency: shopSettings.currency,

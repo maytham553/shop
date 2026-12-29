@@ -21,6 +21,7 @@ const setup: ShopSetup = {
 
 const settings: ShopSettings = {
     name: 'New name',
+    about: 'Phones in Baghdad',
     language: 'en',
     adminLanguage: 'ar',
     currency: 'IQD',
@@ -80,6 +81,7 @@ describe('first setup', () => {
         expect((await setUp()).status).toBe(204);
         expect(await readShop()).toEqual({
             ...setup,
+            about: null,
             currencyDecimals: 0,
             deliveryFee: 0,
             accent: 'blue',
@@ -148,6 +150,14 @@ describe('settings', () => {
         expect(await readShop()).toMatchObject({ adminLanguage: 'ar', invoicePaper: 'receipt' });
     });
 
+    it.each([
+        [` ${'س'.repeat(60)} `, 'س'.repeat(60)],
+        ['   ', null],
+    ])('saves the sentence "%s" without the spaces around it', async (about, saved) => {
+        expect((await save({ ...settings, about })).status).toBe(204);
+        expect(await readShop()).toMatchObject({ about: saved });
+    });
+
     it('cannot be changed by sales', async () => {
         const sales = await signInAs(app, database.db, 'sales');
         await expectProblem(await sendJson(sales, 'PUT', '/api/main/settings', settings), 404, 'not_found');
@@ -162,6 +172,7 @@ describe('settings', () => {
         ['a color that is not offered', { accent: 'pink' }],
         ['a staff language that is not a code', { adminLanguage: '../en' }],
         ['a paper that is not offered', { invoicePaper: 'a5' }],
+        ['a sentence of 61 characters', { about: 'x'.repeat(61) }],
     ])('refuses %s', async (_, change) => {
         await expectProblem(await save({ ...settings, ...change }), 400, 'invalid_input');
     });
@@ -211,22 +222,53 @@ describe('icon', () => {
         expect(icon).toContain(`>${letter}</text>`);
     });
 
-    it('shows the logo when there is one', async () => {
+    it.each([
+        ['wide', { width: 200, height: 50 }, { side: 'black', above: 'white' }],
+        ['tall', { width: 50, height: 200 }, { side: 'white', above: 'black' }],
+    ])('is a square PNG with the whole %s logo on white', async (_, size, { side, above }) => {
         const storage = memoryStorage();
-        await storage.upload('shop/0123456789ab/240.webp', Buffer.from('picture'));
-        await setUp({ ...setup, logo: 'shop/0123456789ab' });
-        const response = await createTestApp({ ...database, storage }).request('/api/public/shop/icon.svg');
-        const icon = await response.text();
-        expect(icon).toContain(`href="data:image/webp;base64,${Buffer.from('picture').toString('base64')}"`);
-        expect(icon).not.toContain('<text');
+        const user = await signInAs(createTestApp({ ...database, storage }), database.db, 'main');
+        const logo = await sharp({ create: { ...size, channels: 4, background: 'black' } })
+            .png()
+            .toBuffer();
+        const uploaded = await user.request('/api/main/settings/logo', {
+            method: 'POST',
+            body: new Uint8Array(logo),
+        });
+        await setUp({ ...setup, ...((await uploaded.json()) as { logo: string }) });
+
+        const response = await user.request('/api/public/shop/icon.png');
+        expect(response.headers.get('content-type')).toBe('image/png');
+        expect(response.headers.get('cache-control')).toBe('public, max-age=86400');
+        const icon = sharp(await response.arrayBuffer());
+        expect(await icon.metadata()).toMatchObject({ format: 'png', width: 96, height: 96, hasAlpha: false });
+        const pixels = await icon.raw().toBuffer();
+        const colorAt = (x: number, y: number) => ((pixels[(y * 96 + x) * 3] ?? 0) > 200 ? 'white' : 'black');
+        expect(colorAt(48, 48)).toBe('black');
+        expect(colorAt(2, 48)).toBe(side);
+        expect(colorAt(48, 2)).toBe(above);
     });
 
-    it('lets nobody keep a failed answer', async () => {
-        vi.spyOn(console, 'error').mockReturnValue();
+    it('fills what is transparent in the logo with white', async () => {
+        const storage = memoryStorage();
+        const clear = { create: { width: 240, height: 240, channels: 4, background: '#00000000' } } as const;
+        await storage.upload('shop/0123456789ab/240.webp', await sharp(clear).webp().toBuffer());
         await setUp({ ...setup, logo: 'shop/0123456789ab' });
-        const response = await app.request('/api/public/shop/icon.svg');
-        expect(response.status).toBe(500);
-        expect(response.headers.get('cache-control')).toBe('no-store');
+        const response = await createTestApp({ ...database, storage }).request('/api/public/shop/icon.png');
+        const { channels } = await sharp(await response.arrayBuffer()).stats();
+        expect(channels.map(({ min }) => min)).toEqual([255, 255, 255]);
+    });
+
+    it('is not kept when it fails or when the shop has no logo', async () => {
+        vi.spyOn(console, 'error').mockReturnValue();
+        const readPng = async () => {
+            const { status, headers } = await app.request('/api/public/shop/icon.png');
+            return [status, headers.get('cache-control')];
+        };
+        await setUp();
+        expect(await readPng()).toEqual([404, 'no-store']);
+        await save({ ...settings, logo: 'shop/0123456789ab' });
+        expect(await readPng()).toEqual([500, 'no-store']);
     });
 });
 

@@ -26,6 +26,14 @@ export async function savePicture(storage: Storage, folder: string, file: Buffer
     return path;
 }
 
+export async function drawOnSquare(picture: Buffer) {
+    return sharp(picture)
+        .resize({ width: 96, height: 96, fit: 'contain', background: '#fff' })
+        .flatten({ background: '#fff' })
+        .png()
+        .toBuffer();
+}
+
 async function resize(file: Buffer) {
     if (file.length === 0) refuseUnreadable();
     const { width, height } = await sharp(file).metadata().catch(refuseUnreadable);

@@ -45,7 +45,7 @@ export function webRoutes({ db, siteUrl, callApi, folder, loadStore }: WebServic
         .get('/fonts/*', files)
         .get('/admin', admin)
         .get('/admin/:page{[^.]*}', admin)
-        .get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin/\n\nSitemap: ${siteUrl}/sitemap.xml\n`))
+        .get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml\n`))
         .get('/sitemap.xml', async (c) => {
             const paths = ['/', ...(await listProductIds(db)).map((id) => `/products/${String(id)}`)];
             const urls = paths.map((path) => `<url><loc>${siteUrl}${path}</loc></url>`).join('\n');

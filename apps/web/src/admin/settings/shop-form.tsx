@@ -1,4 +1,4 @@
-import { invoicePapers, latinDigits } from '@shop/contracts';
+import { invoicePapers, latinDigits, maxShopAbout } from '@shop/contracts';
 import { useState } from 'react';
 import { useRevalidator } from 'react-router';
 import { api } from '../../shared/api.ts';
@@ -13,7 +13,8 @@ import { ErrorNotice, useSaving } from '../saving.tsx';
 import type { LoadedSettings } from './load.ts';
 import { AccentField, CurrencyField, LogoField, ShopNameField, WhatsappField } from './shop-fields.tsx';
 
-type Form = Omit<LoadedSettings['settings'], 'deliveryFee' | 'cancelDays'> & {
+type Form = Omit<LoadedSettings['settings'], 'about' | 'deliveryFee' | 'cancelDays'> & {
+    about: string;
     deliveryFee: number | null;
     cancelDays: string;
 };
@@ -26,6 +27,7 @@ export function ShopForm({ settings, currencies }: Readonly<LoadedSettings>) {
     const saving = useSaving();
     const [form, setForm] = useState<Form>({
         ...settings,
+        about: settings.about ?? '',
         whatsapp: `+${settings.whatsapp}`,
         deliveryFee: settings.deliveryFee,
         cancelDays: String(settings.cancelDays),
@@ -63,6 +65,15 @@ export function ShopForm({ settings, currencies }: Readonly<LoadedSettings>) {
                 value={form.name}
                 onChange={(name) => {
                     change({ name });
+                }}
+            />
+            <TextField
+                label={translate('set.about')}
+                hint={translate('set.about.hint', { n: maxShopAbout })}
+                maxLength={maxShopAbout}
+                value={form.about}
+                onChange={(event) => {
+                    change({ about: event.target.value });
                 }}
             />
             <WhatsappField

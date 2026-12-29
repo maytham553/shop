@@ -15,6 +15,7 @@ const shop: Invoice['shop'] = {
     accent: 'blue',
     deliveryFee: 7000,
     invoicePaper: 'a4',
+    about: null,
 };
 
 const delivery: Invoice['order'] = {

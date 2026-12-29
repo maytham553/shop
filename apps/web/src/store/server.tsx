@@ -9,7 +9,7 @@ import { ShopIcon } from '../shared/shop-icon.tsx';
 import { RefusedError, storeApi, type StoreApi } from './api.ts';
 import { productAddress } from './addresses.ts';
 import type { CartIslandData } from './cart-view.tsx';
-import { HiddenHead, pictureAddress, ProductData, PublicHead } from './head.tsx';
+import { HiddenHead, pictureAddress, ProductData, PublicHead, ShopData } from './head.tsx';
 import { ProductIsland } from './product-island.tsx';
 import { Products } from './products.tsx';
 import { StoreContexts } from './store-contexts.tsx';
@@ -93,19 +93,25 @@ async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop 
     const { products, next } = await (searched ? api.search(searched, before) : api.products(before));
     if (before !== null && products.length === 0) throw new RefusedError();
     const isEmpty = products.length === 0 && !searched;
+    const address = before === null ? `${siteUrl}/` : `${siteUrl}/?before=${before}`;
+    const logo = shop.logo && pictureAddress(siteUrl, picturesUrl, shop.logo);
+    const title = shop.about ? `${shop.name} · ${shop.about}` : shop.name;
     return {
         status: 200,
-        title: searched ? `${searched} · ${shop.name}` : shop.name,
+        title: searched ? `${searched} · ${shop.name}` : title,
         head: searched ? (
             <HiddenHead />
         ) : (
-            <PublicHead
-                title={shop.name}
-                description={locale.translate('store.about')}
-                address={before === null ? `${siteUrl}/` : `${siteUrl}/?before=${before}`}
-                picture={shop.logo && pictureAddress(siteUrl, picturesUrl, shop.logo)}
-                siteName={shop.name}
-            />
+            <>
+                <PublicHead
+                    title={title}
+                    description={aboutShop(shop.about, locale.translate('store.about'))}
+                    address={address}
+                    picture={logo}
+                    siteName={shop.name}
+                />
+                {before === null && <ShopData name={shop.name} address={address} logo={logo} />}
+            </>
         ),
         body: (
             <StoreFrame shop={shop} {...(!isEmpty && { searched })}>
@@ -113,6 +119,11 @@ async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop 
             </StoreFrame>
         ),
     };
+}
+
+function aboutShop(about: string | null, general: string) {
+    if (!about) return general;
+    return /[.!?؟…]$/.test(about) ? `${about} ${general}` : `${about}. ${general}`;
 }
 
 function shopDetails({ name, currency, currencyDecimals, timeZone }: Shop) {
@@ -165,12 +176,17 @@ async function productPage(id: string, variantId: string | null, store: Store): 
             <>
                 <PublicHead
                     title={product.name}
-                    description={product.description ?? locale.translate('store.about')}
+                    description={
+                        product.description ??
+                        locale.translate('store.about.product', { name: product.name, shop: shop.name })
+                    }
                     address={siteUrl + productAddress(product.id)}
                     picture={firstColor ? pictureAddress(siteUrl, picturesUrl, firstColor.picture) : null}
                     siteName={shop.name}
                 />
-                <ProductData product={product} shop={shop} siteUrl={siteUrl} picturesUrl={picturesUrl} />
+                {product.price > 0 && (
+                    <ProductData product={product} shop={shop} siteUrl={siteUrl} picturesUrl={picturesUrl} />
+                )}
             </>
         ),
         body: (
