@@ -4,8 +4,6 @@ A simple, open-source system for running one small shop: a product page for cust
 
 ![The store on a laptop in English, and on a phone in Arabic: product pictures with names and prices](./Docs/images/store.webp)
 
-The features work, and one trial shop runs on a small home server, without real customers yet. The versions `0.1.x` are for trying: changes can still come between them, and the first public release is still to come.
-
 ## What it does
 
 - **Store:** customers search, choose a color and a size, and fill a cart. They need no account.
@@ -33,9 +31,9 @@ The features work, and one trial shop runs on a small home server, without real 
     <td width="33%"><img src="./Docs/images/phone-order.webp" alt="New order in the admin on a phone, in Arabic: the same three products, the customer's phone and the button Confirm order"></td>
   </tr>
   <tr>
-    <td align="center">1. The customer fills a cart</td>
-    <td align="center">2. The customer sends the order in WhatsApp</td>
-    <td align="center">3. The staff open its link and confirm</td>
+    <td align="center">1. The customer chooses a product and adds it to the cart</td>
+    <td align="center">2. The cart opens WhatsApp, and the customer sends the message</td>
+    <td align="center">3. The link in it fills in the order, and the staff confirm</td>
   </tr>
 </table>
 
@@ -60,7 +58,7 @@ The features work, and one trial shop runs on a small home server, without real 
   </tr>
   <tr>
     <td><img src="./Docs/images/admin-invoice.webp" alt="Invoice of an order with its QR code, the product, the delivery fee and the total"></td>
-    <td><img src="./Docs/images/admin-labels.webp" alt="QR labels for each color and size of a product, ready to print, with the number of each"></td>
+    <td><img src="./Docs/images/admin-labels.webp" alt="QR labels for each color and size of a product, under the button Print"></td>
   </tr>
   <tr>
     <td align="center">Invoice</td>
@@ -72,7 +70,7 @@ The features work, and one trial shop runs on a small home server, without real 
 
 <table>
   <tr>
-    <td width="50%"><img src="./Docs/images/admin-order-arabic.webp" alt="The page of an order in Arabic, from right to left: products, amounts, customer and the next step"></td>
+    <td width="50%"><img src="./Docs/images/admin-order-arabic.webp" alt="The page of an order in Arabic, from right to left: products, customer and amounts"></td>
     <td width="50%"><img src="./Docs/images/admin-order.webp" alt="The same order in English, from left to right"></td>
   </tr>
   <tr>
@@ -100,7 +98,9 @@ The last command prints two addresses. The one that starts with `Local` is the s
 
 ## Install it for a real shop
 
-You need a machine with Ubuntu that stays on, a domain, and accounts at Google and Cloudflare. An old machine with 3 GB of memory is enough. [`Docs/Setup.md`](./Docs/Setup.md) goes from an empty machine to the first sale. It installs the newest published version, and the code here can be ahead of it.
+You need a machine with Ubuntu that stays on, a domain, and accounts at Google and Cloudflare. An old machine with 3 GB of memory is enough. [`Docs/Setup.md`](./Docs/Setup.md) goes from an empty machine to the first sale.
+
+The published versions are early ones for trying, and the code here can be ahead of them. No shop has served real customers with the system yet, and copying the data is by hand.
 
 ## Technology
 
