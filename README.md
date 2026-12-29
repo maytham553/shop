@@ -28,7 +28,7 @@ If another program takes one of the ports, delete the `COMPOSE_PROJECT_NAME` lin
 
 `pnpm dev` prints the address of the store and of a test sign-in, where you choose a user without Google. Run `pnpm seed` first to have the users. The admin is at `/admin/` under the same address, and `/dev/` shows every piece of the interface.
 
-`pnpm seed` also adds a shop, four products and an order in every state. To see the first setup, delete it, then sign in as the owner:
+`pnpm seed` also adds a shop, four products in their categories and an order in every state. To see the first setup, delete it, then sign in as the owner:
 
 ```sh
 docker compose -f compose.dev.yaml exec postgres sh -c 'psql -U shop $POSTGRES_DB -c "delete from shop_settings"'
