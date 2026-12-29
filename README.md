@@ -4,6 +4,8 @@ A simple, open-source system for running one small shop: a product page for cust
 
 ![The store on a laptop in English, and on a phone in Arabic: product pictures with names and prices](./Docs/images/store.webp)
 
+The features work, and one trial shop runs on a small home server, without real customers yet. The versions `0.1.x` are for trying: changes can still come between them, and the first public release is still to come.
+
 ## What it does
 
 - **Store:** customers search, choose a color and a size, and fill a cart. They need no account.
@@ -11,7 +13,7 @@ A simple, open-source system for running one small shop: a product page for cust
 - **Sales in the shop:** the same screen records a direct sale.
 - **Stock:** counted for each color and size, with the wholesale price of each batch that arrived.
 - **Delivery:** follow each order, and see what the delivery company still owes the shop.
-- **Paper:** invoices on A4 or on an 80 mm receipt, and QR labels that a phone camera reads.
+- **Paper:** invoices in A4 or as an 80 mm receipt, and QR labels for the products.
 - **Reports:** sales, profit, sales of each staff member, and what is running low.
 - **Two roles:** sales staff do not see wholesale prices, profit or reports.
 
@@ -26,14 +28,14 @@ A simple, open-source system for running one small shop: a product page for cust
 
 <table>
   <tr>
-    <td width="33%"><img src="./Docs/images/phone-product.webp" alt="Product page on a phone: a smart watch with its price, three colors and the button Add to cart"></td>
-    <td width="33%"><img src="./Docs/images/phone-cart.webp" alt="Cart on a phone: three products, the delivery fee, the total and the button Buy on WhatsApp"></td>
-    <td width="33%"><img src="./Docs/images/phone-order.webp" alt="New order in the admin on a phone: the same three products, the customer's phone and the button Confirm order"></td>
+    <td width="33%"><img src="./Docs/images/phone-product.webp" alt="Product page on a phone, in Arabic: a smart watch with its price, three colors and the button Add to cart"></td>
+    <td width="33%"><img src="./Docs/images/phone-cart.webp" alt="Cart on a phone, in Arabic: three products, the delivery fee, the total and the button Buy on WhatsApp"></td>
+    <td width="33%"><img src="./Docs/images/phone-order.webp" alt="New order in the admin on a phone, in Arabic: the same three products, the customer's phone and the button Confirm order"></td>
   </tr>
   <tr>
-    <td align="center">1. The customer chooses</td>
-    <td align="center">2. The cart opens WhatsApp</td>
-    <td align="center">3. The staff confirm</td>
+    <td align="center">1. The customer fills a cart</td>
+    <td align="center">2. The customer sends the order in WhatsApp</td>
+    <td align="center">3. The staff open its link and confirm</td>
   </tr>
 </table>
 
@@ -66,22 +68,18 @@ A simple, open-source system for running one small shop: a product page for cust
   </tr>
 </table>
 
-## In Arabic
+## Arabic and English
 
 <table>
   <tr>
-    <td width="33%"><img src="./Docs/images/phone-cart-arabic.webp" alt="The cart on a phone in Arabic, from right to left"></td>
-    <td width="33%"><img src="./Docs/images/phone-orders-arabic.webp" alt="The orders list on a phone in Arabic"></td>
-    <td width="33%"><img src="./Docs/images/phone-reports-arabic.webp" alt="The reports on a phone in Arabic"></td>
+    <td width="50%"><img src="./Docs/images/admin-order-arabic.webp" alt="The page of an order in Arabic, from right to left: products, amounts, customer and the next step"></td>
+    <td width="50%"><img src="./Docs/images/admin-order.webp" alt="The same order in English, from left to right"></td>
   </tr>
   <tr>
-    <td align="center">Cart</td>
-    <td align="center">Orders</td>
-    <td align="center">Reports</td>
+    <td align="center">An order in Arabic</td>
+    <td align="center">The same order in English</td>
   </tr>
 </table>
-
-Another language is one more translated file.
 
 ## Try it on your computer
 
@@ -102,11 +100,11 @@ The last command prints two addresses. The one that starts with `Local` is the s
 
 ## Install it for a real shop
 
-You need a machine with Ubuntu that stays on, a domain, and accounts at Google and Cloudflare. [`Docs/Setup.md`](./Docs/Setup.md) goes from an empty machine to the first sale.
+You need a machine with Ubuntu that stays on, a domain, and accounts at Google and Cloudflare. An old machine with 3 GB of memory is enough. [`Docs/Setup.md`](./Docs/Setup.md) goes from an empty machine to the first sale. It installs the newest published version, and the code here can be ahead of it.
 
 ## Technology
 
-TypeScript everywhere. [Hono](https://hono.dev) for the API, [React](https://react.dev) and [Tailwind](https://tailwindcss.com) for the interface, and [PostgreSQL](https://www.postgresql.org) for the data. The store arrives as complete pages from the server, so search engines can read it. Pictures live in S3-compatible storage, such as Cloudflare R2, and staff sign in with Google. It all runs with Docker on one small machine.
+TypeScript everywhere. [Hono](https://hono.dev) for the API, [React](https://react.dev) and [Tailwind](https://tailwindcss.com) for the interface, and [PostgreSQL 18](https://www.postgresql.org) for the data. The store arrives as complete pages from the server, so search engines can read it. Pictures live in S3-compatible storage, such as Cloudflare R2, and staff sign in with Google. It all runs with Docker on one machine, with an image for amd64 and arm64.
 
 ## Documents
 
