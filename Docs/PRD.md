@@ -66,7 +66,7 @@ An optional text field. It appears on the product page and is used for search en
 - A product has one category or none. A shop without categories looks as if the feature does not exist.
 - Categories can hold categories, up to 3 levels, such as Electronics › Chargers › Wireless. Two levels are too few for a shop with mixed goods. A fourth adds one more press for the customer and holds only a few products in a small shop.
 - A product can be in a category of any level. Opening a category shows its products and those of every category below it, the newest first.
-- The main role adds, renames, orders, moves and deletes categories. A category moves with everything below it.
+- The main role adds, renames, orders, moves and deletes categories. A category moves with everything below it, and goes to the end of its new place.
 - A category that holds other categories cannot be deleted. They are moved or deleted first, so one press never removes a whole branch.
 - Before a category with products is deleted, the question says how many they are, and its button says what happens, such as "Unlink 12 products and delete". The products stay, without a category. If their number changed after the question was shown, nothing is deleted and the question comes again with the new number.
 - Deleted products do not count in this number, because nobody sees them. They lose the category too, so a restored one comes back without a category.
@@ -74,7 +74,7 @@ An optional text field. It appears on the product page and is used for search en
 - The product form has an optional category field.
 - In the store, the categories are a filter above the products, one category at a time. Each has its own address, which search engines can read. A category does not show when it and everything below it are empty. A sold-out product counts.
 - The search always covers the whole shop, so a customer never misses a product because of a category that was opened before.
-- A name is written once, like the name of a product.
+- A name is written once, like the name of a product. The same name can be used in two places, but not twice in the same place.
 
 ### Search
 
