@@ -213,6 +213,8 @@ describe('product page', () => {
         for (const text of ['Black', 'Size', '41', '45', description]) expect(html).toContain(`>${text}</bdi>`);
         for (const color of ['Black', 'Rose']) expect(html).toContain(`alt="${color}"`);
         expect(html).toContain(`src="https://pictures.example/${picture(0)}/600.webp"`);
+        const loadedFirst = [...html.matchAll(/<img[^>]*fetchPriority="high"[^>]*alt="([^"]*)"/g)];
+        expect(loadedFirst.map(([, alt]) => alt)).toEqual(['Watch · Black']);
         const [black41, black45, rose41] = (await readProduct(id)).variants;
         expect(optionAddresses(html)).toEqual(
             [black41, rose41, black41, black45].map((variant) => variantAddress(id, variant)),
@@ -400,7 +402,7 @@ describe('products page', () => {
             `${siteUrl}/`,
             ...all.map((id) => `${siteUrl}/products/${String(id)}`),
         ]);
-        expect(await open('/robots.txt')).toContain(`Disallow: /admin/\n\nSitemap: ${siteUrl}/sitemap.xml`);
+        expect(await open('/robots.txt')).toContain(`Disallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml`);
     });
 });
 

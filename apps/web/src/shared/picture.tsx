@@ -30,6 +30,7 @@ export function Picture({ path, alt, use, eager = use === 'page' || use === 'log
         <img
             className={shape}
             loading={eager ? 'eager' : 'lazy'}
+            fetchPriority={use === 'page' ? 'high' : undefined}
             sizes={sizes}
             srcSet={pictureWidths.map((width) => `${folder}/${String(width)}.webp ${String(width)}w`).join(', ')}
             src={`${folder}/600.webp`}
