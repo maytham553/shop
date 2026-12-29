@@ -9,7 +9,7 @@ import { ShopIcon } from '../shared/shop-icon.tsx';
 import { RefusedError, storeApi, type StoreApi } from './api.ts';
 import { productAddress } from './addresses.ts';
 import type { CartIslandData } from './cart-view.tsx';
-import { HiddenHead, pictureAddress, ProductData, PublicHead } from './head.tsx';
+import { HiddenHead, pictureAddress, ProductData, PublicHead, ShopData } from './head.tsx';
 import { ProductIsland } from './product-island.tsx';
 import { Products } from './products.tsx';
 import { StoreContexts } from './store-contexts.tsx';
@@ -93,19 +93,24 @@ async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop 
     const { products, next } = await (searched ? api.search(searched, before) : api.products(before));
     if (before !== null && products.length === 0) throw new RefusedError();
     const isEmpty = products.length === 0 && !searched;
+    const address = before === null ? `${siteUrl}/` : `${siteUrl}/?before=${before}`;
+    const logo = shop.logo && pictureAddress(siteUrl, picturesUrl, shop.logo);
     return {
         status: 200,
         title: searched ? `${searched} · ${shop.name}` : shop.name,
         head: searched ? (
             <HiddenHead />
         ) : (
-            <PublicHead
-                title={shop.name}
-                description={locale.translate('store.about')}
-                address={before === null ? `${siteUrl}/` : `${siteUrl}/?before=${before}`}
-                picture={shop.logo && pictureAddress(siteUrl, picturesUrl, shop.logo)}
-                siteName={shop.name}
-            />
+            <>
+                <PublicHead
+                    title={shop.name}
+                    description={locale.translate('store.about')}
+                    address={address}
+                    picture={logo}
+                    siteName={shop.name}
+                />
+                {before === null && <ShopData name={shop.name} address={address} logo={logo} />}
+            </>
         ),
         body: (
             <StoreFrame shop={shop} {...(!isEmpty && { searched })}>

@@ -335,7 +335,7 @@ describe('products page', () => {
         expect(html).toContain('name="q" value="loudspeaker"');
         expect(html).toContain('content="noindex"');
         for (const page of [html, await open('/')]) {
-            expect(page.match(/<script[^>]*>/g)).toEqual([
+            expect(page.match(/<script(?! type="application\/ld\+json")[^>]*>/g)).toEqual([
                 '<script type="module" src="/src/store/cart-count.ts">',
                 '<script type="module" src="/src/store/more-products.ts">',
             ]);
@@ -423,6 +423,29 @@ async function deletedIds() {
 }
 
 describe('the shop', () => {
+    it('tells search engines its name, address and logo on the first page alone', async () => {
+        const name = 'محلي </script><script>alert(1)</script> "Shop" & sons';
+        await database.db.update(shopSettings).set({ name, logo: null });
+        const about = { name, url: `${siteUrl}/` };
+        const website = { '@type': 'WebSite', ...about };
+        const store = { '@type': 'OnlineStore', ...about };
+        const first = await open('/');
+        expect(first).not.toContain('<script>alert');
+        expect(structuredData(first)).toEqual({ '@context': 'https://schema.org', '@graph': [website, store] });
+
+        await database.db.update(shopSettings).set({ logo: 'shop/0123456789ab' });
+        const logo = 'https://pictures.example/shop/0123456789ab/600.webp';
+        expect(structuredData(await open('/'))).toMatchObject({ '@graph': [website, { ...store, logo }] });
+
+        await add();
+        for (const address of [`/?before=${String(await add())}`, '/?q=watch']) {
+            const html = await open(address);
+            expect(html).toContain('id="products"');
+            expect(html).not.toContain('application/ld+json');
+        }
+        await database.db.update(shopSettings).set({ name: 'Example', logo: null });
+    });
+
     it('has its language, direction and color in the first HTML', async () => {
         await database.db.update(shopSettings).set({ language: 'ar', accent: 'green' });
         expect(await open('/')).toContain('<html lang="ar" dir="rtl" style="--color-accent: #0b6b57">');

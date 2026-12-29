@@ -33,6 +33,28 @@ export function HiddenHead() {
     return <meta name="robots" content="noindex" />;
 }
 
+function StructuredData({ data }: { readonly data: object }) {
+    const safe = JSON.stringify({ '@context': 'https://schema.org', ...data }).replaceAll('<', String.raw`\u003c`);
+    return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safe }} />;
+}
+
+interface ShopDataProps {
+    readonly name: string;
+    readonly address: string;
+    readonly logo: string | null;
+}
+
+export function ShopData({ name, address, logo }: ShopDataProps) {
+    const about = { name, url: address };
+    const data = {
+        '@graph': [
+            { '@type': 'WebSite', ...about },
+            { '@type': 'OnlineStore', ...about, logo: logo ?? undefined },
+        ],
+    };
+    return <StructuredData data={data} />;
+}
+
 interface ProductDataProps {
     readonly product: Product;
     readonly shop: Pick<Shop, 'currency' | 'currencyDecimals'>;
@@ -43,7 +65,6 @@ interface ProductDataProps {
 export function ProductData({ product, shop, siteUrl, picturesUrl }: ProductDataProps) {
     const isInStock = product.variants.some(({ left }) => left > 0);
     const data = {
-        '@context': 'https://schema.org',
         '@type': 'Product',
         name: product.name,
         description: product.description ?? undefined,
@@ -56,6 +77,5 @@ export function ProductData({ product, shop, siteUrl, picturesUrl }: ProductData
             availability: `https://schema.org/${isInStock ? 'InStock' : 'OutOfStock'}`,
         },
     };
-    const safe = JSON.stringify(data).replaceAll('<', String.raw`\u003c`);
-    return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safe }} />;
+    return <StructuredData data={data} />;
 }
