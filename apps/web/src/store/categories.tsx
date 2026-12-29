@@ -52,7 +52,7 @@ export function Categories({ above, row, listing }: CategoriesProps) {
                 <Fragment key={category.id}>
                     <Tile listing={{ ...start, category: category.id }} isOpen={category.id === listing.category}>
                         <CategoryFace category={category} use="tile" eager={index < firstOnScreen} />
-                        <bdi className="line-clamp-2 max-w-full wrap-anywhere">{category.name}</bdi>
+                        <bdi className="line-clamp-2 max-w-full pb-0.5 wrap-anywhere">{category.name}</bdi>
                     </Tile>
                     {index < above.length && <Icon name="go" className="-mx-1 h-18 w-4.5 text-muted" />}
                 </Fragment>
