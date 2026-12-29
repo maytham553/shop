@@ -126,11 +126,20 @@ store('cat-gone', 'رابط قسم حُذف أو فرغ', 'صفحة «غير م�
 SCREENS[-1]['group'] = 'cats'
 
 
-def product(color='black', size='41', all_out=False):
+PRODUCT_LINK = 'https://shop.example/products/57?v=1'
+
+
+def heading(name, price, share=None, href=None):
+    said = {None: '', 'copied': t('product.copied', cls='said'), 'refused': notice('product.copy', icon='info', extra=f'<bdi class="tocopy" dir="ltr">{PRODUCT_LINK}</bdi>')}[share]
+    button = iconbtn('share', 'product.share', href)
+    return f'<div class="stack xs">{c(name, "h1")}<div class="priceline">{money(price, "bigprice")}{button}{said if share == "copied" else ""}</div>{said if share == "refused" else ""}</div>'
+
+
+def product(color='black', size='41', share=None):
     colors = ''.join(f'<label class="choice color"><input type="radio" name="color" value="{k}" data-pic="{IMG}/{p}.svg" data-name="{n}"{" checked" if k == color else ""}><span>{pic(p, "")}</span><span class="vh">{c(n)}</span></label>' for k, n, p in COLORS)
     sizes = ''.join(f'<label class="choice"><input type="radio" name="size" value="{s}"{" checked" if s == size else ""}{"" if STOCK[color][s] else " disabled"}><span>{c(s)}</span></label>' for s in ('41', '45'))
     name, image = next((n, p) for k, n, p in COLORS if k == color)
-    return (f'<div class="product"><img class="pic" data-picture src="{IMG}/{image}.svg" alt="" width="400" height="400"><form class="stack" data-stock=\'{json.dumps(STOCK)}\'><div class="stack xs">{c(WATCH, "h1")}{money(85000, "bigprice")}</div>'
+    return (f'<div class="product"><img class="pic" data-picture src="{IMG}/{image}.svg" alt="" width="400" height="400"><form class="stack" data-stock=\'{json.dumps(STOCK)}\'>{heading(WATCH, 85000, share, "product-copied.html")}'
             f'<div class="field"><span>{t("product.color", cls="label")} <bdi class="muted" data-color-name>{name}</bdi></span><div class="choices">{colors}</div></div>'
             f'<div class="field"><span class="label">{c("المقاس")}</span><div class="choices">{sizes}</div></div>'
             f'<div class="bar">{btn("product.add", "cart.html", "primary wide", "cart", "data-add")}</div><p class="about">{c(ABOUT)}</p></form></div>')
@@ -138,10 +147,12 @@ def product(color='black', size='41', all_out=False):
 
 def simple(g, button):
     dim = '' if g[3] else ' dim'
-    return f'<div class="product">{pic(g[1], "pic" + dim)}<div class="stack"><div class="stack xs">{c(g[0], "h1")}{money(g[2], "bigprice")}</div><div class="bar">{button}</div></div></div>'
+    return f'<div class="product">{pic(g[1], "pic" + dim)}<div class="stack">{heading(g[0], g[2])}<div class="bar">{button}</div></div></div>'
 
 
-store('product', 'منتج بلون ومقاس', 'اللون صورة، والخيار الثاني أزرار. المقاس 45 نفد من الأسود فظهر باهتاً؛ اختر الفضي وسيعود. اسم الخيار الثاني يكتبه صاحب المحل. الوصف تحت الزر.', product(), 3, back='products.html', find=False)
+store('product', 'منتج بلون ومقاس', 'اللون صورة، والخيار الثاني أزرار. المقاس 45 نفد من الأسود فظهر باهتاً؛ اختر الفضي وسيعود. اسم الخيار الثاني يكتبه صاحب المحل. الوصف تحت الزر. زر المشاركة في آخر سطر السعر، ويفتح قائمة المشاركة في الهاتف.', product(), 3, back='products.html', find=False)
+store('product-copied', 'نُسخ رابط المنتج', 'لمتصفح بلا قائمة مشاركة. السطر يختفي بعد لحظة، ولا يتحرك شيء في الصفحة.', product(share='copied'), 3, back='products.html', find=False)
+store('product-copy', 'منع المتصفح النسخ', 'يظهر الرابط نفسه ليحدده الزبون وينسخه.', product(share='refused'), 3, back='products.html', find=False)
 store('product-simple', 'منتج بلا خيارات', 'لا ألوان ولا أحجام ولا وصف، فلا يظهر مكانها شيء.', simple(GOODS[7], btn('product.add', 'cart.html', 'primary wide', 'cart', 'data-add')), 3, back='products.html', find=False)
 store('product-out', 'منتج نفد كله', 'السعر يبقى ظاهراً، والزر معطّل ويقول السبب.', simple(GOODS[8], btn('store.out', None, 'wide', None, 'disabled')), 3, back='products.html', find=False)
 store('product-missing', 'منتج محذوف', 'لمن يفتح رابطاً قديماً أو ملصق QR لمنتج حُذف.', state('box', 'product.missing', None, btn('store.all', 'products.html', 'primary')), 3, back='products.html', find=False)
