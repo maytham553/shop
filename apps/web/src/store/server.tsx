@@ -173,7 +173,9 @@ async function productPage(id: string, variantId: string | null, store: Store): 
                     picture={firstColor ? pictureAddress(siteUrl, picturesUrl, firstColor.picture) : null}
                     siteName={shop.name}
                 />
-                <ProductData product={product} shop={shop} siteUrl={siteUrl} picturesUrl={picturesUrl} />
+                {product.price > 0 && (
+                    <ProductData product={product} shop={shop} siteUrl={siteUrl} picturesUrl={picturesUrl} />
+                )}
             </>
         ),
         body: (

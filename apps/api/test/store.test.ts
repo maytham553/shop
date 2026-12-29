@@ -289,6 +289,15 @@ describe('product page', () => {
         });
     });
 
+    it('is not offered to search engines as free while its price is 0', async () => {
+        const id = await add({ price: 0 });
+        await stock(id, [1]);
+        const html = await openProduct(id);
+        expect(html).toMatch(/>IQD\s0</);
+        expect(html).toContain(`<link rel="canonical" href="${siteUrl}/products/${String(id)}"/>`);
+        expect(html).not.toContain('application/ld+json');
+    });
+
     it('describes itself when its link is shared', async () => {
         const html = await openProduct(await add({ name: 'Speaker', description: 'Loud' }));
         expect(html).toContain('<title>Speaker · Example</title>');
