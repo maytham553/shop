@@ -422,7 +422,7 @@ It was added after the plan, so its number does not follow the order. It comes b
 - A product without a description gets its own sentence, with the names of the product and the shop, for search engines and shared links. It has no price, because a link in an old chat keeps the old one.
 - A product with the price 0 has no structured data, because it would say that the product is free.
 - The first page tells search engines the shop's name, address and logo as structured data (`WebSite` and `OnlineStore`). A search and a next page do not.
-- The icon of the browser tab is a square PNG when the shop has a logo, because Google does not show an SVG. Without a logo it stays the SVG with the first letter.
+- The icon of the browser tab is a square PNG when the shop has a logo, because SVG is not in the list of formats that Google supports there. Without a logo it stays the SVG with the first letter.
 - The main picture of the product page loads before the others, and `robots.txt` also covers `/admin` without a slash at its end.
 - A short part in the guide: Google Search Console, and what to do before it.
 
