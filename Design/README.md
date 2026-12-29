@@ -92,10 +92,50 @@ The script stops if a text is missing in one language, a text is no longer used,
 - The label has no price, so it is not printed again when the price changes.
 - A USB reader types into the search field, so it needs no screen.
 
+### Categories
+
+At most 3 levels. The rules are in `Docs/PRD.md`, "Categories".
+
+**Store.** One row of picture tiles above the products. There is no list of all levels, because a small or medium shop has few categories.
+
+- The row does the whole job, so there is no second line for the chosen category:
+  - "All" is always first. It shows all products again.
+  - The open category has a dark border.
+  - A category with others inside it shows them after an arrow (`cat-1`, `cat-2`). What stands before the arrow is the way back up.
+  - A category with nothing inside keeps the row it was in, and only the border moves (`cat-one`, `cat-3`).
+- The row scrolls sideways on a phone, and wraps on a laptop so that all are seen. It is drawn for about 10 categories, and more still work.
+- Every choice is a link. JavaScript only scrolls the row to the open category.
+- The shop uploads the picture of a category, on any level. It is optional. Without one, the tile shows the first letter of the name (without "ال") on a light tone of the shop's color.
+- The picture is 72 px wide and cut to a square from the middle. A thin border keeps white pictures visible, and a picture without a background gets the grey of the tile. A name takes two lines at most. `cat-mixed` shows all of these in one row.
+- A category with no products in it or below it is not shown. A shop without categories shows `products` as it is today.
+- An old link to a category that was deleted or became empty shows "Page not found" with a button to all products (`cat-gone`).
+- The search and the category work together:
+  - Inside a category, the field says "Search this category", and the results come from it and what is below it (`cat-search`).
+  - The row stays on the results, and choosing a category keeps the text (`products-search`).
+  - Each choice is shown and cleared where it was made: the text in its field with a cross, the category in its row with "All". Clearing one keeps the other. A later filter would follow the same rule, in a row of its own with "All" first, so nothing here has to move.
+  - Nothing found inside a category (`cat-search-none`): one line, and one button that searches the whole shop for the same text.
+  - A shop without categories has the same search without the row.
+
+**Admin.** Opened from the products page, beside "Deleted products". Main role only. Both links stand above the list, because the list grows while scrolling.
+
+- Pressing a row in `cats` opens what is inside it, and the pencil edits. The number counts the products of the category and everything below it.
+- Renaming, moving and ordering are one form (`cat-edit`): the name, the category it is inside, and the category it comes after. There is no dragging, because it is hard on a phone. A category is added inside another by choosing "Inside" in the same form, so it needs no button of its own.
+- A new category goes to the end of its level. The "Inside" list shows only places that are possible: not the category itself, no place inside it, and no place that would make a fourth level. After a move the category goes to the end of its new level, so "Order" disappears as soon as "Inside" changes.
+- The picture field is the one the logo has: it uploads when chosen, and "Save" waits for it (`cat-pic-up`). An error stands in place of the hint (`cat-pic-bad`). A picture that is too large has its own text in the same place. The picture never blocks saving. The small picture also shows in the list.
+- When someone else changed the categories at the same moment, one line above the form says that nothing was saved (`cat-refused`).
+- The same name may be used in two places, but not twice in the same place.
+- Deleting, decided by the owner. Products are never deleted:
+  - No products linked (`cat-delete`): the usual question.
+  - Products linked (`cat-delete-linked`): the question says how many, and the button says what it does, "Unlink 12 products and delete". Going back leaves everything as it was, to move the products first.
+  - Categories inside it (`cat-delete-no`): refused, with a short text that says to move or delete them first.
+  - The number changed after the question was shown (`cat-delete-changed`): nothing is deleted, and the question comes again with the new number.
+
+**Product form.** The same list with search as the language. Each category has its place written under it, and search finds it by its name or by the name above it. In a shop without categories the field does not show.
+
 ### Permissions
 
 - Sales have three tabs (Orders, Products, Settings). The main role also has Reports.
-- "Users" is inside Settings, so the tabs stay at four on a phone.
+- "Users" is inside Settings and "Categories" is inside Products, so the tabs stay at four on a phone.
 - Sales see a product for reading only: no wholesale price and no buttons.
 - Both roles use the same screen. What belongs to the main role is marked `data-main` and removed for sales. In the real system the server never sends it.
 - "Sign out of all devices" is in every staff member's account, which also covers the owner losing a phone.
@@ -143,5 +183,6 @@ The script stops if a text is missing in one language, a text is no longer used,
 - Languages after Arabic and English in the list are samples to show scrolling, and have no translation. Choosing a language changes only the field. The display language is switched from the gallery.
 - The "not found" page opens from the gallery. The prototype does not stop a main-role page from being opened with `role=sales`. The server does that.
 - Nothing is saved. Every row in a list opens the example drawn for it: orders open #1042, users open "علي", and products open the watch or the charger.
+- The categories are samples. Those with others inside open "Audio", and the rest open "Watches". The pencils open one of three examples. The numbers do not match the 12 sample products.
 - Search in the prototype knows only "سماعة" and "0770". Any other word opens "No results".
 - The invoice here follows the gallery's language. In the system it uses the language of the customer pages.

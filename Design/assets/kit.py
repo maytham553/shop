@@ -13,6 +13,9 @@ USED = {'dir', 'money'}
 SCREENS = []
 
 ICONS = {
+    'grid': '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    'close': '<path d="M6 6l12 12M18 6L6 18"/>',
+    'list': '<path d="M4 7h16M4 12h16M4 17h10"/>',
     'search': '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 'cart': '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.6 12h11L21 7H6"/>',
     'back': '<path d="M15 5l-7 7 7 7"/>', 'go': '<path d="M9 5l7 7-7 7"/>', 'down': '<path d="M6 9l6 6 6-6"/>', 'plus': '<path d="M12 5v14M5 12h14"/>', 'minus': '<path d="M5 12h14"/>',
     'trash': '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 'scan': '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/>', 'orders': '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
@@ -84,7 +87,7 @@ def field(key, control, hint=None, fid=None):
 
 def text(key, fid, value='', hint=None, mode='', kind='text', ph=None, off=False, bad=None):
     if bad:
-        return f'<div class="field"><label for="{fid}">{t(key)}</label><input class="input bad" id="{fid}" inputmode="{mode}" dir="auto" aria-invalid="true" aria-describedby="{fid}-e">{t(bad, cls="sm bad-text strong")}</div>'
+        return f'<div class="field"><label for="{fid}">{t(key)}</label><input class="input bad" id="{fid}" inputmode="{mode}" value="{escape(value)}" dir="auto" aria-invalid="true" aria-describedby="{fid}-e">{t(bad, cls="sm bad-text strong")}</div>'
     return field(key, f'<input class="input" id="{fid}" type="{kind}" value="{escape(value)}" dir="auto"{f" inputmode={mode}" if mode else ""}{" disabled" if off else ""} {ta(placeholder=ph) if ph else ""}>', hint, fid)
 
 
@@ -92,15 +95,26 @@ def amount(key, fid, value='', hint=None, attr='', unit='currency'):
     return field(key, f'<div class="unit"><input class="input" id="{fid}" inputmode="numeric" value="{value}" {attr}>{t(unit, cls="u")}</div>', hint, fid)
 
 
+def picker(key, fid, options, chosen, search_key, show=None, kind='', hint=None):
+    """A select with search. options: (value, attributes, inner html, label html). show opens it on load with that text typed, only for the gallery."""
+    items = ''.join(f'<li role="option" id="{fid}-{v}" data-code="{v}" {a} aria-selected="{"true" if v == chosen else "false"}">{h}{ico("check")}</li>' for v, a, h, _ in options)
+    label = next(lab for v, _, _, lab in options if v == chosen)
+    opened = '' if show is None else f' data-show="{show}"'
+    return (f'<div class="field"><label id="{fid}-l" for="{fid}">{t(key)}</label><div class="picker" data-picker="{kind}"{opened}><input type="hidden" name="{fid}" value="{chosen}">'
+            f'<button type="button" class="input" id="{fid}" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="{fid}-l {fid}-v"><span id="{fid}-v" data-label>{label}</span>{ico("down")}</button>'
+            f'<div class="panel" hidden><div class="search">{ico("search")}<input class="input" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto" aria-expanded="true" aria-autocomplete="list" aria-controls="{fid}-o" {ta(placeholder=search_key, aria_label=search_key)}></div>'
+            f'<ul role="listbox" id="{fid}-o" aria-labelledby="{fid}-l">{items}</ul><p class="muted" role="status" hidden>{t("store.none")}</p></div></div>{t(hint, cls="hint") if hint else ""}</div>')
+
+
 def choices(name, options, checked, kind=''):
     """options: list of (value, inner html)."""
     return '<div class="choices">' + ''.join(f'<label class="choice {kind}"><input type="radio" name="{name}" value="{v}"{" checked" if v == checked else ""}><span>{h}</span></label>' for v, h in options) + '</div>'
 
 
-def search(key, value='', scan=None, route=''):
-    """route: 'pattern yes no home', only so the prototype can show the result and the no-result screens."""
+def search(key, value='', scan=None, route='', clear=None):
+    """clear: the same page without the text. route: 'pattern yes no home', only so the prototype can show the result and the no-result screens."""
     form = f'data-route="{route}"'
-    box = f'<form class="search" {form}>{ico("search")}<input class="input" type="search" name="q" dir="auto" value="{escape(value)}" {ta(placeholder=key, aria_label=key)}></form>'
+    box = f'<form class="search" {form}>{ico("search")}<input class="input" type="search" name="q" dir="auto" value="{escape(value)}" {ta(placeholder=key, aria_label=key)}>{iconbtn("close", "search.clear", clear) if clear else ""}</form>'
     return f'<div class="line">{box}{iconbtn("scan", "scan.open", scan, attr="data-from")}</div>' if scan else box
 
 
@@ -166,9 +180,9 @@ def emit(file, title, group, body, blurb, cls=''):
     SCREENS.append({'id': file, 'file': file, 'title': title, 'group': group, 'blurb': blurb})
 
 
-def store(file, title, blurb, main, count=2, q='', back=None, find=True):
+def store(file, title, blurb, main, count=2, q='', back=None, find=True, clear=None, route='products-search products-none products', key='store.search'):
     cart = iconbtn('cart', 'cart.title', 'cart.html', f'<b class="count">{count}</b>' if count else '')
-    finder = search('store.search', q, route='سماع products-search products-none products')
+    finder = search(key, q, route='لاسلك ' + route, clear=clear)
     head = (iconbtn('back', 'back', back) if back else '') + f'<a class="shop" href="products.html">{c(SHOP)}</a>' + (f'<div class="only-md grow">{finder}</div>' if find else '') + f'<span class="{"spacer" if find else "grow"}"></span>' + cart
     body = f'<header class="top"><div class="wrap">{head}</div></header><main class="wrap stack">{f"<div class=not-md>{finder}</div>" if find else ""}{main}</main>'
     emit(file, title, 'store', body, blurb, 'store')
