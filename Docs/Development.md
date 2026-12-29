@@ -50,4 +50,4 @@ The version tag `v1.2.0` on GitHub builds and publishes the image `1.2.0`, which
 
 If `deploy/compose.yaml` changed, say so in the notes of its release on GitHub, because an update does not bring it to a shop.
 
-In a fork, make the package public once after the first version, in its settings on GitHub, because a new package is private and no shop can download it. `deploy/compose.yaml` names the image of this repository, so change it there too.
+In a fork, make the package public once after the first version, in its settings on GitHub, because a new package is private and no shop can download it. `deploy/compose.yaml` names the image of this repository, and `Docs/Setup.md` downloads its files from here, so change both in the fork too.
