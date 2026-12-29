@@ -42,12 +42,88 @@ ABOUT = 'تقيس النبض وتعدّ الخطوات، وتعرض إشعارا
 
 # ── customer ───────────────────────────────────────────────────────────────────
 store('products', 'المنتجات', 'الصورة والاسم والسعر فقط. ما نفد يبقى ظاهراً وباهتاً.', tiles(GOODS), 3)
-store('products-search', 'نتيجة البحث', 'كُتبت «سماعه» بالهاء فظهرت كل السماعات. البحث يتجاهل فروق الكتابة ويقبل الخطأ البسيط.', tiles([GOODS[1], GOODS[4]]), 3, 'سماعه')
-store('products-none', 'لا نتيجة للبحث', 'جملة واحدة، وزر يعيد كل المنتجات.', state('search', 'store.none', 'store.none.body', btn('store.all', 'products.html')), 3, 'طابعة')
 store('products-loading', 'تحميل', 'الصفحة تصل جاهزة من السيرفر، فيظهر هذا عند البحث فقط.', '<div class="grid">' + '<div class="tile"><div class="pic sk"></div><div class="sk t"></div><div class="sk t" style="width:50%"></div></div>' * 10 + '</div>', 3)
 store('products-error', 'خطأ في الاتصال', 'الخطأ نفسه وزر المحاولة نفسه في كل شاشات الزبون.', state('offline', 'error.title', 'error.body', btn('retry', 'products.html', 'primary')), 3)
 store('products-empty', 'متجر بلا منتجات', 'بعد الإعداد وقبل إضافة أول منتج.', state('store', 'store.empty', 'store.empty.body'), 0, find=False)
 plain_page('store-closed', 'المتجر قبل الإعداد', 'store', 'ما يراه الزبون إذا فتح الرابط قبل أن يكمل المالك الإعداد الأول.', state('store', 'store.closed', 'store.closed.body'))
+
+
+# ── categories ─────────────────────────────────────────────────────────────────
+class Cat:
+    """A sample category. count is its own products. total adds those of the categories inside it, as the customer sees them."""
+    all = []
+
+    def __init__(self, name, count, inside=(), link=None):
+        self.name, self.count, self.inside, self.link, self.up = name, count, list(inside), link, None
+        self.id = len(Cat.all) + 1
+        Cat.all.append(self)
+        for x in self.inside:
+            x.up = self
+
+    total = property(lambda self: self.count + sum(x.total for x in self.inside))
+    path = property(lambda self: (self.up.path if self.up else []) + [self])
+
+
+EAR = Cat('سماعات أذن', 12, link=3)
+PHONES = Cat('سماعات', 0, [Cat('سماعات رأس', 1, link=3), EAR], link=2)
+AUDIO = Cat('صوتيات', 0, [PHONES, Cat('مكبّرات صوت', 1, link=2)], link=1)
+CATS = [
+    AUDIO, Cat('الهواتف والأجهزة اللوحية', 2, [Cat('هواتف ذكية', 14), Cat('أجهزة لوحية', 6), Cat('قطع غيار الهواتف والأجهزة اللوحية القديمة والحديثة', 9)]), Cat('ساعات', 5),
+    Cat('شواحن وكيابل', 1, [Cat('شواحن جدارية', 7), Cat('شواحن سيارة', 3), Cat('كيابل', 0, [Cat('USB-C', 11), Cat('كيابل HDMI وDisplayPort', 4)])]), Cat('بطاريات متنقلة', 6), Cat('حواسيب محمولة', 12), Cat('ملحقات الحواسيب', 0, [Cat('لوحات مفاتيح', 8), Cat('ماوس', 9)]),
+    *(Cat(n, q) for n, q in [('شاشات', 7), ('طابعات', 0), ('كاميرات', 4), ('حقائب', 13)]),
+]
+PRINTERS = next(x for x in CATS if x.name == 'طابعات')
+SEEN = [x for x in CATS if x.total]  # a category without products is not shown to customers
+
+
+# the picture the shop uploaded for a category. The others have none
+PICTURES = {
+    'صوتيات': 'headphones-black', 'سماعات': 'earbuds-black', 'سماعات رأس': 'headphones-blue', 'سماعات أذن': 'earbuds-white', 'مكبّرات صوت': 'speaker-blue', 'الهواتف والأجهزة اللوحية': 'phone-blue',
+    'ساعات': 'watch-black', 'شواحن وكيابل': 'charger-white', 'بطاريات متنقلة': 'powerbank-black', 'حواسيب محمولة': 'laptop-silver', 'شاشات': 'monitor-black', 'كاميرات': 'camera-black', 'حقائب': 'bag-blue',
+}
+
+
+def cat_face(x, cls=''):
+    """The picture of a category, or the first letter of its name."""
+    image = PICTURES.get(x.name)
+    letter = (x.name[2:] if x.name.startswith('ال') else x.name)[0]
+    return f'<span class="face {cls}">{pic(image, "")}</span>' if image else f'<span class="face letter {cls}" aria-hidden="true">{c(letter)}</span>'
+
+
+def shop_cats(file, title, blurb, goods, chosen=None, cats=SEEN, q='', none=''):
+    """One row: everything, the way down to the open category, then what is inside it. A category with nothing inside keeps the row it was in.
+    With q, every tile keeps the text, and the cross in the field keeps the category."""
+    def page(x): return f'cat-{x.link or (1 if x.inside else "one")}'
+    def found(x): return 'cat-search' if AUDIO in x.path else 'cat-search-none'
+    def one(href, here, face, name, cls=''): return f'<a{cls} href="{href}.html"{" aria-current=page" if here else ""}>{face}{name}</a>'
+    def tile_of(x): return one(found(x) if q else page(x), x is chosen, cat_face(x), c(x.name, 'tname'))
+    level = chosen if chosen and chosen.inside else chosen.up if chosen else None
+    row = one('products-search' if q else 'cat', not chosen, f'<span class="face">{ico("grid")}</span>', t('cats.all', cls='tname'), ' class="all"')
+    row += ''.join(tile_of(x) + ico('go') for x in level.path) if level else ''
+    row += ''.join(tile_of(x) for x in (level.inside if level else cats) if x.total)
+    home = page(chosen) if chosen else 'cat'
+    route = f'{found(chosen)} cat-search-none {home}' if chosen else 'products-search products-none cat'
+    store(file, title, blurb, f'<nav class="tiles" {ta(aria_label="cats")}>{row}</nav>{none or tiles(goods)}', 3, q, clear=f'{home}.html' if q else None, route=route, key='store.search.in' if chosen else 'store.search')
+    SCREENS[-1]['group'] = 'cats'
+
+
+SOUND = [GOODS[1], GOODS[4], GOODS[8]]
+WATCHES = next(x for x in CATS if x.name == 'ساعات')
+shop_cats('cat', 'المنتجات مع الأقسام', 'صف واحد: «الكل» ثم الأقسام. يُمرّر على الهاتف، ويظهر كله على الحاسوب. القسم الفارغ لا يظهر، والمحل بلا أقسام تبقى صفحته كما هي.', GOODS)
+shop_cats('cat-one', 'قسم مختار لا أقسام داخله', 'الصف نفسه، والإطار ينتقل إلى المختار. «الكل» تعيد كل المنتجات بضغطة.', GOODS[:1], WATCHES)
+shop_cats('cat-1', 'قسم مختار داخله أقسام', 'منتجاته وما تحته. بعد السهم ما داخله، فالنزول ضغطة.', SOUND, AUDIO)
+shop_cats('cat-2', 'المستوى الثاني', 'ما قبل السهم هو الطريق: الضغط على «صوتيات» يرجع مستوى.', SOUND[:2], PHONES)
+shop_cats('cat-3', 'المستوى الثالث', 'الصف نفسه كالثاني، والإطار وحده ينتقل.', SOUND[1:2], EAR)
+MIXED = [Cat(n, 5) for n in ('الهواتف والأجهزة اللوحية الجديدة', 'Headphones & Earbuds', 'سماعات لاسلكية', 'قطع غيار الهواتف والأجهزة اللوحية', 'ساعات ذكية', 'Phone and Tablet Replacement Parts', 'مكبّرات', 'كيابل HDMI')]
+PICTURES.update(zip((x.name for x in MIXED), ['mixed-hand', None, 'mixed-clear', None, 'mixed-dark', 'mixed-white', 'mixed-color', 'mixed-table']))
+shop_cats('cat-mixed', 'صور مختلفة وأقسام بلا صورة', 'صور من الواقع وبخلفية بيضاء وغامقة وبلا خلفية، وأسماء طويلة باللغتين. القسم بلا صورة له أول حرف من اسمه بلون المحل.', GOODS, cats=MIXED)
+WORDS = 'لاسلكيه'
+shop_cats('products-search', 'نتيجة البحث', 'كُتبت «لاسلكيه» بالهاء فظهر كل ما هو لاسلكي، لأن البحث يتجاهل فروق الكتابة. صف الأقسام باقٍ، واختيار قسم يحفظ الكلمة. علامة ✕ في الخانة تمسحها.', [GOODS[i] for i in (1, 4, 9, 10)], q=WORDS)
+shop_cats('cat-search', 'بحث داخل قسم', 'النتائج من القسم وما تحته. الكلمة في الخانة والإطار على القسم: ✕ تمسح الكلمة ويبقى القسم، و«الكل» تزيل القسم وتبقى الكلمة.', SOUND[:2], AUDIO, q=WORDS)
+shop_cats('cat-search-none', 'لا نتيجة داخل القسم', 'سطر يقول أين بحثنا، وزر يبحث عن الكلمة نفسها في المحل كله.', [], WATCHES, q=WORDS, none=state('search', 'store.none.in', None, btn('store.search.all', 'products-search.html', 'primary'), name=WATCHES.name))
+shop_cats('products-none', 'لا نتيجة في المحل كله', 'جملة واحدة، وزر يعيد كل المنتجات.', [], q='طابعة', none=state('search', 'store.none', 'store.none.body', btn('store.all', 'cat.html')))
+store('cat-gone', 'رابط قسم حُذف أو فرغ', 'صفحة «غير موجودة» نفسها، وزرها يعيد كل المنتجات.', state('search', 'missing.title', None, btn('store.all', 'cat.html', 'primary')), 3)
+SCREENS[-1]['group'] = 'cats'
 
 
 def product(color='black', size='41', all_out=False):
@@ -106,12 +182,7 @@ LANGS = [('ar', 'العربية'), ('en', 'English')] + [(code, name) for code, 
 
 def language(key, fid, show=None):
     """A select with search. show opens it when the page loads, with that text typed, only for the gallery."""
-    options = ''.join(f'<li role="option" id="{fid}-{code}" data-code="{code}" lang="{code}" aria-selected="{"true" if code == "ar" else "false"}">{c(name)}{ico("check")}</li>' for code, name in LANGS)
-    opened = '' if show is None else f' data-show="{show}"'
-    return (f'<div class="field"><label id="{fid}-l" for="{fid}">{t(key)}</label><div class="picker" data-picker{opened}><input type="hidden" name="{fid}" value="ar">'
-            f'<button type="button" class="input" id="{fid}" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="{fid}-l {fid}-v"><bdi id="{fid}-v">{LANGS[0][1]}</bdi>{ico("down")}</button>'
-            f'<div class="panel" hidden><div class="search">{ico("search")}<input class="input" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto" aria-expanded="true" aria-autocomplete="list" aria-controls="{fid}-o" {ta(placeholder="lang.search", aria_label="lang.search")}></div>'
-            f'<ul role="listbox" id="{fid}-o" aria-labelledby="{fid}-l">{options}</ul><p class="muted" role="status" hidden>{t("store.none")}</p></div></div></div>')
+    return picker(key, fid, [(code, f'lang="{code}"', c(name), c(name)) for code, name in LANGS], 'ar', 'lang.search', show, 'lang')
 
 
 CURRENCY = f'<select class="input" id="cur"><option>IQD</option><option>USD</option><option>KWD</option><option>SAR</option><option>AED</option></select>'
@@ -288,6 +359,27 @@ invoice('invoice', 'الفاتورة', 'ورقة واحدة للطباعة أو 
         [(WATCH, 'أسود · 41', 1, 85000), (CABLE, 'أسود · 2 م', 2, 5000)], 90000, c('0770 000 0000', 'num') + f'<p>{c(PLACE)}</p>', 'order.html')
 invoice('invoice-direct', 'فاتورة بيع مباشر', 'الورقة نفسها بلا بيانات زبون.', 1038, [('شاحن سريع 65W', '', 1, 18000)], 18000, '', 'order-direct-done.html')
 
+def cat_label(x): return c(' › '.join(y.name for y in x.path))
+
+
+def cat_options(cats, none, skip=None, deepest=3):
+    """Every category under its parent, with the names above it in small text. skip: a category cannot go inside itself."""
+    rows = [('0', '', f'<span>{t(none)}</span>', t(none))]
+
+    def walk(xs):
+        for x in xs:
+            if x is skip or len(x.path) > deepest:
+                continue
+            above = c(' › '.join(y.name for y in x.path[:-1]), 'sm muted') if x.up else ''
+            rows.append((str(x.id), '', f'<span class="two">{c(x.name)}{above}</span>', cat_label(x)))
+            walk(x.inside)
+    walk(cats)
+    return rows
+
+
+def product_cat(chosen=None, show=None): return picker('item.cat', 'cat', cat_options(CATS, 'item.cat.no'), str(chosen.id) if chosen else '0', 'cat.search', show)
+
+
 # ── products ───────────────────────────────────────────────────────────────────
 
 def good_row(g, i):
@@ -302,8 +394,8 @@ def stock(file, title, blurb, main, q=''):
     admin(file, title, 'products', blurb, t('nav.products', 'h1'), f'<div class="stack">{search("items.search", q, "scan-item.html", "سماع stock stock-none stock")}{main}</div>', 'products', action=btn('item.add', 'item-add.html', 'primary', 'plus', 'data-main'))
 
 
-stock('stock', 'المنتجات', 'الاسم والسعر والمتبقي. سعر الجملة وزر الإضافة ورابط المحذوفة للرئيسي.', '<ul class="rows">' + ''.join(good_row(g, i) for i, g in enumerate(GOODS)) + f'</ul><div data-main>{link("items.deleted", "stock-deleted.html", "trash")}</div>')
-as_sales('stock', 'المنتجات كما تراها المبيعات', 'products', 'للقراءة فقط: بلا سعر جملة ولا إضافة ولا محذوفة.')
+stock('stock', 'المنتجات', 'الاسم والسعر والمتبقي. سعر الجملة وزر الإضافة ورابطا الأقسام والمحذوفة للرئيسي. الرابطان فوق القائمة، لأنها تطول مع التمرير.', f'<div class="links" data-main>{link("cats", "cats.html", "list")}{link("items.deleted", "stock-deleted.html", "trash")}</div><ul class="rows">' + ''.join(good_row(g, i) for i, g in enumerate(GOODS)) + '</ul>')
+as_sales('stock', 'المنتجات كما تراها المبيعات', 'products', 'للقراءة فقط: بلا سعر جملة ولا إضافة ولا أقسام ولا محذوفة.')
 stock('stock-empty', 'لا منتجات بعد', 'أول يوم. الزر نفسه في الأعلى وهنا.', state('box', 'store.empty', None, btn('item.add', 'item-add.html', 'primary', None, 'data-main')))
 stock('stock-none', 'لا منتج بهذا الاسم', 'البحث لم يجد شيئاً.', state('search', 'store.none', 'store.none.body', btn('store.all', 'stock.html')), q='طابعة')
 admin('stock-deleted', 'المنتجات المحذوفة', 'products', 'المحذوف يختفي من المتجر والقوائم، ويعود بضغطة.', t('items.deleted', 'h1'), '<ul class="rows">' + ''.join(f'<li class="row">{pic(p, "thumb")}<div class="body">{c(n, "name")}<span class="sm muted">{c("ميثم")} · {date(d)}</span></div>{btn("restore", "stock.html", "", None)}</li>' for n, p, d in [('سماعة رأس للأطفال', 'headphones-white', '2026-12-20'), ('كيبل USB-C قصير', 'cable-white', '2026-11-03')]) + '</ul>', 'products', back='stock.html', narrow=True)
@@ -367,7 +459,7 @@ def grows(items, template, key, tag, cls):
     return f'<{tag} class="{cls}">{items}</{tag}><template>{template}</template><div>{btn(key, None, "", "plus", "data-grow")}</div>'
 
 
-def item_form(new):
+def item_form(new, cat=None):
     colors = '' if new else color_row('أسود', 'watch-black') + color_row('فضي', 'watch-silver') + color_row('وردي', 'watch-rose') + color_row('أزرق', 'watch-silver', True)
     pics = f'<div class="stack">{LOGO if new else ""}{grows(colors, color_row("", None), "item.color.add", "ul", "rows")}</div>'
     sizes = grows('' if new else value('41') + value('45') + value('49', True), value(''), 'item.value.add', 'div', 'choices')
@@ -376,13 +468,17 @@ def item_form(new):
         codes = field('item.barcode', f'<div class="line"><input class="input" id="code" inputmode="numeric">{iconbtn("scan", "scan.open", "scan-item.html", attr="data-from")}</div>', 'item.barcode.hint', 'code')
     about = '' if new else escape(ABOUT)
     more = f'<details{"" if new else " open"}><summary class="opt-title">{t("item.more")}{ico("down")}</summary><div class="stack lg">{text("item.words", "words", "" if new else "ساعات، سمارت ووتش", "item.words.hint")}{codes}</div></details>'
-    return (f'<form class="stack lg">{field("item.pictures", pics, "item.pictures.hint")}{text("item.name", "name", "" if new else WATCH)}{amount("price", "price", "" if new else "85,000", "item.price.hint")}'
+    return (f'<form class="stack lg">{field("item.pictures", pics, "item.pictures.hint")}{text("item.name", "name", "" if new else WATCH)}{amount("price", "price", "" if new else "85,000", "item.price.hint")}{cat or product_cat()}'
             f'{field("item.about", f"<textarea class={chr(34)}input{chr(34)} id={chr(34)}about{chr(34)} dir={chr(34)}auto{chr(34)}>{about}</textarea>", None, "about")}'
             f'<div class="stack">{text("item.option", "option", "" if new else "المقاس", "item.option.hint", ph="item.option.ph")}{sizes}</div>{more}<div class="bar">{btn("save", "item-new.html" if new else "item.html", "primary wide")}</div></form>')
 
 
 admin('item-add', 'إضافة منتج', 'products', 'المطلوب: صورة واسم وسعر. الباقي اختياري، ومنه الوصف، والألوان والأحجام تُضاف بزر. لا خانة كمية، لأنها تأتي من قيد الإدخال.', t('item.add', 'h1'), item_form(True), 'products', back='stock.html', narrow=True)
-admin('item-edit', 'تعديل منتج', 'products', 'كل لون صورة واسم، والضغط على الصورة يبدّلها. اللون أو المقاس المحذوف يبقى باهتاً ويُسترجع من مكانه. السعر واحد للمنتج كله.', f'<h1>{t("item.edit")}</h1>', item_form(False), 'products', back='item.html', narrow=True)
+for file, title, blurb, box in [
+    ('item-cat-open', 'اختيار القسم: القائمة مفتوحة', 'قائمة اللغة نفسها. كل قسم وتحته مكانه، فلا يلتبس اسمان متشابهان. أولها «بلا قسم». لا تظهر الخانة في محل بلا أقسام.', product_cat(show='')),
+]:
+    admin(file, title, 'products', blurb, t('item.add', 'h1'), item_form(True, box), 'products', back='stock.html', narrow=True)
+admin('item-edit', 'تعديل منتج', 'products', 'كل لون صورة واسم، والضغط على الصورة يبدّلها. اللون أو المقاس المحذوف يبقى باهتاً ويُسترجع من مكانه. السعر واحد للمنتج كله.', f'<h1>{t("item.edit")}</h1>', item_form(False, product_cat(Cat.all[[x.name for x in Cat.all].index('ساعات')])), 'products', back='item.html', narrow=True)
 
 
 def qty_rows(values, hint):
@@ -446,6 +542,82 @@ USER = lambda: f'<form class="stack lg">{c("ali@example.com", "muted")}{ROLES("s
 admin('user', 'صفحة مستخدم', 'manage', 'الدور، وتسجيل الخروج من كل الأجهزة، والحظر. لا حذف للمستخدمين، لأن أسماءهم في السجلات.', f'<h1>{c("علي")}</h1>', USER(), 'settings', back='users.html', narrow=True)
 admin('user-ban', 'تأكيد الحظر', 'manage', 'الأثر فوري، ويمكن رفعه.', f'<h1>{c("علي")}</h1>', USER(), 'settings', back='users.html', narrow=True, over=dialog('user.ban.title', 'user.ban.body', 'user.ban', 'user.html', 'user-banned.html'))
 admin('user-banned', 'مستخدم محظور', 'manage', 'لا دور يُعدّل هنا، بل رفع الحظر فقط.', f'<h1>{c("علي")}</h1>', f'<div class="stack">{c("ali@example.com", "muted")}{notice("user.banned.body", "bad", "lock")}{btn("user.unban", "user.html", "primary wide")}</div>', 'settings', back='users.html', narrow=True)
+
+def cat_rows(cats, opened=()):
+    rows = ''
+    for x in cats:
+        edit = f'<a class="iconbtn" href="{"cat-edit" if x.inside else "cat-edit-in" if x.up else "cat-edit-top"}.html" {ta(aria_label="edit", title="edit")}>{ico("edit")}</a>'
+        body = f'{cat_face(x, "small")}<span class="body">{c(x.name, "name")}{t("cats.count", cls="sm muted", n=x.total)}</span>'
+        rows += f'<li><details{" open" if x in opened else ""}><summary class="row">{body}{ico("down")}</summary><ul>{cat_rows(x.inside, opened)}</ul></details>{edit}</li>' if x.inside else f'<li><div class="row">{body}</div>{edit}</li>'
+    return rows
+
+
+CAT_NEW = lambda: btn('add', 'cat-add.html', 'primary', 'plus')
+admin('cats', 'الأقسام', 'admincats', 'من صفحة المنتجات، وللرئيسي فقط. الضغط على السطر يفتح ما داخله، والقلم يعدّل. العدد يشمل ما تحت القسم. الفارغ يظهر هنا ولا يظهر للزبون.', t('cats', 'h1'), f'<ul class="rows cattree">{cat_rows(CATS, [AUDIO, PHONES])}</ul>', 'products', back='stock.html', action=CAT_NEW(), narrow=True)
+admin('cats-empty', 'لا أقسام بعد', 'admincats', 'المتجر يعمل بلا أقسام كما هو اليوم.', t('cats', 'h1'), state('list', 'cats.none', 'cats.none.body', btn('cat.add', 'cat-add.html', 'primary')), 'products', back='stock.html', narrow=True)
+
+
+def inside(chosen=None, skip=None, show=None, room=2):
+    """room: the last level that can still hold this category with what is inside it."""
+    return picker('cat.inside', 'up', cat_options(CATS, 'cat.top', skip, room), str(chosen.id) if chosen else '0', 'cat.search', show)
+
+
+def cat_picture(image=None, wait=False, bad=None):
+    """The logo's field: empty, uploading, chosen, or an error."""
+    inner = f'<span class="face">{pic(image, "")}</span>' if image else ico('image')
+    says = t('picture.uploading' if wait else 'item.picture.change' if image else 'pick.image')
+    clear = f'<div>{btn("remove")}</div>' if image else ''
+    note = t(bad, cls='sm bad-text strong') if bad else t('cat.picture.hint', cls='hint')
+    return f'<div class="field">{t("cat.picture", cls="label")}<button type="button" class="dropzone">{inner}{says}</button>{note}{clear}</div>'
+
+
+def cat_form(name, up, after='', bad=None, back='cats.html', key='save', top='', picture=''):
+    return f'<form class="stack lg">{top}{text("cat.name", "name", name, bad=bad)}{picture or cat_picture()}{up}{after}<div class="bar">{btn(key, back, "primary wide")}</div></form>'
+
+
+def cat_order(x):
+    near = [y for y in (x.up.inside if x.up else CATS) if y is not x]
+    before = (x.up.inside if x.up else CATS).index(x)
+    options = ''.join(f'<option{attrs("cat.behind", {"name": y.name})}{" selected" if i + 1 == before else ""}>{escape(plain("cat.behind", name=y.name))}</option>' for i, y in enumerate(near))
+    return field('cat.after', f'<select class="input" id="after">{t("cat.first", "option")}{options}</select>', None, 'after').replace('class="field"', 'class="field" data-order', 1)
+
+
+def cat_edit(file, title, blurb, x, show=None, over='', top='', to=None, picture=None):
+    """to: the new place. The order field is gone then, because a moved category goes to the end."""
+    room = 2 if not x.inside else 1
+    more = f'<section class="actions rule">{btn("cat.delete", "cat-delete-no.html" if x.inside else "cat-delete-linked.html" if x.count else "cat-delete.html", "danger")}</section>'
+    admin(file, title, 'admincats', blurb, t('cat.edit', 'h1'), cat_form(x.name, inside(to or x.up, x, show, room), '' if to else cat_order(x), top=top, picture=picture or cat_picture(PICTURES.get(x.name))) + more, 'products', back='cats.html', narrow=True, over=over)
+
+
+admin('cat-add', 'إضافة قسم', 'admincats', 'اسم، وصورة لمن يريد، ومكان. الجديد يأتي في آخر مستواه.', t('cat.add', 'h1'), cat_form('', inside(), key='add'), 'products', back='cats.html', narrow=True)
+cat_edit('cat-edit', 'تعديل قسم', 'التسمية والنقل والترتيب في نموذج واحد: الاسم، وداخل أي قسم، وبعد أي قسم. بلا سحب، لأنه صعب على الهاتف.', PHONES)
+cat_edit('cat-edit-in', 'تعديل قسم في المستوى الثالث', 'النموذج نفسه.', EAR)
+cat_edit('cat-edit-top', 'تعديل قسم رئيسي', 'فارغ، فلا يظهر للزبون. الترتيب بين الأقسام الرئيسية.', PRINTERS)
+cat_edit('cat-move', 'نقل قسم', 'تظهر الأماكن الممكنة فقط: لا القسم نفسه، ولا مكان يتجاوز به العمق حدّه.', EAR, show='')
+cat_edit('cat-refused', 'نقل مرفوض', 'حين يغيّر شخصان الأقسام في اللحظة نفسها. سطر واحد فوق النموذج. «الترتيب» يختفي متى تغيّر المكان، لأن المنقول يأتي في آخر مكانه الجديد.', EAR, to=AUDIO, top=notice('cat.refused', 'bad'))
+cat_edit('cat-pic-up', 'صورة القسم: جارٍ الرفع', 'تُرفع لحظة اختيارها. الحفظ ينتظر انتهاء الرفع.', PRINTERS, picture=cat_picture(wait=True))
+cat_edit('cat-pic-bad', 'صورة القسم: خطأ', 'الخطأ مكان التلميح. للصورة الكبيرة جداً سطر آخر في المكان نفسه. القسم يُحفظ بلا صورة أيضاً.', PRINTERS, picture=cat_picture(bad='picture.unreadable'))
+admin('cat-same', 'اسم مكرر', 'admincats', 'الاسم نفسه مسموح في مكان آخر.', t('cat.add', 'h1'), cat_form('سماعات', inside(AUDIO), bad='cat.same', key='add'), 'products', back='cats.html', narrow=True)
+
+
+def cat_delete(file, title, blurb, x, back, count=None):
+    """Three answers: refused while categories are inside it, a clear agreement while products are linked, or the usual question."""
+    name, count = {'name': x.name}, count or x.count
+    changed = notice('cat.delete.changed', 'warn') if count != x.count else ''
+    if x.inside:
+        head, body, button = t('cat.delete.no', 'h2', **name), t('cat.delete.no.body', 'p', n=len(x.inside)), ''
+    elif count:
+        head, body, button = t('cat.delete.title', 'h2', **name), t('cat.delete.linked', 'p', n=count), f'<a class="btn wide danger primary" href="cats.html">{t("cat.delete.unlink", n=count)}</a>'
+    else:
+        head, body, button = t('cat.delete.title', 'h2', **name), t('cat.delete.body', 'p'), btn('cat.delete', 'cats.html', 'wide danger primary')
+    over = f'<div class="veil"><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="dt">{head.replace("<h2", "<h2 id=dt", 1)}{changed}{body}<div class="actions">{button}{btn("back", back, "wide")}</div></div></div>'
+    cat_edit(file, title, blurb, x, over=over)
+
+
+cat_delete('cat-delete', 'حذف قسم بلا منتجات', 'السؤال المعتاد.', PRINTERS, 'cat-edit-top.html')
+cat_delete('cat-delete-linked', 'حذف قسم فيه منتجات', 'الزر يقول ما يفعله: يفك الربط ثم يحذف القسم. المنتجات تبقى. من يريد نقلها أولاً يرجع.', EAR, 'cat-edit-in.html')
+cat_delete('cat-delete-no', 'حذف قسم داخله أقسام', 'لا يُحذف، ولا زر إلا الرجوع.', PHONES, 'cat-edit.html')
+cat_delete('cat-delete-changed', 'تغيّر العدد قبل الحذف', 'لم يُحذف شيء. السؤال يعود بالعدد الجديد.', EAR, 'cat-edit-in.html', 13)
 
 ACCENTS = ['1746c7', '0b6b57', 'b3261e', '9a4a00', '7a2fb5', '14161a']
 swatches = choices('accent', [(a, f'<i class="swatch" style="background:#{a}"></i>') for a in ACCENTS], '1746c7', 'sw')

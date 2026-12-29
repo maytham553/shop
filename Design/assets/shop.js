@@ -30,7 +30,7 @@
   for (const box of document.querySelectorAll('[data-picker]')) {
     const field = box.querySelector('button'), panel = box.querySelector('.panel'), input = panel.querySelector('input'), list = panel.querySelector('ul'), none = panel.querySelector('p');
     const options = [...list.children];
-    const names = options.map((o) => [simple(o.textContent), ...otherNames(o.dataset.code)]);
+    const names = options.map((o) => [simple(o.textContent), ...(box.dataset.picker === 'lang' ? otherNames(o.dataset.code) : [])]);
     const shown = () => options.filter((o) => !o.hidden);
     let at = null;
     const mark = (option) => {
@@ -65,9 +65,13 @@
     const pick = (option) => {
       options.forEach((o) => o.setAttribute('aria-selected', String(o === option)));
       box.querySelector('[type=hidden]').value = option.dataset.code;
-      field.querySelector('bdi').textContent = option.textContent;
-      field.querySelector('bdi').lang = option.lang;
+      const [name, above] = option.querySelectorAll('bdi'), label = document.createElement(name ? 'bdi' : 'span');
+      label.textContent = name ? (above ? above.textContent + ' › ' : '') + name.textContent : option.textContent;
+      if (option.lang) label.lang = option.lang;
+      field.querySelector('[data-label]').replaceChildren(label);
+      if (order) order.hidden = option.dataset.code !== first;
     };
+    const order = box.dataset.picker === '' && document.querySelector('[data-order]'), first = box.querySelector('[type=hidden]').value;
     const start = () => {
       open();
       panel.scrollIntoView({ block: 'nearest' });
@@ -125,6 +129,9 @@
   }
 
   document.querySelector('.filters [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+
+  /* the list of categories opens and closes without this: here only Escape, and the chosen one in view */
+  document.querySelector('.tiles a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
   /* quantities: cart and order */
   const total = () => {

@@ -386,3 +386,42 @@ a.boxed > .grow { font-weight: 600; }
 @media (max-width: 22rem) { .admin .rows { padding-inline: calc(var(--spacing) * 3); } .admin .row { gap: calc(var(--spacing) * 2); } .admin .rows .thumb { width: 3rem; height: 3rem; } .admin .row .btn { padding-inline: calc(var(--spacing) * 3); } .thumb.big { width: 4.5rem; height: 4.5rem; } }
 @media (max-width: 22rem) { .admin .report { padding-inline: calc(var(--spacing) * 2); } .report td { font-size: .8125rem; } }
 @media print { .admin .paper, .admin .labels { border-radius: 0; } }
+
+/* a choice in a tree: the name, and where it is */
+.two { display: grid; padding-block: calc(var(--spacing) * 2); line-height: 1.4; }
+.two bdi { justify-self: start; }
+
+/* admin: categories. The row opens what is inside, the pencil edits */
+.cattree li { position: relative; }
+.cattree summary { list-style: none; cursor: pointer; }
+.cattree summary::-webkit-details-marker { display: none; }
+.cattree details[open] > summary > .ico { transform: rotate(180deg); }
+.cattree .row { padding-inline-end: calc(var(--control) + var(--spacing)); }
+.cattree summary .ico { color: var(--color-muted); }
+.cattree li > .iconbtn { position: absolute; inset-inline-end: calc(var(--spacing) * -2); inset-block-start: calc((4.5rem - var(--control)) / 2); color: var(--color-muted); }
+.cattree ul { padding-inline-start: calc(var(--spacing) * 5); }
+.cattree ul > li { border-block-start: 1px solid var(--color-line); }
+
+.links { display: flex; flex-wrap: wrap; column-gap: calc(var(--spacing) * 6); }
+
+/* customer: categories */
+.tiles { display: flex; gap: var(--spacing); overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--spacing) * -4); padding-inline: calc(var(--spacing) * 4); }
+.tiles a { flex: none; width: 5rem; display: grid; justify-items: center; align-content: start; gap: calc(var(--spacing) * 1.5); text-align: center; font-size: .8125rem; line-height: 1.4; }
+.tiles .all, .tiles .all .face { width: 3.5rem; }
+.tiles a[aria-current] { font-weight: 600; }
+.tiles a[aria-current] .face { border: 2px solid var(--color-ink); }
+.tiles .tname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+.tiles > .ico { flex: none; width: 1.125rem; height: 4.5rem; margin-inline: calc(var(--spacing) * -1); color: var(--color-muted); }
+@media (min-width: 48rem) { .tiles { flex-wrap: wrap; row-gap: calc(var(--spacing) * 3); margin: 0; padding: 0; } }
+.face { width: 4.5rem; height: 4.5rem; border-radius: var(--radius-lg); border: 1px solid var(--color-edge); background: var(--color-fill); overflow: hidden; display: grid; place-items: center; }
+.face img { width: 100%; height: 100%; object-fit: cover; }
+.face.letter { background: var(--color-accent-soft); border-color: transparent; color: var(--color-accent); font-size: 1.75rem; font-weight: 500; line-height: 1; }
+.face.small { width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md); flex: none; }
+.face.letter.small { font-size: 1.125rem; }
+.dropzone .face { margin-block-start: calc(var(--spacing) * 3); }
+.dropzone:has(.face) { padding-block-end: calc(var(--spacing) * 3); }
+@media (max-width: 22rem) { .report th:first-child { width: 28%; } .report th:last-child { width: 40%; } }
+.search > .iconbtn { position: absolute; inset-inline-end: 0; inset-block-start: 0; }
+.search > .iconbtn .ico { position: static; }
+.search:has(> .iconbtn) .input { padding-inline-end: var(--control); }
+.search:has(> .iconbtn) input::-webkit-search-cancel-button { display: none; }
