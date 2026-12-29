@@ -17,7 +17,8 @@ export { goodsPrice } from './goods-price.ts';
 export { idParamSchema } from './ids.ts';
 export { readLabelLink, writeLabelLink } from './label-link.ts';
 export { accountLanguageSchema } from './languages.ts';
-export { listingAddress, listingQuery, listingSchema, mayBeIndexed, type Listing } from './listing.ts';
+export { listingAddress, listingQuery, mayBeIndexed } from './listing-address.ts';
+export { listingSchema, type Listing } from './listing.ts';
 export { newOrderCode } from './order-code.ts';
 export {
     newOrderSchema,
