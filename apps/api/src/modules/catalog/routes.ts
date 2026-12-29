@@ -1,9 +1,12 @@
 import {
     batchParamSchema,
     cartVariantsSchema,
+    categoryChangesSchema,
+    categoryDeletionSchema,
     countsSchema,
     idParamSchema,
     listingSchema,
+    newCategorySchema,
     newProductSchema,
     pictureUploadSchema,
     productChangesSchema,
@@ -17,10 +20,12 @@ import {
 import { Hono } from 'hono';
 import { defineHandler } from 'hono/handler';
 import type { Database } from '../../db/index.ts';
+import { savePicture } from '../../pictures/pictures.ts';
 import type { Storage } from '../../pictures/storage.ts';
 import { limitPicture } from '../../pictures/upload.ts';
 import { correctWholesale } from '../inventory/index.ts';
 import { getProduct, getProductToEdit, listDeletedProducts, listProducts, withStock } from './catalog.ts';
+import { addCategory, changeCategory, deleteCategory, listCategories } from './categories.ts';
 import { addPicture, addProduct, changeProduct, deleteProduct, restoreProduct } from './editing.ts';
 import { listHistory } from './history.ts';
 import { getPublicProduct, listCartVariants, listPublicProducts } from './public.ts';
@@ -153,6 +158,36 @@ export function mainCatalogRoutes(db: Database, storage: Storage) {
             '/:id/stock/:batchId',
             defineHandler({ param: batchParamSchema, json: wholesaleSchema })(async (c, { param, json }) => {
                 await correctWholesale(db, param.id, param.batchId, json.price, c.var.user.id);
+            }),
+        );
+}
+
+export function mainCategoryRoutes(db: Database, storage: Storage) {
+    return new Hono()
+        .get(
+            '/',
+            defineHandler(async () => ({ categories: await listCategories(db) })),
+        )
+        .post(
+            '/pictures',
+            defineHandler(limitPicture, async (c) => ({
+                picture: await savePicture(storage, 'categories', Buffer.from(await c.req.arrayBuffer())),
+            })),
+        )
+        .post(
+            '/',
+            defineHandler({ json: newCategorySchema })(async (_c, { json }) => addCategory(db, json)),
+        )
+        .put(
+            '/:id',
+            defineHandler({ param: idParamSchema, json: categoryChangesSchema })(async (_c, { param, json }) => {
+                await changeCategory(db, param.id, json);
+            }),
+        )
+        .delete(
+            '/:id',
+            defineHandler({ param: idParamSchema, query: categoryDeletionSchema })(async (_c, { param, query }) => {
+                await deleteCategory(db, param.id, query.products);
             }),
         );
 }
