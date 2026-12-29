@@ -3,6 +3,8 @@ import { Button } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
 import { usePauseAfter } from './pause.ts';
 
+const confirmed = 'confirmed';
+
 interface ConfirmDialogProps {
     readonly title: string;
     readonly body: string;
@@ -30,7 +32,10 @@ export function ConfirmDialog({ title, notice, body, confirm, onConfirm, onClose
             role="alertdialog"
             aria-labelledby={`${id}-title`}
             aria-describedby={`${id}-body`}
-            onClose={onClose}
+            onClose={({ currentTarget }) => {
+                onClose();
+                if (currentTarget.returnValue === confirmed) onConfirm?.();
+            }}
             className="mt-auto w-full max-w-none rounded-t-lg bg-paper px-4 pt-6 pb-[max(--spacing(4),env(safe-area-inset-bottom))] text-ink backdrop:bg-ink/50 md:m-auto md:w-104 md:rounded-lg md:p-6"
         >
             <form method="dialog" className="grid gap-4">
@@ -39,7 +44,7 @@ export function ConfirmDialog({ title, notice, body, confirm, onConfirm, onClose
                 <p id={`${id}-body`}>{body}</p>
                 <div className="grid gap-3">
                     {confirm && (
-                        <Button type="submit" kind="danger-primary" disabled={paused} onClick={onConfirm}>
+                        <Button type="submit" kind="danger-primary" value={confirmed} disabled={paused}>
                             {confirm}
                         </Button>
                     )}
