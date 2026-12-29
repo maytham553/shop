@@ -424,13 +424,12 @@ It was added after the plan, so its number does not follow the order. It comes b
 - The first page tells search engines the shop's name, address and logo as structured data (`WebSite` and `OnlineStore`). A search and a next page do not.
 - The icon of the browser tab is a square PNG when the shop has a logo, because SVG is not in the list of formats that Google supports there. Without a logo it stays the SVG with the first letter.
 - The main picture of the product page loads before the others, and `robots.txt` also covers `/admin` without a slash at its end.
+- An optional sentence in the settings that says what the shop sells and where, such as "Phone and laptop accessories in Baghdad". It joins the shop's name in the title of the first page, and comes first in its description. The longest is 60 characters, because Google cuts a title at the width of the screen, and the name needs room too. The first setup does not ask for it.
 - A short part in the guide: Google Search Console, and what to do before it.
-
-**Waits for the owner:** an optional sentence in the settings that says what the shop sells and where, for the title and description of the first page.
 
 **Does not include:** names in addresses, structured data for each color or size, delivery, returns, brand, barcode or ratings, a date of change in the sitemap, pictures in the sitemap, and JPEG copies for shared links. A test in WhatsApp decides the last one.
 
-**Done when:** each of these is in the HTML of a real page, no page became slower, and nothing in the data is something that the shop did not say.
+**Done when:** each of these is in the HTML of a real page, no page became slower, nothing in the data is something that the shop did not say, and a shop without the sentence has the title and description of before.
 
 ### 21. Categories
 
