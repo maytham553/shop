@@ -4,6 +4,7 @@ import { bigint, boolean, integer, pgTable, text } from 'drizzle-orm/pg-core';
 export const shopSettings = pgTable('shop_settings', {
     id: integer().primaryKey(),
     name: text().notNull(),
+    about: text(),
     language: text().notNull(),
     adminLanguage: text('admin_language').notNull(),
     currency: text().notNull(),

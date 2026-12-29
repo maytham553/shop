@@ -95,16 +95,17 @@ async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop 
     const isEmpty = products.length === 0 && !searched;
     const address = before === null ? `${siteUrl}/` : `${siteUrl}/?before=${before}`;
     const logo = shop.logo && pictureAddress(siteUrl, picturesUrl, shop.logo);
+    const title = shop.about ? `${shop.name} · ${shop.about}` : shop.name;
     return {
         status: 200,
-        title: searched ? `${searched} · ${shop.name}` : shop.name,
+        title: searched ? `${searched} · ${shop.name}` : title,
         head: searched ? (
             <HiddenHead />
         ) : (
             <>
                 <PublicHead
-                    title={shop.name}
-                    description={locale.translate('store.about')}
+                    title={title}
+                    description={aboutShop(shop.about, locale.translate('store.about'))}
                     address={address}
                     picture={logo}
                     siteName={shop.name}
@@ -118,6 +119,11 @@ async function productsPage(url: URL, { api, siteUrl, picturesUrl, locale, shop 
             </StoreFrame>
         ),
     };
+}
+
+function aboutShop(about: string | null, general: string) {
+    if (!about) return general;
+    return /[.!?؟…]$/.test(about) ? `${about} ${general}` : `${about}. ${general}`;
 }
 
 function shopDetails({ name, currency, currencyDecimals, timeZone }: Shop) {

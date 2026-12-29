@@ -21,6 +21,7 @@ const setup: ShopSetup = {
 
 const settings: ShopSettings = {
     name: 'New name',
+    about: 'Phones in Baghdad',
     language: 'en',
     adminLanguage: 'ar',
     currency: 'IQD',
@@ -80,6 +81,7 @@ describe('first setup', () => {
         expect((await setUp()).status).toBe(204);
         expect(await readShop()).toEqual({
             ...setup,
+            about: null,
             currencyDecimals: 0,
             deliveryFee: 0,
             accent: 'blue',
@@ -148,6 +150,14 @@ describe('settings', () => {
         expect(await readShop()).toMatchObject({ adminLanguage: 'ar', invoicePaper: 'receipt' });
     });
 
+    it.each([
+        [` ${'س'.repeat(60)} `, 'س'.repeat(60)],
+        ['   ', null],
+    ])('saves the sentence "%s" without the spaces around it', async (about, saved) => {
+        expect((await save({ ...settings, about })).status).toBe(204);
+        expect(await readShop()).toMatchObject({ about: saved });
+    });
+
     it('cannot be changed by sales', async () => {
         const sales = await signInAs(app, database.db, 'sales');
         await expectProblem(await sendJson(sales, 'PUT', '/api/main/settings', settings), 404, 'not_found');
@@ -162,6 +172,7 @@ describe('settings', () => {
         ['a color that is not offered', { accent: 'pink' }],
         ['a staff language that is not a code', { adminLanguage: '../en' }],
         ['a paper that is not offered', { invoicePaper: 'a5' }],
+        ['a sentence of 61 characters', { about: 'x'.repeat(61) }],
     ])('refuses %s', async (_, change) => {
         await expectProblem(await save({ ...settings, ...change }), 400, 'invalid_input');
     });

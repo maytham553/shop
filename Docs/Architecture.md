@@ -415,7 +415,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - Only `api` shares a network with `postgres`. `api` itself listens on `127.0.0.1`, and visitors come through the tunnel, where Cloudflare gives HTTPS.
 - All migrations of an update run in one transaction when `api` starts. If one fails, none stays, and the older version still opens.
 - On `SIGTERM` the API takes no new request and finishes the open ones. Docker waits 30 seconds. A sale is one transaction, so stopping never leaves half of it.
-- Pictures are processed once at upload, one after another. Four of the heaviest kind took about 800 MB one after another, and more than 2 GB together.
+- Pictures are processed once at upload, one after another. Only the small icon of the browser tab is drawn when it is asked for, in 1 to 10 ms. Four of the heaviest kind took about 800 MB one after another, and more than 2 GB together.
 - `sharp` uses one thread for a picture, because more threads give almost nothing. In the image on 15 processors, the heaviest picture took 1.7 s and 476 MB with one thread, and 3.0 s and 582 MB with the 15 it chooses by itself. A phone photo took 98 ms and 116 ms.
 - A normal 48 megapixel phone picture takes the whole `api` process to about 120 MB. The heaviest file we accept, a 60 megapixel interlaced 16-bit PNG, takes it to about 630 MB (measured on a development Mac). In the container, eight pictures sent together reached 720 MB.
 - Tried on a development Mac in a nested Docker with 2 processors and 2.5 GB without swap, which leaves 0.5 GB of the 3 GB for Ubuntu. With 50,000 orders, the heaviest pictures, the report and store pages together for 35 seconds took `api` to 511 MB and `postgres` to 145 MB. The tunnel was not running.

@@ -2,8 +2,10 @@ import { z } from './zod.ts';
 import { accentColors, type AccentColor } from './accent.ts';
 import { latinDigits } from './digits.ts';
 import { languageCodeSchema } from './languages.ts';
+import { optionalText } from './texts.ts';
 
 export const maxShopName = 80;
+export const maxShopAbout = 60;
 
 export const invoicePapers = ['a4', 'receipt'] as const;
 
@@ -31,6 +33,7 @@ export const shopSetupSchema = z.object({
 });
 
 export const shopSettingsSchema = shopSetupSchema.omit({ timeZone: true }).extend({
+    about: optionalText(maxShopAbout),
     accent: z.enum(Object.keys(accentColors) as AccentColor[]),
     deliveryFee: z.int().nonnegative(),
     cancelDays: z.int().min(0).max(999),
@@ -42,6 +45,7 @@ export type ShopSetup = z.infer<typeof shopSetupSchema>;
 export type ShopSettings = z.infer<typeof shopSettingsSchema>;
 
 export interface Shop extends ShopSetup {
+    about: string | null;
     currencyDecimals: number;
     accent: AccentColor;
     deliveryFee: number;

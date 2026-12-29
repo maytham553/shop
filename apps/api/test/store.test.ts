@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { pageSize } from '@shop/contracts';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { products } from '../src/modules/catalog/schema.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { webRoutes, type StoreServer } from '../src/web.ts';
@@ -451,6 +451,47 @@ describe('the shop', () => {
     it('has its language, direction and color in the first HTML', async () => {
         await database.db.update(shopSettings).set({ language: 'ar', accent: 'green' });
         expect(await open('/')).toContain('<html lang="ar" dir="rtl" style="--color-accent: #0b6b57">');
+    });
+
+    describe('what it sells', () => {
+        const general = 'See the products and their prices, and order on WhatsApp.';
+        const headOf = (html: string) => [
+            /<title>(.*?)<\/title>/.exec(html)?.[1],
+            /<meta property="og:title" content="(.*?)"\/>/.exec(html)?.[1],
+            /<meta name="description" content="(.*?)"\/>/.exec(html)?.[1],
+            /<meta property="og:description" content="(.*?)"\/>/.exec(html)?.[1],
+        ];
+        const sell = (about: string | null) => database.db.update(shopSettings).set({ about });
+        afterEach(() => sell(null));
+
+        it.each([
+            [null, 'Example', general],
+            ['Phones in Baghdad', 'Example · Phones in Baghdad', `Phones in Baghdad. ${general}`],
+            ['كل شيء للهاتف!', 'Example · كل شيء للهاتف!', `كل شيء للهاتف! ${general}`],
+            [
+                'شواحن USB-C <65W> & "more"',
+                'Example · شواحن USB-C &lt;65W&gt; &amp; &quot;more&quot;',
+                `شواحن USB-C &lt;65W&gt; &amp; &quot;more&quot;. ${general}`,
+            ],
+        ])('is in the title and description of the list for "%s"', async (about, title, description) => {
+            await sell(about);
+            await add();
+            for (const address of ['/', `/?before=${String(await add())}`]) {
+                expect(headOf(await open(address))).toEqual([title, title, description, description]);
+            }
+        });
+
+        it('appears nowhere else', async () => {
+            const id = await add();
+            await sell('Only for search engines');
+            const first = await open('/');
+            expect(first.replace(/<head>.*<\/head>/s, '')).not.toContain('Only for search engines');
+            expect(first).toContain('<meta property="og:site_name" content="Example"/>');
+            expect(JSON.stringify(structuredData(first))).not.toContain('Only for search engines');
+            for (const address of ['/?q=watch', '/cart', '/missing', `/products/${String(id)}`]) {
+                expect(await (await app.request(address)).text(), address).not.toContain('Only for search engines');
+            }
+        });
     });
 
     it('gives the icon a new address when the logo, the name or the color changes', async () => {

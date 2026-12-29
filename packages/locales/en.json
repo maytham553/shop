@@ -90,6 +90,8 @@
         "setup.wait.body": "The owner has to set it up first.",
         "set.shop": "Shop",
         "set.name": "Shop name",
+        "set.about": "What the shop sells (optional)",
+        "set.about.hint": "For example: Phone and laptop accessories in Baghdad. It appears in search results and when the shop's link is shared. {n} characters at most.",
         "set.phone": "WhatsApp number",
         "set.phone.hint": "Customer orders arrive here. Include the country code.",
         "set.phone.wrong": "Write the full number with the country code, such as +964 770 000 0000.",
