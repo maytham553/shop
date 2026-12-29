@@ -1,5 +1,6 @@
 import { firstLetter } from '@shop/contracts';
 import { Picture } from './picture.tsx';
+import { withoutArticle } from './without-article.ts';
 
 const letterSizes = {
     tile: 'size-18 rounded-lg text-[1.75rem] group-aria-[current]:border-2 group-aria-[current]:border-ink',
@@ -19,7 +20,7 @@ export function CategoryFace({ category: { name, picture }, use, eager }: Catego
             aria-hidden="true"
             className={`grid flex-none place-items-center border border-transparent bg-accent-soft leading-none font-medium text-accent ${letterSizes[use]}`}
         >
-            {firstLetter(name.replace(/^ال(?=.)/, ''))}
+            {firstLetter(withoutArticle(name))}
         </span>
     );
 }

@@ -1,4 +1,5 @@
 import { categoryLevels } from '@shop/contracts';
+import { withoutArticle } from '../../shared/without-article.ts';
 import { simplify } from '../search-names.ts';
 
 interface SavedCategory {
@@ -49,9 +50,7 @@ export function placesFor(tree: Category[], moved?: Category) {
 }
 
 export function searchPlaces<T extends { name: string; above: string[] }>(places: T[], typed: string) {
-    const words = simplify(typed)
-        .split(/\s+/)
-        .map((word) => word.replace(/^ال(?=.)/, ''));
+    const words = simplify(typed).split(/\s+/).map(withoutArticle);
     return places.filter(({ name, above }) => {
         const text = simplify([name, ...above].join(' '));
         return words.every((word) => text.includes(word));
