@@ -107,6 +107,7 @@ interface PickerFieldProps<T extends { code: string }> extends Items<T> {
     readonly label: string;
     readonly hint?: string;
     readonly placeholder?: string;
+    readonly showChosen?: (item: T) => ReactNode;
     readonly value: string;
     readonly onChange: (code: string) => void;
 }
@@ -117,6 +118,7 @@ export function PickerField<T extends { code: string }>({
     placeholder,
     value,
     onChange,
+    showChosen,
     ...list
 }: PickerFieldProps<T>) {
     const box = useRef<HTMLDivElement>(null);
@@ -176,7 +178,11 @@ export function PickerField<T extends { code: string }>({
                         aria-labelledby={`${control.id}-label ${control.id}-value`}
                     >
                         <span id={`${control.id}-value`}>
-                            {chosen ? list.show(chosen) : <span className="text-muted">{placeholder}</span>}
+                            {chosen ? (
+                                (showChosen ?? list.show)(chosen)
+                            ) : (
+                                <span className="text-muted">{placeholder}</span>
+                            )}
                         </span>
                         <Icon name="down" className="size-5.5 text-muted" />
                     </button>

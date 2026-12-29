@@ -13,6 +13,11 @@ const uses = {
         shape: 'aspect-square bg-fill w-full rounded-lg object-cover',
     },
     option: { sizes: '5rem', shape: 'aspect-square bg-fill w-full rounded-sm object-cover' },
+    tile: {
+        sizes: '4.5rem',
+        shape: 'size-18 rounded-lg border border-edge bg-fill object-cover group-aria-[current]:border-2 group-aria-[current]:border-ink',
+    },
+    small: { sizes: '2.75rem', shape: 'size-11 flex-none rounded-md border border-edge bg-fill object-cover' },
     logo: { sizes: '10rem', shape: 'h-16 max-w-40 object-contain' },
 };
 
@@ -20,7 +25,7 @@ interface PictureProps {
     readonly path: string;
     readonly alt: string;
     readonly use: keyof typeof uses;
-    readonly eager?: boolean;
+    readonly eager?: boolean | undefined;
 }
 
 export function Picture({ path, alt, use, eager = use === 'page' || use === 'logo' }: PictureProps) {

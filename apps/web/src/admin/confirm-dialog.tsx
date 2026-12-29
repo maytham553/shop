@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
 import { usePauseAfter } from './pause.ts';
@@ -6,12 +6,13 @@ import { usePauseAfter } from './pause.ts';
 interface ConfirmDialogProps {
     readonly title: string;
     readonly body: string;
-    readonly confirm: string;
-    readonly onConfirm: () => void;
+    readonly notice?: ReactNode;
+    readonly confirm?: string;
+    readonly onConfirm?: () => void;
     readonly onClose: () => void;
 }
 
-export function ConfirmDialog({ title, body, confirm, onConfirm, onClose }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, notice, body, confirm, onConfirm, onClose }: ConfirmDialogProps) {
     const translate = useTranslate();
     const paused = usePauseAfter();
     const id = useId();
@@ -34,11 +35,14 @@ export function ConfirmDialog({ title, body, confirm, onConfirm, onClose }: Conf
         >
             <form method="dialog" className="grid gap-4">
                 <h2 id={`${id}-title`}>{title}</h2>
+                {notice}
                 <p id={`${id}-body`}>{body}</p>
                 <div className="grid gap-3">
-                    <Button type="submit" kind="danger-primary" disabled={paused} onClick={onConfirm}>
-                        {confirm}
-                    </Button>
+                    {confirm && (
+                        <Button type="submit" kind="danger-primary" disabled={paused} onClick={onConfirm}>
+                            {confirm}
+                        </Button>
+                    )}
                     <Button type="submit" ref={back}>
                         {translate('back')}
                     </Button>

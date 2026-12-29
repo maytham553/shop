@@ -6,6 +6,9 @@ import { api, ApiError } from '../../shared/api.ts';
 import { Button } from '../../shared/button.tsx';
 import { useShop, useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
+import { CategoryField } from '../categories/category-field.tsx';
+import type { loadTree } from '../categories/load.ts';
+import { listAll, type Category } from '../categories/tree.ts';
 import { ConfirmDialog } from '../confirm-dialog.tsx';
 import { Field, inputStyle, TextField } from '../field.tsx';
 import { MoneyField } from '../money-field.tsx';
@@ -39,9 +42,10 @@ function usePictureUpload(savedId: number | undefined) {
 
 interface ProductFormProps {
     readonly product?: ProductToEdit;
+    readonly tree: Category[];
 }
 
-function ProductForm({ product }: ProductFormProps) {
+function ProductForm({ product, tree }: ProductFormProps) {
     const translate = useTranslate();
     const navigate = useNavigate();
     const { currency } = useShop();
@@ -113,6 +117,17 @@ function ProductForm({ product }: ProductFormProps) {
                         change({ price });
                     }}
                 />
+                {tree.length > 0 && (
+                    <CategoryField
+                        label={translate('item.cat')}
+                        noneText={translate('item.cat.no')}
+                        categories={listAll(tree)}
+                        value={draft.categoryId}
+                        onChange={(categoryId) => {
+                            change({ categoryId });
+                        }}
+                    />
+                )}
                 <Field label={translate('item.about')}>
                     {(control) => (
                         <textarea
@@ -202,19 +217,20 @@ function ProductForm({ product }: ProductFormProps) {
 
 export function AddProductPage() {
     const translate = useTranslate();
+    const tree = useLoaderData<typeof loadTree>();
     return (
         <Page title={translate('item.add')} back="/products" narrow>
-            <ProductForm />
+            <ProductForm tree={tree} />
         </Page>
     );
 }
 
 export function EditProductPage() {
     const translate = useTranslate();
-    const product = useLoaderData<typeof loadProductToEdit>();
+    const { product, tree } = useLoaderData<typeof loadProductToEdit>();
     return (
         <Page title={translate('item.edit')} back={`/products/${String(product.id)}`} narrow>
-            <ProductForm product={product} />
+            <ProductForm product={product} tree={tree} />
         </Page>
     );
 }

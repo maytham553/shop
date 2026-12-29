@@ -19,6 +19,7 @@ export interface ProductDraft {
     description: string;
     optionName: string;
     searchWords: string;
+    categoryId: number | null;
     colors: ColorDraft[];
     values: ValueDraft[];
     barcodes: Record<number, string>;
@@ -35,6 +36,7 @@ export const emptyDraft: ProductDraft = {
     description: '',
     optionName: '',
     searchWords: '',
+    categoryId: null,
     colors: [{ key: -1, ...emptyColor }],
     values: [],
     barcodes: {},
@@ -47,6 +49,7 @@ export function draftOf(product: ProductToEdit): ProductDraft {
         description: product.description ?? '',
         optionName: product.optionName ?? '',
         searchWords: product.searchWords ?? '',
+        categoryId: product.categoryId,
         colors: product.colors.map((color) => {
             const name = color.name ?? '';
             return { ...color, key: color.id, name, savedName: name };

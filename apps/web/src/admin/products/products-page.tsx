@@ -1,7 +1,7 @@
 import { Link, useLoaderData, useNavigate } from 'react-router';
 import { buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
-import { Icon } from '../../shared/icon.tsx';
+import { Icon, type IconName } from '../../shared/icon.tsx';
 import { Money } from '../../shared/money.tsx';
 import { PageMessage } from '../../shared/page-message.tsx';
 import { Picture } from '../../shared/picture.tsx';
@@ -67,6 +67,21 @@ function Results() {
     );
 }
 
+interface PageLinkProps {
+    readonly to: string;
+    readonly icon: IconName;
+    readonly children: string;
+}
+
+function PageLink({ to, icon, children }: PageLinkProps) {
+    return (
+        <Link to={to} className="inline-flex min-h-12 items-center gap-2 font-medium text-accent">
+            <Icon name={icon} />
+            {children}
+        </Link>
+    );
+}
+
 export function ProductsPage() {
     const translate = useTranslate();
     const isMain = useIsMain();
@@ -78,12 +93,25 @@ export function ProductsPage() {
             {translate('item.add')}
         </Link>
     );
+    const links = isMain && (
+        <div className="flex flex-wrap gap-x-6">
+            <PageLink to="/categories" icon="list">
+                {translate('cats')}
+            </PageLink>
+            <PageLink to="/products/deleted" icon="trash">
+                {translate('items.deleted')}
+            </PageLink>
+        </div>
+    );
     return (
         <Page title={translate('nav.products')} action={add}>
             {!typed && products.length === 0 ? (
-                <PageMessage icon="box" title={translate('store.empty')}>
-                    {add}
-                </PageMessage>
+                <>
+                    <PageMessage icon="box" title={translate('store.empty')}>
+                        {add}
+                    </PageMessage>
+                    {links}
+                </>
             ) : (
                 <div className="grid gap-4">
                     <div className="flex items-center gap-3">
@@ -101,18 +129,8 @@ export function ProductsPage() {
                             }}
                         />
                     </div>
+                    {links}
                     <Results />
-                </div>
-            )}
-            {isMain && (
-                <div>
-                    <Link
-                        to="/products/deleted"
-                        className="inline-flex min-h-12 items-center gap-2 font-medium text-accent"
-                    >
-                        <Icon name="trash" />
-                        {translate('items.deleted')}
-                    </Link>
                 </div>
             )}
         </Page>
