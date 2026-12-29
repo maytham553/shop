@@ -297,6 +297,14 @@ describe('product page', () => {
         expect(html).toContain(`<meta property="og:image" content="https://pictures.example/${picture(0)}/600.webp"/>`);
     });
 
+    it('names itself and the shop when it has no description', async () => {
+        const html = await openProduct(await add({ name: 'شاحن "Fast" <65W> & كيبل' }));
+        const sentence =
+            '\u2068شاحن &quot;Fast&quot; &lt;65W&gt; &amp; كيبل\u2069 from \u2068Example\u2069. Price and ordering on WhatsApp.';
+        expect(html).toContain(`<meta name="description" content="${sentence}"/>`);
+        expect(html).toContain(`<meta property="og:description" content="${sentence}"/>`);
+    });
+
     it('answers 404 for a deleted, missing or wrong product', async () => {
         const id = String(await add());
         expect((await sendJson(main, 'DELETE', `/api/main/products/${id}`)).status).toBe(204);

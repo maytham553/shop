@@ -165,7 +165,10 @@ async function productPage(id: string, variantId: string | null, store: Store): 
             <>
                 <PublicHead
                     title={product.name}
-                    description={product.description ?? locale.translate('store.about')}
+                    description={
+                        product.description ??
+                        locale.translate('store.about.product', { name: product.name, shop: shop.name })
+                    }
                     address={siteUrl + productAddress(product.id)}
                     picture={firstColor ? pictureAddress(siteUrl, picturesUrl, firstColor.picture) : null}
                     siteName={shop.name}
