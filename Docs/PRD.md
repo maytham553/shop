@@ -72,8 +72,9 @@ An optional text field. It appears on the product page and is used for search en
 - Deleted products do not count in this number, because nobody sees them. They lose the category too, so a restored one comes back without a category.
 - A deleted category cannot be restored.
 - The product form has an optional category field.
-- In the store, the categories are a filter above the products, one category at a time. Each has its own address, which search engines can read. A category does not show when it and everything below it are empty. A sold-out product counts.
+- In the store, the categories are a filter above the products, shown as picture tiles with the name under them, one category at a time. Each has its own address, which search engines can read. A category does not show when it and everything below it are empty. A sold-out product counts.
 - The search always covers the whole shop, so a customer never misses a product because of a category that was opened before.
+- A category of any level can have a picture that the shop uploads. It is optional: without one, the store shows a simple tile with the name.
 - A name is written once, like the name of a product. The same name can be used in two places, but not twice in the same place.
 
 ### Search

@@ -418,11 +418,11 @@ It was added after the plan, so its number does not follow the order. It comes b
 
 **Includes:**
 
-- The categories screen for the main role: adding, renaming, ordering, moving and deleting, on 3 levels.
+- The categories screen for the main role: adding, renaming, ordering, moving and deleting, on 3 levels, with an optional picture for each category.
 - The category field in the product form.
 - The filter in the store, with its own address for each category, its title and its line in the sitemap. The next 25 products and going back to the same place work inside a category too.
 
-**Does not include:** adding many products to a category at once, several categories for one product, pictures for categories, a filter in the admin, and sales by category.
+**Does not include:** adding many products to a category at once, several categories for one product, a filter in the admin, and sales by category.
 
 **Screens:** to be designed and approved before building.
 

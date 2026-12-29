@@ -179,7 +179,7 @@ These are hard to change after building, so no feature decides them again.
 
 ### Categories
 
-- One table in `catalog`: `categories` with name, `parent_id` (empty at the top) and position. A product has an optional `category_id`. `categoryLevels` in `contracts` is the maximum depth, 3.
+- One table in `catalog`: `categories` with name, `parent_id` (empty at the top), position and an optional `picture`. A product has an optional `category_id`. `categoryLevels` in `contracts` is the maximum depth, 3.
 - The address is `/?category=3`, and the next page is `/?category=3&before=<id>`. An unknown, deleted or empty category answers 404.
 - A recursive query gives the ids of a category and everything below it, and the list compares with them as an array: `category_id = any(array(select id from below))`. With `in (select ...)` PostgreSQL compares each product with each category one by one.
 - Measured on a development Mac with 10,000 products and 411 categories on 3 levels: a page takes 0.2 ms, and 2.1 ms for a category whose few products are the oldest. With `in` the last one takes 52 ms. So `category_id` has no index.
@@ -369,6 +369,7 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
   products/12/k7x2m9/600.webp
   products/12/k7x2m9/1200.webp
   shop/p4d8q1/600.webp          the logo
+  categories/m2v7c4/240.webp    a category's picture
   ```
 
   The database stores `products/12/k7x2m9`, and the code adds the size.
@@ -384,6 +385,8 @@ A public route starts with `/api/public/`. Every other route under `/api` needs 
 - A picture's folder has a random name and its content is never replaced. A new picture is a new folder, so pictures stay in the browser cache for long and an old version never appears.
 - The browser tab's icon is `GET /api/public/shop/icon.svg`, always an SVG: it holds the logo's 240 version, or the first letter of the name. A direct link to the logo does not work, because Chrome stretches a wide picture into a square, and an SVG used as an icon cannot load a picture from an address. So `api` reads this one picture from the storage with its own key, because Cloudflare can answer a server with a check page at the public address. The `.svg` ending lets Cloudflare keep the icon for its one day. `<ShopIcon>` puts the logo, or the color and name, in the icon's address, because browsers keep an icon for days even if it changes.
 - The picture of a deleted product stays, because restoring needs it.
+- A category's picture is uploaded when it is chosen, as the logo is, and the form saves its path. The folder does not hold the category's id, because a new category has none yet. When the picture is changed or removed, or the category is deleted, the database forgets the path and the files stay unused, as with the logo. The three versions of a photo take well under 1 MB, so we do not add deleting from the storage for them.
+- A category tile uses the 240 version, 3 to 12 kB for a photo, where 600 takes 10 to 43 kB. So its picture is at most 80 CSS pixels wide on a phone: 240 is then enough for a screen of density 3, and a wider one makes some browsers load 600. The tiles seen at opening load at once, and the others with `loading="lazy"`.
 
 ## The server
 
