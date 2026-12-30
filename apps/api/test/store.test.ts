@@ -340,6 +340,7 @@ describe('products page', () => {
         for (const page of [html, await open('/')]) {
             expect(page.match(/<script(?! type="application\/ld\+json")[^>]*>/g)).toEqual([
                 '<script type="module" src="/src/store/cart-count.ts">',
+                '<script type="module" src="/src/store/open-category.ts">',
                 '<script type="module" src="/src/store/more-products.ts">',
             ]);
         }
@@ -465,7 +466,6 @@ describe('categories', () => {
         expect(linksOf(inside)).toEqual([all, first, second]);
         expect(openTile(inside)).toBe(second);
         expect(inside).toMatch(/aria-current="page"[^>]*><span[^>]*><svg/);
-        expect(inside).toContain('</nav><script>(function showOpenCategory()');
         expect(inside).toContain(`<input type="hidden" name="category" value="${String(wireless)}"/>`);
         expect(inside).toContain('placeholder="Search this category"');
 
