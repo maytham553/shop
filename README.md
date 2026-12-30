@@ -2,11 +2,13 @@
 
 A simple, open-source system for running one small shop: a product page for customers, and a small admin for the staff. In Arabic and English.
 
-![The store on a laptop in English, and on a phone in Arabic: product pictures with names and prices](./Docs/images/store.webp)
+![The store on a laptop in English, and on a phone in Arabic: a row of categories with pictures, then products with names and prices](./Docs/images/store.webp)
 
 ## What it does
 
 - **Store:** customers search, choose a color and a size, and fill a cart. They need no account.
+- **Categories:** a row of pictures above the products, on up to three levels.
+- **Sharing:** a button on each product opens the phone's share menu, or copies the link.
 - **Orders through WhatsApp:** the cart opens WhatsApp with a ready message. The link in it fills in the order for the staff, who check it and confirm.
 - **Sales in the shop:** the same screen records a direct sale.
 - **Stock:** counted for each color and size, with the wholesale price of each batch that arrived.
@@ -26,7 +28,7 @@ A simple, open-source system for running one small shop: a product page for cust
 
 <table>
   <tr>
-    <td width="33%"><img src="./Docs/images/phone-product.webp" alt="Product page on a phone, in Arabic: a smart watch with its price, three colors and the button Add to cart"></td>
+    <td width="33%"><img src="./Docs/images/phone-product.webp" alt="Product page on a phone, in Arabic: a smart watch with its price, a share button, three colors and the button Add to cart"></td>
     <td width="33%"><img src="./Docs/images/phone-cart.webp" alt="Cart on a phone, in Arabic: three products, the delivery fee, the total and the button Buy on WhatsApp"></td>
     <td width="33%"><img src="./Docs/images/phone-order.webp" alt="New order in the admin on a phone, in Arabic: the same three products, the customer's phone and the button Confirm order"></td>
   </tr>
@@ -42,7 +44,7 @@ A simple, open-source system for running one small shop: a product page for cust
 <table>
   <tr>
     <td width="50%"><img src="./Docs/images/admin-orders.webp" alt="Orders list: new orders with their number, address, total and time, and a filter for each state"></td>
-    <td width="50%"><img src="./Docs/images/admin-products.webp" alt="Products list: picture, name, wholesale price, price and the pieces left, with a mark on what is running low"></td>
+    <td width="50%"><img src="./Docs/images/admin-products.webp" alt="Products list: picture, name, wholesale price, price and the pieces left, with a mark on what is running low, and links to the categories and the deleted products"></td>
   </tr>
   <tr>
     <td align="center">Orders</td>
