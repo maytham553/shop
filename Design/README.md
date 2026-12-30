@@ -93,11 +93,11 @@ The script stops if a text is missing in one language, a text is no longer used,
 - The label has no price, so it is not printed again when the price changes.
 - A USB reader types into the search field, so it needs no screen.
 
-### Hidden products (waiting for the owner's approval)
+### Hidden products
 
 - One checkbox in the product form, above "Optional fields" and always in sight, so nobody misses it.
 - The sign is the word "Hidden": beside the count in the product list, and beside the name on the product page (`item-hidden`). Nothing else changes for the staff.
-- The customer gets no new screen. An old link opens `product-missing`, and the cart leaves the product out without a message, as it does today with a deleted one.
+- The customer gets no new screen. An old link opens `product-missing`, and the cart leaves the product out without a message.
 - After a product is added, the text says "It can be sold once stock is added" for every product, because the old text promised it to customers.
 
 ### Services (waiting for the owner's approval)
