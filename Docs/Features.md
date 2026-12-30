@@ -488,7 +488,7 @@ It was added after the plan, so its number does not follow the order.
 
 **Adds to existing screens:** adding a service on the products page, the service in `stock` and `item`, and the price field in `order-manual`, `order-direct`, `order-delivery` and `order-edit`. They are designed before they are built.
 
-**Done when:** an order with only a service and one with a service and goods are both confirmed, edited and cancelled correctly, the stock changes only for the goods, the profit of a service is its whole price less the discount, and stock-in is refused for a service.
+**Done when:** an order with only a service and one with a service and goods are both confirmed, edited and cancelled correctly, the stock changes only for the goods, the profit of an order is its price after discount less the cost of its goods, a typed price is never lost or replaced when the lines are read again, a service without a price stops the order, and stock-in is refused for a service.
 
 ### 20. Backup and restore
 
