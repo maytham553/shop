@@ -2,16 +2,20 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>صف الأقسام: مقترح</title><link rel="stylesheet" href="../assets/shop.css">
 <style>
-/* proposal A: the way back is a line of text, the row holds only the next choices */
-.path { display: flex; align-items: center; margin-block: calc(var(--spacing) * -2); font-size: var(--text-sm); min-width: 0; }
-.path > * { flex: 0 1 auto; min-width: 2.75rem; }
-.path a, .path b { min-height: 2.75rem; display: flex; align-items: center; }
-.path a { color: var(--color-muted); }
-.path b { font-weight: 600; }
-.path bdi, .path span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.path .ico { flex: none; min-width: 0; width: 1rem; height: 1rem; margin-inline: calc(var(--spacing) * 1.5); color: var(--color-muted); }
-/* proposal B: the same row starts with a back tile and the open place, then a line */
-.tiles > .rule { flex: none; width: 1px; height: 4.5rem; margin-inline: calc(var(--spacing) * 1.5); background: var(--color-edge); }
+/* a category without a picture: the same quiet drawing for all of them, larger and lighter than the icons that are buttons */
+.face.empty { color: color-mix(in oklab, var(--color-muted) 70%, white); }
+.face.empty .ico { width: 2.25rem; height: 2.25rem; stroke-width: 1.5; }
+.face.empty.small .ico { width: 1.5rem; height: 1.5rem; }
+/* each improvement is a class on the row, so each can be taken or left alone */
+.tiles .past { width: 3.5rem; color: var(--color-muted); }
+.tiles .past .face { width: 3.5rem; }
+.tiles .past img, .tiles .past .face.empty .ico { opacity: .6; }
+.tiles > .rule { flex: none; width: 1px; height: 4.5rem; margin-inline: calc(var(--spacing) * 2); background: var(--color-edge); }
+@media (max-width: 47.99rem) {
+  .tiles.fade { padding-inline-end: 2rem; mask-image: linear-gradient(to var(--start), transparent, #000 2rem calc(100% - 1rem), transparent); -webkit-mask-image: linear-gradient(to var(--start), transparent, #000 2rem calc(100% - 1rem), transparent); }
+}
+[dir=rtl] { --start: right; }
+[dir=ltr] { --start: left; }
 /* the page that compares them, not a part of the design */
 .compare { background: var(--color-ground); padding: 1.5rem 1rem; display: grid; gap: 1.25rem; justify-items: center; }
 .compare .choices { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: center; }
@@ -19,13 +23,15 @@
 .compare .btn[aria-pressed=true] { border-color: var(--color-ink); font-weight: 600; }
 .compare .phones { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; }
 .compare section { width: 414px; max-width: 100%; }
-.compare section p { min-height: 4.75rem; color: var(--color-muted); font-size: var(--text-sm); }
+.compare .admins { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; width: 100%; }
+.compare .admins ul { background: var(--color-paper); border-radius: var(--radius-lg); padding: .5rem 1rem; }
+.compare .admins li { display: flex; align-items: center; gap: .75rem; min-height: 4rem; }
 .compare iframe { width: 100%; height: 896px; border: 1px solid var(--color-edge); background: #fff; }
 </style></head>
 <body>
 <script src="../assets/locales.js"></script>
 <script>
-/* ?v=a|b|now opens one form alone. ?cat, ?q, ?pics=all|some|none and ?lang=ar|en choose its state. Without v, all forms side by side. */
+/* ?v=new|now opens one row alone. ?on=1234 lists the improvements that are used. ?cat, ?q, ?pics=all|some|none and ?lang=ar|en choose its state. Without v, both side by side. */
 const query = new URLSearchParams(location.search);
 const lang = LOCALES[query.get('lang')] ? query.get('lang') : 'ar';
 const text = (key, name = '') => LOCALES[lang][key].replace('{name}', name);
@@ -49,6 +55,7 @@ const GOODS = [
   ['حاسوب محمول 14 بوصة', 'laptop-silver', 720000, 'laptops'], ['شاشة 24 بوصة', 'monitor-black', 165000, 'screens'], ['كاميرا رقمية', 'camera-black', 390000, 'cameras'], ['حقيبة حاسوب', 'bag-blue', 25000, 'bags'],
 ];
 const ICONS = {
+  picture: '<circle cx="8.5" cy="7.5" r="2"/><path d="M3 18.5l5.5-6 4 4 3-3 5.5 5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', go: '<path d="M9 5l7 7-7 7"/>', back: '<path d="M15 5l-7 7 7 7"/>',
   cart: '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.6 12h11L21 7H6"/>',
   grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
@@ -59,34 +66,32 @@ const address = (change) => {
   for (const [k, v] of Object.entries(change)) v ? next.set(k, v) : next.delete(k);
   return '?' + next;
 };
-const WAY = { ar: 'مكان القسم', en: 'Where you are' };
 const name = (id) => CATS[id][0];
 const up = (id) => CATS[id][1];
 const inside = (id) => Object.keys(CATS).filter((x) => up(x) === id);
 const way = (id) => (id ? [...way(up(id)), id] : []);
 
-const form = query.get('v'), pics = query.get('pics') || 'some', q = (query.get('q') || '').trim();
+const form = query.get('v'), on = form === 'new' ? query.get('on') ?? '1234' : '', pics = query.get('pics') || 'some', q = (query.get('q') || '').trim();
 const chosen = CATS[query.get('cat')] ? query.get('cat') : '';
 const place = chosen && !inside(chosen).length ? up(chosen) : chosen;
 
-/* the letter comes from the word that differs from the place: "سماعات رأس" inside "سماعات" shows ر */
-const letter = (id) => {
-  const above = up(id) ? name(up(id)).split(' ') : [];
-  return (name(id).split(' ').find((w) => !above.includes(w)) || name(id)).replace(/^ال/, '')[0];
+const face = (id, look = form) => (pics === 'all' || (pics === 'some' && CATS[id][3]) ? `<span class="face"><img src="../assets/images/${CATS[id][2]}.svg" alt="" width="400" height="400"></span>`
+  : look === 'now' ? `<span class="face letter" aria-hidden="true">${name(id).replace(/^ال/, '')[0]}</span>` : `<span class="face empty">${icon('picture')}</span>`);
+const link = (id, body, isOpen, cls = '') => `<a class="${cls}" href="${address({ cat: id })}"${isOpen ? ' aria-current="page"' : ''}>${body}</a>`;
+const tile = (id, cls) => link(id, `${face(id)}<bdi class="tname">${name(id)}</bdi>`, id === chosen, cls);
+const row = () => {
+  const above = way(place), arrow = icon('go', 'flip');
+  const past = above.map((id, i) => tile(id, on.includes('1') && id !== chosen ? 'past' : '') + (on.includes('2') && i === above.length - 1 ? '<span class="rule"></span>' : arrow)).join('');
+  const all = link('', `<span class="face">${icon('grid')}</span><span class="tname">${text('cats.all')}</span>`, !chosen, 'all');
+  return `<nav class="tiles${on.includes('4') ? ' fade' : ''}" aria-label="${text('cats')}">${all}${past}${inside(place).map((id) => tile(id)).join('')}</nav>`;
 };
-const face = (id) => (pics === 'all' || (pics === 'some' && CATS[id][3]) ? `<span class="face"><img src="../assets/images/${CATS[id][2]}.svg" alt="" width="400" height="400"></span>`
-  : `<span class="face letter" aria-hidden="true">${form === 'now' ? name(id).replace(/^ال/, '')[0] : letter(id)}</span>`);
-const link = (id, body, on = false, cls = '') => `<a class="${cls}" href="${address({ cat: id })}"${on ? ' aria-current="page"' : ''}>${body}</a>`;
-const tile = (id) => link(id, `${face(id)}<bdi class="tname">${name(id)}</bdi>`, id === chosen);
-const narrow = (id, sign, label, on) => link(id, `<span class="face">${icon(sign, 'flip')}</span><span class="tname">${label}</span>`, on, 'all');
-const next = inside(place).map(tile).join('');
-const nav = (row) => `<nav class="tiles" aria-label="${text('cats')}">${row}</nav>`;
-
-const SHAPES = {
-  a: () => (place ? `<nav class="path" aria-label="${WAY[lang]}">${link('', `<span>${text('store.all')}</span>`)}${way(place).map((x) => icon('go', 'flip') + (x === place ? `<b><bdi>${name(x)}</bdi></b>` : link(x, `<bdi>${name(x)}</bdi>`))).join('')}</nav>` : '')
-    + nav(narrow(place, 'grid', text('cats.all'), chosen === place) + next),
-  b: () => nav((place ? narrow(up(place), 'back', up(place) ? `<bdi>${name(up(place))}</bdi>` : text('cats.all')) + tile(place) + '<span class="rule"></span>' : narrow('', 'grid', text('cats.all'), !chosen)) + next),
-  now: () => nav(narrow('', 'grid', text('cats.all'), !chosen) + way(place).map((x) => tile(x) + icon('go', 'flip')).join('') + next),
+/* 3: the row stays at its start, and moves only when the open tile and the edge of the one after it do not fit */
+const settle = (nav) => {
+  const open = nav.querySelector('[aria-current]');
+  if (!on.includes('3')) return void open.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const side = document.documentElement.dir === 'rtl' ? -1 : 1, box = nav.getBoundingClientRect(), tileBox = open.getBoundingClientRect();
+  const end = side > 0 ? tileBox.right - box.left : box.right - tileBox.left;
+  nav.scrollLeft = side * Math.max(0, end + 44 - box.width);
 };
 
 const plain = (s) => s.replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
@@ -97,32 +102,31 @@ const field = text(chosen ? 'store.search.in' : 'store.search');
 const finder = `<form class="search">${icon('search')}<input class="input" type="search" name="q" dir="auto" value="${safe(q)}" placeholder="${field}" aria-label="${field}">${q ? `<a class="iconbtn" href="${address({ q: '' })}" aria-label="${text('search.clear')}">${icon('close')}</a>` : ''}</form>`;
 
 const PICS = { all: 'كلها بصور', some: 'بعضها بصور', none: 'بلا صور' }, LANGS = { ar: 'العربية', en: 'English' };
-const ABOUT = {
-  a: ['المقترح: سطر للطريق وصف للخيارات', 'السطر يقول أين أنت، وكل كلمة فيه ترجع إلى مكانها. الصف فيه فقط ما يُختار الآن. يزيد 44 بكسل داخل قسم فيه أقسام فقط.'],
-  b: ['البديل: بلاطة رجوع في الصف نفسه', 'الصف يبدأ ببلاطة رجوع ثم القسم المفتوح، ثم خط، ثم ما داخله. لا يزيد الارتفاع، لكنه يرجع خطوة واحدة فقط.'],
-  now: ['الحالي', 'للمقارنة فقط.'],
-};
+const CHANGES = ['ما مررت به أصغر وأهدأ', 'خط قبل ما تختاره الآن', 'الصف يبقى من أوله', 'حافة تتلاشى'];
+const ABOUT = { new: 'مع التحسينات', now: 'الحالي' };
 const STATES = [['', 'البداية'], ['audio', 'المستوى 1'], ['phones', 'المستوى 2'], ['head', 'المستوى 3'], ['watches', 'قسم لا أقسام داخله'], ['audio&q=لاسلكي', 'بحث داخل قسم'], ['watches&q=لاسلكي', 'بحث بلا نتيجة']];
 
-if (SHAPES[form]) {
+if (form) {
   document.body.className = 'store';
   document.body.insertAdjacentHTML('afterbegin', `<header class="top"><div class="wrap"><a class="shop" href="${address({ cat: '', q: '' })}"><bdi>محل تجريبي</bdi></a><div class="only-md grow">${finder}</div><span class="spacer"></span><a class="iconbtn" href="cart.html" aria-label="${text('cart.title')}">${icon('cart', 'flip')}<b class="count">3</b></a></div></header>
-    <main class="wrap stack"><div class="not-md">${finder}</div>${SHAPES[form]()}${goods.length ? `<div class="grid">${list}</div>` : nothing}</main>`);
+    <main class="wrap stack"><div class="not-md">${finder}</div>${row()}${goods.length ? `<div class="grid">${list}</div>` : nothing}</main>`);
   for (const f of document.querySelectorAll('.search')) f.addEventListener('submit', (e) => { e.preventDefault(); location.href = address({ q: f.q.value.trim() }); });
-  document.querySelector('.tiles [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  settle(document.querySelector('.tiles'));
 } else {
   document.documentElement.lang = 'ar';
   document.documentElement.dir = 'rtl';
-  const now = { pics, lang, state: '' };
+  const now = { pics, lang, state: 'phones' };
   const buttons = (key, all) => `<div>${all.map(([v, label]) => `<button class="btn" type="button" data-key="${key}" value="${v}" aria-pressed="${now[key] === v}">${label}</button>`).join('')}</div>`;
-  document.body.insertAdjacentHTML('afterbegin', `<main class="compare"><h1>صف الأقسام: مقترح وبديل</h1><div class="choices">${buttons('state', STATES)}${buttons('pics', Object.entries(PICS))}${buttons('lang', Object.entries(LANGS))}</div>
-    <div class="phones">${Object.entries(ABOUT).map(([v, [title, body]]) => `<section><h2>${title}</h2><p>${body}</p><iframe title="${title}" data-form="${v}"></iframe></section>`).join('')}</div></main>`);
-  const show = () => document.querySelectorAll('iframe').forEach((f) => { f.src = `cat-row.html?v=${f.dataset.form}&pics=${now.pics}&lang=${now.lang}&cat=${now.state}`; });
+  document.body.insertAdjacentHTML('afterbegin', `<main class="compare"><h1>صف الأقسام: تحسينات صغيرة</h1><div class="choices">${buttons('state', STATES)}${buttons('pics', Object.entries(PICS))}${buttons('lang', Object.entries(LANGS))}<div>${CHANGES.map((label, i) => `<label class="btn"><input type="checkbox" value="${i + 1}" checked>${i + 1}. ${label}</label>`).join('')}</div></div>
+    <div class="phones">${Object.entries(ABOUT).map(([v, title]) => `<section><h2>${title}</h2><iframe title="${title}" data-form="${v}"></iframe></section>`).join('')}</div>
+    <div class="admins">${['new', 'now'].map((v) => `<section><h2>قائمة الأقسام في الإدارة: ${v === 'new' ? 'الصورة العامة' : 'الحالي'}</h2><ul>${['audio', 'phones', 'watches', 'chargers'].map((id) => `<li>${face(id, v).replace('class="face', 'class="face small')}<bdi>${name(id)}</bdi></li>`).join('')}</ul></section>`).join('')}</div></main>`);
+  const show = () => document.querySelectorAll('iframe').forEach((f) => { f.src = `cat-row.html?v=${f.dataset.form}&pics=${now.pics}&lang=${now.lang}&on=${[...document.querySelectorAll('[type=checkbox]:checked')].map((x) => x.value).join('')}&cat=${now.state}`; });
   document.querySelectorAll('[data-key]').forEach((b) => b.addEventListener('click', () => {
     now[b.dataset.key] = b.value;
     document.querySelectorAll(`[data-key=${b.dataset.key}]`).forEach((x) => x.setAttribute('aria-pressed', x === b));
     show();
   }));
+  document.querySelectorAll('[type=checkbox]').forEach((x) => x.addEventListener('change', show));
   show();
 }
 </script></body></html>
