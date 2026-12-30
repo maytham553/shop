@@ -22,6 +22,7 @@ function product(...values: { id: number; name: string; deleted: boolean }[]) {
         optionName: 'Size',
         searchWords: null,
         categoryId: null,
+        kind: 'public' as const,
         colors: [color],
         values,
         variants: [withoutValue, with41],
@@ -58,4 +59,8 @@ describe('the variants that can take a barcode', () => {
     ])('are right for a product with %s', (_, saved, change, expected) => {
         expect(shown(saved, change)).toEqual(expected);
     });
+});
+
+it('keeps a hidden product hidden when something else is edited', () => {
+    expect(draftOf({ ...product(), kind: 'hidden' }).kind).toBe('hidden');
 });

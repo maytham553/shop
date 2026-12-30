@@ -62,6 +62,14 @@ const samples = [
             { price: 63_000, pieces: [0, 0, 0, 5, 3, 0] },
         ],
     },
+    {
+        category: null,
+        kind: 'hidden' as const,
+        name: 'شاشة هاتف 6.1 بوصة',
+        price: 55_000,
+        colors: [{ name: '', drawing: 'phone-silver' }],
+        stock: [{ price: 38_000, pieces: [4] }],
+    },
 ];
 
 interface SampleStock {
@@ -85,7 +93,8 @@ export async function addProducts(db: Database, storage: Storage, userId: number
             description: null,
             optionName: null,
             searchWords: null,
-            categoryId: categoryIds.get(category) ?? null,
+            categoryId: categoryIds.get(category ?? '') ?? null,
+            kind: 'public',
             barcode: null,
             ...sample,
             id,

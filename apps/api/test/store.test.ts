@@ -59,6 +59,7 @@ async function add(changes: { colors?: string[]; values?: string[]; [field: stri
         optionName: values.length > 0 ? 'Size' : '',
         searchWords: secrets.searchWords,
         categoryId: null,
+        kind: 'public',
         barcode: '',
         colors: colors.map((name, index) => ({ name, picture: picture(index), deleted: false })),
         values: values.map((name) => ({ name, deleted: false })),

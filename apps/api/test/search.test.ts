@@ -54,7 +54,15 @@ function color(name: string, picture: string) {
 
 async function add(product: { name: string; [field: string]: unknown }) {
     lastId += 1;
-    const plain = { description: '', optionName: '', searchWords: '', categoryId: null, barcode: '', values: [] };
+    const plain = {
+        description: '',
+        optionName: '',
+        searchWords: '',
+        categoryId: null,
+        kind: 'public',
+        barcode: '',
+        values: [],
+    };
     const colors = [color('', '0123456789ab')];
     const sent = { ...plain, id: lastId, currency: 'IQD', price: 1000, colors, ...product };
     expect((await sendJson(main, 'POST', '/api/main/products', sent)).status).toBe(204);
@@ -204,6 +212,7 @@ describe('a code from a reader', () => {
                     id,
                     name: 'Shirt',
                     price: 1000,
+                    kind: 'public',
                     picture: `products/${product}/bbbbbbbbbbbb`,
                     left: 3,
                     variant: { id: red.id, label: 'Red' },
@@ -237,6 +246,7 @@ describe('a code from a reader', () => {
             id,
             name: 'Shirt',
             price: 1000,
+            kind: 'public',
             picture: `products/${String(id)}/aaaaaaaaaaaa`,
             left: 7,
         });

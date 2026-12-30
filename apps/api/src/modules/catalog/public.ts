@@ -1,10 +1,10 @@
 import { cartLimits, type Listing } from '@shop/contracts';
-import { desc, isNull } from 'drizzle-orm';
+import { and, desc, isNull } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { readCategoryRow } from './categories.ts';
 import { countLeft, cutPage, findProduct, liveOptions, newestProducts, rowsToCut } from './catalog.ts';
-import { matchesFilters } from './filters.ts';
+import { isPublic, matchesFilters } from './filters.ts';
 import { listSaleVariants } from './sale.ts';
 import { products } from './schema.ts';
 import { findProducts, type FoundProduct } from './search.ts';
@@ -18,7 +18,7 @@ export async function listPublicProducts(db: Database, listing: Listing) {
 async function readPage(db: Database, listing: Listing) {
     const { q, before } = listing;
     const filter = matchesFilters(listing);
-    if (q) return findProducts(db, q, before, filter);
+    if (q) return findProducts(db, q, before, filter, isPublic);
     const { page, next } = cutPage(await newestProducts(db, rowsToCut, before, filter));
     return { products: page, next };
 }
@@ -39,8 +39,8 @@ async function withSoldOut(db: Database, rows: FoundProduct[]) {
 }
 
 export async function getPublicProduct(db: Database, id: number) {
-    const { name, price, description, optionName, deletedAt } = await findProduct(db, id);
-    if (deletedAt) throw new AppError('not_found');
+    const { name, price, description, optionName, kind, deletedAt } = await findProduct(db, id);
+    if (deletedAt || kind !== 'public') throw new AppError('not_found');
     const { colors, values, variants } = await liveOptions(db, id);
     return {
         id,
@@ -60,7 +60,7 @@ export async function getPublicProduct(db: Database, id: number) {
 }
 
 export async function listCartVariants(db: Database, ids: number[]) {
-    const rows = await listSaleVariants(db, ids);
+    const rows = await listSaleVariants(db, ids, isPublic);
     return rows.map(({ id, name, label, price, picture, left, deleted }) => ({
         id,
         name,
@@ -75,7 +75,7 @@ export async function listProductIds(db: Database) {
     const rows = await db
         .select({ id: products.id })
         .from(products)
-        .where(isNull(products.deletedAt))
+        .where(and(isNull(products.deletedAt), isPublic))
         .orderBy(desc(products.id));
     return rows.map(({ id }) => id);
 }

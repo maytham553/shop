@@ -90,6 +90,27 @@ An optional text field. It appears on the product page and is used for search en
 
 - Search ignores spelling differences (أ/ا, ة/ه, ى/ي, diacritics, the prefix "ال") and accepts part of a word and a small typing mistake.
 
+### Hidden products
+
+- A product can be hidden from customers with one switch in its form, and shown again in the same way. It is for goods that are sold only inside the shop, such as a phone screen.
+- Customers do not find it anywhere: not in the list, the search, a category or the sitemap. Its own link shows the same page as a deleted product. A category that holds only hidden products does not show either.
+- If it was already in a customer's cart, it leaves the cart the next time the cart opens.
+- For the staff it is an ordinary product: stock, wholesale price, labels, running low and reports do not change. Staff add it to an order by search or by scanning. A small mark in the product list and on its page says that it is hidden.
+- An order link that a customer sent before the product was hidden still opens with it, and the staff decide.
+- A picture or a preview that was already shared in a chat stays there. The system cannot remove it.
+
+### Services
+
+- A service is work that is sold, such as photocopying or a repair fee. The main role adds it with a name only.
+- It has no stock, wholesale price, colors, sizes, category, label or picture. The staff see a simple drawing in its place. Customers never see it in the store.
+- The staff member finds it by its name in the order screen and types the price of one. The quantity starts at 1. The order cannot be confirmed before the price is typed, and shows no total until then. A price of 0 is accepted, for work that is done for free.
+- The price is saved in the order, like the price of a product. It can be corrected while the order is "New". A direct sale is never "New", so a wrong one is cancelled and entered again.
+- A service appears once in an order, with one price and a quantity. Adding it a second time is not possible, because the second work may have another price. For two different repairs, the total is typed, or two services are used.
+- A service and goods can be in one order and one invoice. Nothing forces separate ones.
+- A service has no cost, so its whole price is profit. It counts in sales, and is never "running low". Paper and parts that are used for it are not counted. A part, such as a screen, is sold as a product beside the service, or the profit is too high by its cost.
+- A service has no history. The main role renames or deletes it on its own page, and the sales role sees it only in the lists.
+- A product does not become a service, or the other way round. A wrong one is deleted and added again.
+
 ### Orders
 
 - The price and name of each product are saved in the order, so old orders do not change when the product is edited.
@@ -212,7 +233,7 @@ Rules:
 - Order profit = goods price after discount − the cost of its pieces. The delivery fee is not included.
 - Shrinkage and damage is a separate line in the report, at cost: downward corrections less upward ones. So a typing mistake that was corrected disappears when the pieces return to batches of the same price. With different prices a small difference stays. The line can go below zero.
 - An upward correction is attached to the latest batch. If there is no batch, a stock-in is required.
-- This is profit on goods. Rent and salaries are not part of it.
+- This is profit on goods and services. What a service uses, rent and salaries are not part of it.
 - A price correction keeps the old price, the new price, who and when.
 
 Sources (read on 2026-12-28):

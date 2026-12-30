@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 import { api } from '../../shared/api.ts';
+import { Badge } from '../../shared/badge.tsx';
 import { Button, buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
@@ -118,7 +119,11 @@ export function ProductPage() {
     const isMain = useIsMain();
     const { product, history } = useLoaderData<typeof loadProductPage>();
     return (
-        <Page title={product.name} back={product.deleted ? '/products/deleted' : '/products'}>
+        <Page
+            title={product.name}
+            back={product.deleted ? '/products/deleted' : '/products'}
+            action={product.kind === 'hidden' && <Badge>{translate('item.hidden')}</Badge>}
+        >
             {product.deleted && (
                 <Notice tone="warn" icon="trash">
                     {translate('item.deleted')}

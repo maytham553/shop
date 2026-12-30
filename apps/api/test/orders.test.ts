@@ -52,6 +52,7 @@ function product(colors: string[]) {
         optionName: '',
         searchWords: '',
         categoryId: null,
+        kind: 'public',
         barcode: '',
         colors: colors.map((name) => ({
             name,

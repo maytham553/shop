@@ -57,6 +57,7 @@ export {
     saleVariantsSchema,
     type NewProduct,
     type ProductChanges,
+    type ProductKind,
 } from './products.ts';
 export {
     invoicePapers,

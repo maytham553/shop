@@ -63,3 +63,31 @@ export function TextField({ label, hint, error, ...input }: Readonly<TextFieldPr
         </Field>
     );
 }
+
+interface CheckFieldProps extends Pick<ComponentProps<'input'>, 'checked' | 'onChange'> {
+    readonly label: string;
+    readonly hint: string;
+}
+
+export function CheckField({ label, hint, ...input }: Readonly<CheckFieldProps>) {
+    const id = useId();
+    return (
+        <label className="flex min-h-12 cursor-pointer items-start gap-3">
+            <input
+                type="checkbox"
+                aria-labelledby={`${id}-label`}
+                aria-describedby={`${id}-note`}
+                className="size-6 flex-none cursor-pointer accent-accent"
+                {...input}
+            />
+            <span className="grid">
+                <span id={`${id}-label`} className="font-medium">
+                    {label}
+                </span>
+                <span id={`${id}-note`} className="text-sm text-muted">
+                    {hint}
+                </span>
+            </span>
+        </label>
+    );
+}
