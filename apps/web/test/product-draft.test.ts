@@ -60,3 +60,7 @@ describe('the variants that can take a barcode', () => {
         expect(shown(saved, change)).toEqual(expected);
     });
 });
+
+it('keeps a hidden product hidden when something else is edited', () => {
+    expect(draftOf({ ...product(), kind: 'hidden' }).kind).toBe('hidden');
+});
