@@ -48,7 +48,7 @@ They are not repeated in each feature:
 | 21 | Categories | 22 | nothing | |
 | 24 | Hidden products | 21 | nothing | |
 | 25 | Services | 24 | nothing | |
-| 26 | Expenses | 25 | nothing | proposed |
+| 26 | Expenses | 25 | nothing | |
 | 20 | Backup and restore | 21 | nothing | |
 
 Milestones that can be tried:
