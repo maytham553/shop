@@ -130,8 +130,13 @@
 
   document.querySelector('.filters [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
-  /* the list of categories opens and closes without this: here only Escape, and the chosen one in view */
-  document.querySelector('.tiles a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  /* the row of categories stays at its start, and moves only when the open tile and the edge of the next one do not fit */
+  const openTile = document.querySelector('.tiles a[aria-current]');
+  if (openTile) {
+    const row = openTile.parentElement, tile = openTile.getBoundingClientRect(), seen = row.getBoundingClientRect();
+    const end = root.dir === 'rtl' ? seen.right - tile.left : tile.right - seen.left;
+    row.scrollLeft = (root.dir === 'rtl' ? -1 : 1) * Math.max(0, end + 44 - seen.width);
+  }
 
   /* quantities: cart and order */
   const total = () => {
