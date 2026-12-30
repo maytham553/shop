@@ -531,6 +531,7 @@ In no final order:
 - Sales by category in the reports.
 - Labels on a roll printer and in other sizes. Today they print on A4.
 - A privacy page, edited in the settings, with a link in a place that customers reach, because the list of products loads on while they scroll: what we keep about customers (phone, address) and staff (email, history), and why. Perhaps with return rules. No terms of use for now.
+- A usual price for a service, which the staff can change at the sale.
 - Expenses, such as photocopy paper, rent and salaries, so that the report can show what is left after them. Today the profit is only on what is sold.
 - Password sign-in.
 - Electronic payment.
