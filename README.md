@@ -14,7 +14,7 @@ A simple, open-source system for running one small shop: a product page for cust
 - **Stock:** counted for each color and size, with the wholesale price of each batch that arrived.
 - **Delivery:** follow each order, and see what the delivery company still owes the shop.
 - **Paper:** invoices in A4 or as an 80 mm receipt, and QR labels for the products.
-- **Reports:** sales, profit, sales of each staff member, and what is running low.
+- **Reports:** sales, profit, expenses and what is left, for the day, the month and the year, with the sales of each staff member and what is running low.
 - **Two roles:** sales staff do not see wholesale prices, profit or reports.
 
 ## What it does not do
@@ -52,7 +52,7 @@ A simple, open-source system for running one small shop: a product page for cust
   </tr>
   <tr>
     <td><img src="./Docs/images/admin-settlement.webp" alt="Delivered orders, all selected, with the total that the delivery company owes and the button Paid"></td>
-    <td><img src="./Docs/images/admin-reports.webp" alt="Reports: sales, profit, orders and losses for today, this month and last month"></td>
+    <td><img src="./Docs/images/admin-reports.webp" alt="Reports: sales, orders, sales profit, losses, expenses and net for today, this month and last month"></td>
   </tr>
   <tr>
     <td align="center">Settling with the delivery company</td>

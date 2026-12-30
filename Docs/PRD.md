@@ -165,7 +165,7 @@ An optional text field. It appears on the product page and is used for search en
 
 - One screen on first run: customer language, default staff language, shop name, currency, WhatsApp number and logo (optional).
 - Only the owner can open it. The owner's email is in the environment variables. Customers do not see the store before setup is complete.
-- The currency locks after the first product or service is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee, the cancellation period for paid orders and the paper of the invoice.
+- The currency locks after the first product, service or expense is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee, the cancellation period for paid orders and the paper of the invoice.
 - An optional sentence in the settings says what the shop sells and where. It appears in the title and description of the store's first page: in the browser tab, in search results and in a shared link. It does not appear inside the page.
 - The browser tab shows the logo, whole and not stretched. Without a logo it shows the first letter of the shop's name on the shop color, and before the setup a plain blue square.
 - The time zone is taken from the owner's device during setup.

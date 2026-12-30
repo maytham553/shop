@@ -31,9 +31,7 @@ export function ReportTable({ title, columns, children }: ReportTableProps) {
                         ))}
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-line text-sm max-[25rem]:text-[0.8125rem] max-[22rem]:text-xs md:text-base">
-                    {children}
-                </tbody>
+                <tbody className="divide-y divide-line text-[min(0.875rem,3.4vw)] md:text-base">{children}</tbody>
             </table>
         </div>
     );
@@ -60,7 +58,7 @@ export function ReportRow({ name, values, money = true, result = false }: Report
             {values.map((value, index) => (
                 <td
                     key={index}
-                    className={`py-3 text-end tabular-nums ${index === 0 ? 'font-semibold md:text-lg' : later} ${line}`}
+                    className={`py-3 text-end tabular-nums max-md:tracking-tight ${index === 0 ? 'font-semibold md:text-lg' : later} ${line}`}
                 >
                     {money ? <Money amount={value} style="decimal" /> : value.toLocaleString('en-US')}
                 </td>
