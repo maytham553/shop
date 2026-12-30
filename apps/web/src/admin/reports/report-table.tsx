@@ -1,38 +1,37 @@
 import type { ReactNode } from 'react';
 import { useLocale, useShop, useTranslate } from '../../shared/context.tsx';
+import type { TextKey } from '../../shared/locale.ts';
 import { currencySymbol, Money } from '../../shared/money.tsx';
 
 interface ReportTableProps {
     readonly title: string;
+    readonly columns: readonly TextKey[];
     readonly children: ReactNode;
 }
 
-export function ReportTable({ title, children }: ReportTableProps) {
+export function ReportTable({ title, columns, children }: ReportTableProps) {
     const translate = useTranslate();
     const { language } = useLocale();
     const currency = currencySymbol(language, useShop());
     return (
         <div className="rounded-lg bg-paper px-4 py-2 max-[22rem]:px-2 md:px-6">
             <table className="w-full table-fixed">
-                <thead className="text-sm text-muted">
+                <thead className="text-sm text-muted max-[22rem]:text-xs">
                     <tr>
-                        <th scope="col" className="w-[19%] py-2.5 text-start font-normal">
+                        <th
+                            scope="col"
+                            className={`py-2.5 text-start font-normal ${columns.length === 2 ? 'w-[34%]' : 'w-[22%] md:w-[26%]'}`}
+                        >
                             {title} <bdi>({currency})</bdi>
                         </th>
-                        <th scope="col" className="py-2.5 ps-3 text-end font-normal">
-                            {translate('rep.today')}
-                        </th>
-                        <th scope="col" className="py-2.5 ps-3 text-end font-normal">
-                            {translate('rep.month')}
-                        </th>
-                        <th scope="col" className="py-2.5 ps-3 text-end font-normal">
-                            {translate('rep.last')}
-                        </th>
+                        {columns.map((column) => (
+                            <th key={column} scope="col" className="py-2.5 ps-2 text-end font-normal">
+                                {translate(column)}
+                            </th>
+                        ))}
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-line text-[0.9375rem] max-[25rem]:text-[0.8125rem] md:text-base">
-                    {children}
-                </tbody>
+                <tbody className="divide-y divide-line text-[min(0.875rem,3.5vw)] md:text-base">{children}</tbody>
             </table>
         </div>
     );
@@ -40,38 +39,30 @@ export function ReportTable({ title, children }: ReportTableProps) {
 
 interface ReportRowProps {
     readonly name: ReactNode;
-    readonly today: ReactNode;
-    readonly month: ReactNode;
-    readonly lastMonth: ReactNode;
+    readonly values: readonly number[];
+    readonly money?: boolean;
+    readonly result?: boolean;
 }
 
-export function ReportRow({ name, today, month, lastMonth }: ReportRowProps) {
+export function ReportRow({ name, values, money = true, result = false }: ReportRowProps) {
+    const line = result ? 'border-t border-muted' : '';
+    const later = result ? 'font-semibold' : 'text-muted';
     return (
         <tr>
-            <th scope="row" className="py-3 text-start font-normal wrap-anywhere">
+            <th
+                scope="row"
+                className={`py-3 text-start wrap-anywhere ${result ? 'font-semibold' : 'font-normal'} ${line}`}
+            >
                 {name}
             </th>
-            <td className="py-3 text-end font-semibold tabular-nums md:text-lg">{today}</td>
-            <td className="py-3 text-end text-muted tabular-nums">{month}</td>
-            <td className="py-3 text-end text-muted tabular-nums">{lastMonth}</td>
+            {values.map((value, index) => (
+                <td
+                    key={index}
+                    className={`py-3 text-end tabular-nums max-md:tracking-tight ${index === 0 ? 'font-semibold md:text-lg' : later} ${line}`}
+                >
+                    {money ? <Money amount={value} style="decimal" /> : value.toLocaleString('en-US')}
+                </td>
+            ))}
         </tr>
-    );
-}
-
-interface AmountRowProps {
-    readonly name: ReactNode;
-    readonly today: number;
-    readonly month: number;
-    readonly lastMonth: number;
-}
-
-export function AmountRow({ name, today, month, lastMonth }: AmountRowProps) {
-    return (
-        <ReportRow
-            name={name}
-            today={<Money amount={today} style="decimal" />}
-            month={<Money amount={month} style="decimal" />}
-            lastMonth={<Money amount={lastMonth} style="decimal" />}
-        />
     );
 }

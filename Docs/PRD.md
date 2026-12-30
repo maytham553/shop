@@ -143,7 +143,7 @@ An optional text field. It appears on the product page and is used for search en
 | Orders and confirming them | Yes | Yes |
 | Seeing products and quantities | Yes | Yes |
 | Editing products and prices | No | Yes |
-| Reports | No | Yes |
+| Reports and expenses | No | Yes |
 | Settling with the delivery company | No | Yes |
 | Users | No | Yes |
 
@@ -165,7 +165,7 @@ An optional text field. It appears on the product page and is used for search en
 
 - One screen on first run: customer language, default staff language, shop name, currency, WhatsApp number and logo (optional).
 - Only the owner can open it. The owner's email is in the environment variables. Customers do not see the store before setup is complete.
-- The currency locks after the first product or service is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee, the cancellation period for paid orders and the paper of the invoice.
+- The currency locks after the first product, service or expense is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee, the cancellation period for paid orders and the paper of the invoice.
 - An optional sentence in the settings says what the shop sells and where. It appears in the title and description of the store's first page: in the browser tab, in search results and in a shared link. It does not appear inside the page.
 - The browser tab shows the logo, whole and not stretched. Without a logo it shows the first letter of the shop's name on the shop color, and before the setup a plain blue square.
 - The time zone is taken from the owner's device during setup.
@@ -195,7 +195,7 @@ Supported for stock-in, invoices and more.
 
 ### Reports
 
-One page: today, this month and last month, sales per staff member, and what is running low. More can be added later.
+One page: today, this month and last month, this year and last year, sales per staff member, and what is running low. More can be added later.
 
 ### Building rules
 
@@ -233,7 +233,7 @@ Rules:
 - Order profit = goods price after discount − the cost of its pieces. The delivery fee is not included.
 - Shrinkage and damage is a separate line in the report, at cost: downward corrections less upward ones. So a typing mistake that was corrected disappears when the pieces return to batches of the same price. With different prices a small difference stays. The line can go below zero.
 - An upward correction is attached to the latest batch. If there is no batch, a stock-in is required.
-- This is profit on goods and services. What a service uses, rent and salaries are not part of it.
+- This is profit on goods and services. What a service uses, rent and salaries are expenses, which come after it in the report.
 - A price correction keeps the old price, the new price, who and when.
 
 Sources (read on 2026-12-28):
@@ -244,6 +244,16 @@ Sources (read on 2026-12-28):
 - ERPNext supports both methods and compares them: [FIFO and Moving Average](https://docs.frappe.io/erpnext/fifo-and-moving-average).
 
 Only the main role sees the wholesale price and profit.
+
+### Expenses
+
+- An expense is money the shop pays that is not for goods: rent, a salary, paper, ink. It has an amount, what it was for, and the day it was paid. The day starts as today. It can be earlier, and never later.
+- It counts whole on that day, also for a large purchase that lasts for months. So one month can look worse and the next ones better, and the year is close to right.
+- The report shows sales profit, losses, expenses, and what is left: **net = sales profit − losses − expenses**. It can go below zero. It shows today, this month and last month, and also this year and last year.
+- A wrong expense is cancelled and entered again, never edited. It leaves the sum of its own day, and stays in the list with who cancelled it and when.
+- Only the main role sees, adds and cancels expenses.
+- Not an expense: goods that are entered as stock, the fee that the customer pays to the delivery company, and money the owner takes for himself. A part bought for one repair is either stock or an expense, never both.
+- The net is not the money in the drawer. Goods that are not sold yet are not in it, and neither is what the delivery company still owes.
 
 ### Search
 

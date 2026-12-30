@@ -350,15 +350,18 @@ a.camera { display: block; }
 /* the confirm bar stays in view while the products above are read */
 @media (max-width: 63.99rem) { .split > form.side:not(.noprint) { display: contents; } }
 .report { table-layout: fixed; }
-.report th:first-child { width: 22%; }
-.report th:last-child { width: 43%; }
-@media (max-width: 47.99rem) { .report td { font-size: .9375rem; } }
+.report th { padding-inline: calc(var(--spacing) * 2) 0; white-space: normal; }
+.report th:first-child { width: 22%; padding-inline: 0; }
+.report:not(:has(th:nth-child(4))) th:first-child { width: 34%; }
+.report td { font-size: .875rem; }
+.report td:first-child { overflow-wrap: anywhere; }
+@media (max-width: 25rem) { .report td { font-size: .8125rem; } }
 .split:not(:has(> .side)) { max-width: 45rem; }
-.report th:nth-child(2), .report td:nth-child(2) { padding-inline: 0; }
-.report td { padding-block: calc(var(--spacing) * 3); }
-.report td:last-child { font-weight: 400; color: var(--color-muted); }  /* today is read first, the month stands behind it */
+.report td { padding-block: calc(var(--spacing) * 3); padding-inline: 0; }
+.report td:nth-child(2) { font-weight: 600; }
+.report td:nth-child(n+3) { color: var(--color-muted); }
 .report + .hint { margin-block-start: calc(var(--spacing) * 3); padding-inline: calc(var(--spacing) * 4); }
-@media (min-width: 48rem) { .report td:nth-child(2) { font-size: var(--text-lg); } }
+@media (min-width: 48rem) { .report th:first-child { width: 26%; } .report td { font-size: 1rem; } .report td:nth-child(2) { font-size: var(--text-lg); } }
 .about { color: var(--color-muted); white-space: pre-line; margin-block-start: calc(var(--spacing) * 2); }
 
 /* settlement with the delivery company */
@@ -389,7 +392,7 @@ a.boxed > .grow { font-weight: 600; }
 }
 .line:has(> .big) .total { font-size: var(--text-lg); }
 @media (max-width: 22rem) { .admin .rows { padding-inline: calc(var(--spacing) * 3); } .admin .row { gap: calc(var(--spacing) * 2); } .admin .rows .thumb { width: 3rem; height: 3rem; } .admin .row .btn { padding-inline: calc(var(--spacing) * 3); } .thumb.big { width: 4.5rem; height: 4.5rem; } }
-@media (max-width: 22rem) { .admin .report { padding-inline: calc(var(--spacing) * 2); } .report td { font-size: .8125rem; } }
+@media (max-width: 22rem) { .admin .report { padding-inline: calc(var(--spacing) * 2); } .report td { font-size: .75rem; } }
 @media print { .admin .paper, .admin .labels { border-radius: 0; } }
 
 /* a choice in a tree: the name, and where it is */
@@ -432,7 +435,6 @@ a.boxed > .grow { font-weight: 600; }
 .face.empty.small .ico { width: 1.5rem; height: 1.5rem; }
 .dropzone .face { margin-block-start: calc(var(--spacing) * 3); }
 .dropzone:has(.face) { padding-block-end: calc(var(--spacing) * 3); }
-@media (max-width: 22rem) { .report th:first-child { width: 28%; } .report th:last-child { width: 40%; } }
 .search > .iconbtn { position: absolute; inset-inline-end: 0; inset-block-start: 0; }
 .search > .iconbtn .ico { position: static; }
 .search:has(> .iconbtn) .input { padding-inline-end: var(--control); }
@@ -451,3 +453,11 @@ a.boxed > .grow { font-weight: 600; }
 .title:has(> .adds) { flex-wrap: wrap; }  /* only when a language is too long for the line, instead of cutting the title */
 .title > h1:has(+ .adds) { flex: 1 0 auto; }
 @media (max-width: 25rem) { .adds .btn { padding-inline: calc(var(--spacing) * 2); } .adds .ico { width: 1rem; height: 1rem; } }
+.report .net td { font-weight: 600; color: var(--color-ink); border-block-start: 1px solid var(--color-muted); }
+.pair { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--spacing) * 3); }
+input[type=date] { appearance: none; min-width: 0; font-variant-numeric: tabular-nums; }
+.expense .iconbtn { color: var(--color-muted); margin-inline-end: calc(var(--spacing) * -3); }
+.expense > .strong { flex: none; }
+.expense.off .name, .expense.off > .num { color: var(--color-muted); font-weight: 400; text-decoration: line-through; }
+@media (max-width: 22rem) { input[type=date] { padding-inline: calc(var(--spacing) * 2); } }
+@media (max-width: 22rem) { .report th { font-size: .75rem; } }

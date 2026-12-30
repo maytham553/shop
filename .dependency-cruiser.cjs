@@ -6,7 +6,8 @@ const allowedImports = {
     inventory: [],
     catalog: ['inventory', 'settings', 'users'],
     orders: ['catalog', 'inventory', 'settings', 'users'],
-    reports: ['catalog', 'inventory', 'orders', 'settings', 'users'],
+    expenses: ['settings', 'users'],
+    reports: ['catalog', 'expenses', 'inventory', 'orders', 'settings', 'users'],
     auth: ['users'],
 };
 

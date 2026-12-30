@@ -1,6 +1,7 @@
 import { useLoaderData } from 'react-router';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
+import type { TextKey } from '../../shared/locale.ts';
 import { Money } from '../../shared/money.tsx';
 import { Picture } from '../../shared/picture.tsx';
 import { LongRows } from '../long-rows.tsx';
@@ -8,43 +9,48 @@ import { Page } from '../page.tsx';
 import { Left } from '../products/left.tsx';
 import { Row, Rows } from '../rows.tsx';
 import { loadLow, type loadReport } from './load.ts';
-import { AmountRow, ReportRow, ReportTable } from './report-table.tsx';
+import { ReportRow, ReportTable } from './report-table.tsx';
+
+const months = ['rep.today', 'rep.month', 'rep.last'] as const;
+
+type Period = Awaited<ReturnType<typeof loadReport>>['today'];
+
+interface SumsProps {
+    readonly title: string;
+    readonly columns: readonly TextKey[];
+    readonly periods: readonly Period[];
+}
+
+function Sums({ title, columns, periods }: SumsProps) {
+    const translate = useTranslate();
+    const valuesOf = (key: keyof Period) => periods.map((period) => period[key]);
+    return (
+        <ReportTable title={title} columns={columns}>
+            <ReportRow name={translate('rep.sales')} values={valuesOf('sales')} />
+            <ReportRow name={translate('nav.orders')} values={valuesOf('orders')} money={false} />
+            <ReportRow name={translate('rep.profit')} values={valuesOf('profit')} />
+            <ReportRow name={translate('rep.lost')} values={valuesOf('losses')} />
+            <ReportRow name={translate('exp')} values={valuesOf('expenses')} />
+            <ReportRow name={translate('rep.net')} values={valuesOf('net')} result />
+        </ReportTable>
+    );
+}
 
 export function ReportsPage() {
     const translate = useTranslate();
-    const { today, month, lastMonth, owed, staff, low } = useLoaderData<typeof loadReport>();
+    const { today, month, lastMonth, year, lastYear, owed, staff, low } = useLoaderData<typeof loadReport>();
     return (
         <Page title={translate('nav.reports')} narrow>
             <section>
-                <ReportTable title={translate('rep.summary')}>
-                    <AmountRow
-                        name={translate('rep.sales')}
-                        today={today.sales}
-                        month={month.sales}
-                        lastMonth={lastMonth.sales}
-                    />
-                    <AmountRow
-                        name={translate('profit')}
-                        today={today.profit}
-                        month={month.profit}
-                        lastMonth={lastMonth.profit}
-                    />
-                    <ReportRow
-                        name={translate('nav.orders')}
-                        today={today.orders}
-                        month={month.orders}
-                        lastMonth={lastMonth.orders}
-                    />
-                    <AmountRow
-                        name={translate('rep.lost')}
-                        today={today.losses}
-                        month={month.losses}
-                        lastMonth={lastMonth.losses}
-                    />
-                </ReportTable>
+                <Sums title={translate('rep.summary')} columns={months} periods={[today, month, lastMonth]} />
                 <p className="mt-3 px-4 text-sm text-muted md:px-6">{translate('rep.nofee')}</p>
             </section>
             <Rows>
+                <Row
+                    to="/expenses"
+                    title={translate('exp')}
+                    action={<Icon name="go" className="size-5.5 text-muted" />}
+                />
                 <Row
                     to="/orders?state=delivered"
                     title={translate('settle.owed')}
@@ -52,15 +58,14 @@ export function ReportsPage() {
                     action={<Icon name="go" className="size-5.5 text-muted" />}
                 />
             </Rows>
+            <Sums title={translate('rep.years')} columns={['rep.year', 'rep.year.last']} periods={[year, lastYear]} />
             {staff.length > 0 && (
-                <ReportTable title={translate('rep.staff')}>
+                <ReportTable title={translate('rep.staff')} columns={months}>
                     {staff.map((person) => (
-                        <AmountRow
+                        <ReportRow
                             key={person.id}
                             name={<bdi>{person.name}</bdi>}
-                            today={person.today}
-                            month={person.month}
-                            lastMonth={person.lastMonth}
+                            values={[person.today, person.month, person.lastMonth]}
                         />
                     ))}
                 </ReportTable>

@@ -2,6 +2,8 @@ import type { Role } from '@shop/contracts';
 import { CategoriesPage } from './categories/categories-page.tsx';
 import { AddCategoryPage, EditCategoryPage } from './categories/category-form.tsx';
 import { loadCategory, loadTree } from './categories/load.ts';
+import { ExpensesPage } from './expenses/expenses-page.tsx';
+import { loadExpenses } from './expenses/load.ts';
 import { loadInvoice, loadOrder, loadOrdersPage, loadOrderToEdit } from './orders/load.ts';
 import { EditOrderPage } from './orders/edit-order-page.tsx';
 import { NewOrderPage } from './orders/new-order-page.tsx';
@@ -71,7 +73,10 @@ const reports: Section = {
     title: 'nav.reports',
     icon: 'chart',
     path: '/reports',
-    pages: [{ path: '/reports', Component: ReportsPage, loader: () => loadReport() }],
+    pages: [
+        { path: '/reports', Component: ReportsPage, loader: () => loadReport() },
+        { path: '/expenses', Component: ExpensesPage, loader: () => loadExpenses() },
+    ],
 };
 
 export function sectionsFor(role: Role): Section[] {

@@ -17,6 +17,7 @@ apps/
         inventory/  stock entries and cost
         orders/     orders, their states and the cart link
         users/      users, roles, bans and sessions
+        expenses/   what the shop pays that is not for goods
         reports/    reports
         settings/   shop settings
       auth/         Google sign-in, the cookie and the check on every request
@@ -127,6 +128,7 @@ Nothing is imported against this direction, not even a type. The only exception:
 settings, users, inventory   import no module
 catalog                      ← inventory, settings, users
 orders                       ← catalog, inventory, settings, users
+expenses                     ← settings, users
 reports                      ← all of them
 auth                         ← users
 ```
@@ -139,7 +141,7 @@ How the hard cases are solved:
 | Stock-in and corrections | The routes are in `catalog`: it checks that the variants belong to the product and locks them, then calls `inventory` |
 | Product history | `catalog` merges price changes with stock-ins, entries and wholesale corrections from `inventory`. All of them take their id from the `history_ids` sequence in `src/db/history.ts`, so the newest has the highest id and `?before=<id>` works as in every list. The order number is stored in the entry |
 | Search | One function in `catalog`, `findProducts`, for customers and staff. Staff details are added after it |
-| Currency lock | Adding a product or a service calls `lockCurrency(tx, currency)` in its own transaction, with the currency of the form, so the form sends that currency. A price typed before a currency change is refused with `currency_changed`. `settings` never asks about products |
+| Currency lock | Adding a product, a service or an expense calls `lockCurrency(tx, currency)` in its own transaction, with the currency of the form, so the form sends that currency. A price typed before a currency change is refused with `currency_changed`. `settings` never asks about products |
 | Confirming an order | `catalog` locks the variants and returns price and name, then `inventory` deducts, in one transaction opened by `orders`. `lockVariants` in `catalog` takes the locks |
 | Order profit | `orders` asks `inventory` for the cost of the orders |
 | Staff names | From `users`, by id |
@@ -252,11 +254,21 @@ These are hard to change after building, so no feature decides them again.
 
 - `GET /api/main/reports` calculates every number from the data on each request. Nothing is stored or cached by day.
 - All its reads run in one read-only `repeatable read` transaction, because an order that is cancelled between two of them could show its sale without its cost.
-- `getPeriodStarts` in `settings` gives the start of today, of this month and of last month in the shop's time zone, and every number uses these three moments. Last month ends where this month starts. Where a clock goes back over midnight, as in Havana, the day starts at the second midnight, so one hour a year counts on the day before.
+- `getPeriodStarts` in `settings` gives the start of today, of this and last month, and of this and last year in the shop's time zone, and every number uses these five moments. Last month ends where this month starts, and last year where this year starts. Where a clock goes back over midnight, as in Havana, the day starts at the second midnight, so one hour a year counts on the day before.
 - The database adds up, and only the sums reach the code. `sumSales` in `orders` gives sales, profit and number of orders for each person in one period: every order that is not cancelled, on the date and for the person of its `created` row. The totals are the sum of these rows. Profit uses `orderCost`, as the order page does.
 - Losses come from `sumLosses` in `inventory`: the `fix` entries at today's price of their batch, on the date of the entry. A downward entry adds and an upward one takes away. So a mistake of last month that is corrected this month gives a number below zero this month.
 - "Running low" lists every live variant with `lowStock` pieces or fewer. A variant that never had a stock entry is not in it. `listLow` in `catalog` gives 25 at a time, the fewest pieces first and then by variant id. The request for the next rows carries the id and the quantity of the last row as the screen showed it, so a sale or a stock-in of that row in the meantime does not end the list. While somebody scrolls, a variant whose quantity changes can appear twice or not at all. Opening the report again corrects it.
-- With 300,000 orders and 980,000 entries, 100,000 of the orders in these two months, and 20,000 low variants, the report takes about 0.6 s on a development Mac, and about 0.8 s as the first request after a restart of PostgreSQL. The next low variants take about 0.07 s, measured with 50 rows at a time. So the dates have no index.
+- With 300,000 orders and 980,000 entries, 100,000 of the orders in these two months, and 20,000 low variants, the report takes about 0.6 s on a development Mac, and about 0.8 s as the first request after a restart of PostgreSQL. The next low variants take about 0.07 s, measured with 50 rows at a time. So the dates have no index. This was measured before the report had years.
+- `readPeriod` in `reports` reads the sums of one period and calculates `net`: profit less losses less expenses. The screen calculates nothing. The staff have no years.
+- With 50,000 orders in each of two years, two lines in each order, and 2,000 expenses, the report takes about 0.45 s on a development Mac, and 0.55 s as the first request after a restart of PostgreSQL. Without the years it takes 0.11 s. So the years are calculated like the rest, and no total is saved.
+
+### Expenses
+
+- One table, `expenses`. A row holds everything that can happen to it: who entered it and when, and who cancelled it and when. There is no route for editing.
+- `paid_on` is a `date`, not a moment, and travels as the text `2026-12-30`. The periods of the report start at moments, so `sumExpenses` turns each start into a date in the shop's time zone, in PostgreSQL. In UTC, the first of the month in Baghdad falls in the month before.
+- PostgreSQL also decides what today is, and a later day answers 400 `invalid_input`. The form offers the same day from the clock of the device and the shop's time zone. A day before `2000-01-01` is refused too, because a year typed as 26 would be in no period of the report.
+- An expense carries a `code` made by its form. The same code again answers with the saved expense, whatever else was sent.
+- Cancelling writes only when nobody cancelled before, and answers with the row as it is. The screen puts this row in its place in the list, so a person who scrolled far does not lose the place.
 
 ### Stored values
 

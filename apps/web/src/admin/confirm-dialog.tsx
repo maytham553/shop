@@ -7,7 +7,7 @@ const confirmed = 'confirmed';
 
 interface ConfirmDialogProps {
     readonly title: string;
-    readonly body: string;
+    readonly body: ReactNode;
     readonly notice?: ReactNode;
     readonly confirm?: string;
     readonly onConfirm?: () => void;
