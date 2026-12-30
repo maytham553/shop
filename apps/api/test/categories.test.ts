@@ -372,12 +372,13 @@ describe('what the customer gets', () => {
 
     it('shows the products of every level below, in the order of the whole shop, once and in full pages', async () => {
         const { audio, headphones, wireless, watches } = await addTree();
-        const added: number[] = [];
-        while (added.length < pageSize * 2 + 5) {
-            const inside: number | null = [audio, headphones, wireless][added.length % 3] ?? null;
-            added.unshift(await addProduct(inside, 'Speaker'));
-            await addProduct(added.length % 2 ? watches : null, 'Speaker');
-        }
+        const inside = [audio, headphones, wireless];
+        const rows = Array.from({ length: pageSize * 2 + 5 }, (_, index) => [
+            { id: index * 2 + 1, categoryId: inside[index % 3] },
+            { id: index * 2 + 2, categoryId: index % 2 ? watches : null },
+        ]).flat();
+        await database.db.insert(products).values(rows.map((row) => ({ ...row, name: 'Speaker', price: 1000 })));
+        const added = ids(rows.filter(({ id }) => id % 2 === 1)).toReversed();
         const category = `category=${String(audio)}`;
         for (const query of [`?${category}`, `?q=speaker&${category}`, `?q=speakor&${category}`]) {
             const pages: number[][] = [];
