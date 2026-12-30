@@ -29,7 +29,7 @@ A branch name starts with the kind of work:
 4. **Review loop.** It asks a new subagent with no memory of the work to review the change as a senior engineer. The subagent gets the diff, the feature section and the documents, not the author's reasoning. Real Critical and High findings are fixed, then another new subagent reviews. The loop ends when a round finds none, and after three rounds at most. What is left after three goes to the tech lead.
 5. **Separate review.** For features 0, 2, 7, 11, 12, 13, 14 and 17, the tech lead starts the reviewer session after the feature session says it is done. The reviewer reports. The feature session fixes.
 6. **Tech lead check.** The tech lead reads the whole diff against the quality bar below, merges `main` into the branch, runs `pnpm check` and the `pre-pr` skill, and tries the screens.
-7. **Merge.** The tech lead merges into the local `main`, runs `pnpm check` again there, and updates the feature's status in `Features.md`. One merge at a time.
+7. **Merge.** The feature sets its own status in `Features.md` to merged. When the tech lead accepts the branch, it goes to `main` through a pull request, which the owner merges. The tech lead then updates the local `main` and runs `pnpm check` again there. One merge at a time.
 
 Nothing is pushed anywhere without the owner's approval. The owner tries the product after features 8, 13 and 17.
 

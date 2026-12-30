@@ -46,7 +46,7 @@ They are not repeated in each feature:
 | 22 | SEO | 19 | nothing | merged |
 | 23 | Share a product | 22 | 21 | merged |
 | 21 | Categories | 22 | nothing | merged |
-| 24 | Hidden products | 21 | nothing | |
+| 24 | Hidden products | 21 | nothing | merged |
 | 25 | Services | 24 | nothing | |
 | 20 | Backup and restore | 21 | nothing | |
 
