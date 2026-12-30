@@ -101,11 +101,11 @@ At most 3 levels. The rules are in `Docs/PRD.md`, "Categories".
 - The row does the whole job, so there is no second line for the chosen category:
   - "All" is always first. It shows all products again.
   - The open category has a dark border.
-  - A category with others inside it shows them after an arrow (`cat-1`, `cat-2`). What stands before the arrow is the way back up.
+  - A category with others inside it shows them after a thin line (`cat-1`, `cat-2`). What stands before the line is the way back up, with an arrow between its levels. What stands after it can be chosen now.
   - A category with nothing inside keeps the row it was in, and only the border moves (`cat-one`, `cat-3`).
-- The row scrolls sideways on a phone, and wraps on a laptop so that all are seen. It is drawn for about 10 categories, and more still work.
+- The row scrolls sideways on a phone, and its edges fade to show that. It stays at its start, and moves only when the open category and the edge of the next one do not fit. It wraps on a laptop so that all are seen. It is drawn for about 10 categories, and more still work.
 - Every choice is a link. JavaScript only scrolls the row to the open category.
-- The shop uploads the picture of a category, on any level. It is optional. Without one, the tile shows the first letter of the name (without "ال") on a light tone of the shop's color.
+- The shop uploads the picture of a category, on any level. It is optional. Without one, the tile shows a simple grey drawing of a picture, the same for every category, in the store and in the admin. A product always has a picture, so it never needs this drawing.
 - The picture is 72 px wide and cut to a square from the middle. A thin border keeps white pictures visible, and a picture without a background gets the grey of the tile. A name takes two lines at most. `cat-mixed` shows all of these in one row.
 - A category with no products in it or below it is not shown. A shop without categories shows `products` as it is today.
 - An old link to a category that was deleted or became empty shows "Page not found" with a button to all products (`cat-gone`).

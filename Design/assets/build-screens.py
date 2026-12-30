@@ -84,14 +84,13 @@ PICTURES = {
 
 
 def cat_face(x, cls=''):
-    """The picture of a category, or the first letter of its name."""
+    """The picture of a category, or one drawing that is the same for all of them."""
     image = PICTURES.get(x.name)
-    letter = (x.name[2:] if x.name.startswith('ال') else x.name)[0]
-    return f'<span class="face {cls}">{pic(image, "")}</span>' if image else f'<span class="face letter {cls}" aria-hidden="true">{c(letter)}</span>'
+    return f'<span class="face {cls}">{pic(image, "")}</span>' if image else f'<span class="face empty {cls}">{ico("picture")}</span>'
 
 
 def shop_cats(file, title, blurb, goods, chosen=None, cats=SEEN, q='', none=''):
-    """One row: everything, the way down to the open category, then what is inside it. A category with nothing inside keeps the row it was in.
+    """One row: everything, the way down to the open category, a line, then what is inside it. A category with nothing inside keeps the row it was in.
     With q, every tile keeps the text, and the cross in the field keeps the category."""
     def page(x): return f'cat-{x.link or (1 if x.inside else "one")}'
     def found(x): return 'cat-search' if AUDIO in x.path else 'cat-search-none'
@@ -99,7 +98,7 @@ def shop_cats(file, title, blurb, goods, chosen=None, cats=SEEN, q='', none=''):
     def tile_of(x): return one(found(x) if q else page(x), x is chosen, cat_face(x), c(x.name, 'tname'))
     level = chosen if chosen and chosen.inside else chosen.up if chosen else None
     row = one('products-search' if q else 'cat', not chosen, f'<span class="face">{ico("grid")}</span>', t('cats.all', cls='tname'), ' class="all"')
-    row += ''.join(tile_of(x) + ico('go') for x in level.path) if level else ''
+    row += ico('go').join(tile_of(x) for x in level.path) + '<span class="rule"></span>' if level else ''
     row += ''.join(tile_of(x) for x in (level.inside if level else cats) if x.total)
     home = page(chosen) if chosen else 'cat'
     route = f'{found(chosen)} cat-search-none {home}' if chosen else 'products-search products-none cat'
@@ -111,12 +110,12 @@ SOUND = [GOODS[1], GOODS[4], GOODS[8]]
 WATCHES = next(x for x in CATS if x.name == 'ساعات')
 shop_cats('cat', 'المنتجات مع الأقسام', 'صف واحد: «الكل» ثم الأقسام. يُمرّر على الهاتف، ويظهر كله على الحاسوب. القسم الفارغ لا يظهر، والمحل بلا أقسام تبقى صفحته كما هي.', GOODS)
 shop_cats('cat-one', 'قسم مختار لا أقسام داخله', 'الصف نفسه، والإطار ينتقل إلى المختار. «الكل» تعيد كل المنتجات بضغطة.', GOODS[:1], WATCHES)
-shop_cats('cat-1', 'قسم مختار داخله أقسام', 'منتجاته وما تحته. بعد السهم ما داخله، فالنزول ضغطة.', SOUND, AUDIO)
-shop_cats('cat-2', 'المستوى الثاني', 'ما قبل السهم هو الطريق: الضغط على «صوتيات» يرجع مستوى.', SOUND[:2], PHONES)
+shop_cats('cat-1', 'قسم مختار داخله أقسام', 'منتجاته وما تحته. بعد الخط ما يُختار الآن، فالنزول ضغطة.', SOUND, AUDIO)
+shop_cats('cat-2', 'المستوى الثاني', 'ما قبل الخط هو الطريق: الضغط على «صوتيات» يرجع مستوى.', SOUND[:2], PHONES)
 shop_cats('cat-3', 'المستوى الثالث', 'الصف نفسه كالثاني، والإطار وحده ينتقل.', SOUND[1:2], EAR)
 MIXED = [Cat(n, 5) for n in ('الهواتف والأجهزة اللوحية الجديدة', 'Headphones & Earbuds', 'سماعات لاسلكية', 'قطع غيار الهواتف والأجهزة اللوحية', 'ساعات ذكية', 'Phone and Tablet Replacement Parts', 'مكبّرات', 'كيابل HDMI')]
 PICTURES.update(zip((x.name for x in MIXED), ['mixed-hand', None, 'mixed-clear', None, 'mixed-dark', 'mixed-white', 'mixed-color', 'mixed-table']))
-shop_cats('cat-mixed', 'صور مختلفة وأقسام بلا صورة', 'صور من الواقع وبخلفية بيضاء وغامقة وبلا خلفية، وأسماء طويلة باللغتين. القسم بلا صورة له أول حرف من اسمه بلون المحل.', GOODS, cats=MIXED)
+shop_cats('cat-mixed', 'صور مختلفة وأقسام بلا صورة', 'صور من الواقع وبخلفية بيضاء وغامقة وبلا خلفية، وأسماء طويلة باللغتين. القسم بلا صورة له رسم عام واحد للجميع.', GOODS, cats=MIXED)
 WORDS = 'لاسلكيه'
 shop_cats('products-search', 'نتيجة البحث', 'كُتبت «لاسلكيه» بالهاء فظهر كل ما هو لاسلكي، لأن البحث يتجاهل فروق الكتابة. صف الأقسام باقٍ، واختيار قسم يحفظ الكلمة. علامة ✕ في الخانة تمسحها.', [GOODS[i] for i in (1, 4, 9, 10)], q=WORDS)
 shop_cats('cat-search', 'بحث داخل قسم', 'النتائج من القسم وما تحته. الكلمة في الخانة والإطار على القسم: ✕ تمسح الكلمة ويبقى القسم، و«الكل» تزيل القسم وتبقى الكلمة.', SOUND[:2], AUDIO, q=WORDS)
