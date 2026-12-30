@@ -143,7 +143,7 @@
     let sum = 0;
     const line = (s) => {
       const n = s.dataset.price * s.querySelector('output').textContent, el = s.parentElement.querySelector('[data-line]');
-      if (el) { el.dataset.money = n; drawMoney(el); }
+      if (el) { el.dataset.money = n; drawMoney(el); el.hidden = !s.dataset.price; }
       return n;
     };
     for (const s of document.querySelectorAll('.stepper[data-price]')) sum += line(s);
@@ -193,6 +193,13 @@
   };
   readDiscount();
   document.addEventListener('input', (e) => {
+    if (e.target.matches('[data-price-input]')) {
+      const body = e.target.closest('.body');
+      body.querySelector('.stepper').dataset.price = e.target.value.replace(/\D/g, '');
+      e.target.classList.remove('bad');
+      body.querySelector('[data-price-need]').hidden = true;
+      total();
+    }
     if (e.target.matches('[data-final]')) readDiscount();
     if (e.target.matches('[data-final], [data-fee-input]')) showPay();
     if (e.target.closest('.noprint .qty')) drawLabels();
@@ -247,6 +254,16 @@
     }
     const saved = e.target.closest('[data-saved]');
     if (saved) saved.querySelector('[data-t]').textContent = text['saved'];
+    const unpriced = e.target.closest('[data-needs-items], [data-needs-phone]') && [...document.querySelectorAll('[data-price-input]')].filter((input) => !input.value.trim());
+    if (unpriced?.length) {
+      e.preventDefault();
+      for (const input of unpriced) {
+        input.classList.add('bad');
+        input.closest('.body').querySelector('[data-price-need]').hidden = false;
+      }
+      unpriced[0].focus();
+      return;
+    }
     const confirm = e.target.closest('[data-needs-phone]'), phone = document.querySelector('#tel');
     if (confirm && !phone.value.trim()) {
       e.preventDefault();
