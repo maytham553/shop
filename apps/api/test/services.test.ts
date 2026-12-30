@@ -303,6 +303,24 @@ describe('a delivery', () => {
         expect(await chargersLeft()).toBe(5);
     });
 
+    it('is settled and returned with the others, without touching the stock', async () => {
+        const id = await confirm(delivery([oneRepair(), oneCharger()], 30_000));
+        await move(id, 'out', 'delivered');
+        const before = await countEntries();
+        const answer = await saved(sendJson(main, 'POST', '/api/main/orders/owed', { excluded: [] }));
+        const owed = (await answer.json()) as { count: number; amount: number };
+        expect(owed).toMatchObject({ count: 1, amount: 30_000 });
+        const paid = await saved(sendJson(main, 'POST', '/api/main/orders/payments', { ...owed, excluded: [] }));
+        const payment = (await paid.json()) as { id: number };
+        expect(await open(id)).toMatchObject({ state: 'paid', profit: 19_000 });
+        expect((await report()).owed).toBe(0);
+
+        await saved(sendJson(main, 'POST', `/api/main/orders/payments/${String(payment.id)}/undo`));
+        expect(await open(id)).toMatchObject({ state: 'delivered', profit: 19_000 });
+        expect((await report()).owed).toBe(30_000);
+        expect(await countEntries()).toBe(before);
+    });
+
     it('is settled when it holds only free work', async () => {
         const id = await confirm(delivery([oneRepair(0)], 0));
         await move(id, 'out', 'delivered');
@@ -341,6 +359,12 @@ describe('editing an order', () => {
         await saved(edit(id, [oneRepair(20_000)], 20_000));
         expect(await open(id)).toMatchObject({ cost: 0, profit: 20_000 });
         expect(await chargersLeft()).toBe(5);
+    });
+
+    it('keeps the name that the service had at the sale', async () => {
+        await saved(sendJson(main, 'PUT', `/api/main/services/${String(repairId)}`, { name: 'Mending' }));
+        await saved(edit(id, [oneRepair(25_000), oneCharger()], 43_000));
+        expect((await open(id)).lines[0]).toMatchObject({ name: 'Repair', price: 25_000 });
     });
 
     it('can change the price of a deleted service, but not take more of it', async () => {

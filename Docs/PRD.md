@@ -105,7 +105,7 @@ An optional text field. It appears on the product page and is used for search en
 - It has no stock, wholesale price, colors, sizes, category, label or picture. The staff see a simple drawing in its place. Customers never see it in the store.
 - The staff member finds it by its name in the order screen and types the price of one. The quantity starts at 1. The order cannot be confirmed before the price is typed, and shows no total until then. A price of 0 is accepted, for work that is done for free.
 - The price is saved in the order, like the price of a product. It can be corrected while the order is "New". A direct sale is never "New", so a wrong one is cancelled and entered again.
-- A service appears once in an order, with one price and a quantity. Adding it a second time is not possible, because the second work may have another price. For two different repairs, the total is typed, or two services are used.
+- A service appears once in an order, with one price and a quantity. Adding it a second time is not possible, because the second work may have another price. For two different repairs, the total is typed, or two services are used. For many copies, the staff can also leave the quantity at 1 and type the whole amount as the price.
 - A service and goods can be in one order and one invoice. Nothing forces separate ones.
 - A service has no cost, so its whole price is profit. It counts in sales, and is never "running low". Paper and parts that are used for it are not counted. A part, such as a screen, is sold as a product beside the service, or the profit is too high by its cost.
 - A service has no history. The main role renames or deletes it on its own page, and the sales role sees it only in the lists.
