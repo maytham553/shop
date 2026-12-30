@@ -4,11 +4,12 @@ RUN npm install --global corepack && corepack enable
 COPY . .
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter "@shop/web..." && pnpm build
 
-FROM node:26-alpine AS packages
+FROM --platform=$BUILDPLATFORM node:26-alpine AS packages
+ARG TARGETARCH
 WORKDIR /shop
 RUN npm install --global corepack && corepack enable
 COPY . .
-RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter "@shop/api..."
+RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter "@shop/api..." --os=linux --cpu="${TARGETARCH/amd64/x64}" --libc=musl
 
 FROM node:26-alpine
 WORKDIR /shop
