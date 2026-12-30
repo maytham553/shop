@@ -522,7 +522,9 @@ It was added after the plan, so its number does not follow the order.
 
 **Does not include:** types of expenses, spreading one expense over months, expenses that repeat by themselves, a picture of the receipt, the money in the drawer, and expenses for the sales role.
 
-**Adds to existing screens:** the new lines and the years in `reports`, with a way from there to the expenses. The screen of the expenses is new. They are designed before they are built.
+**Screens:** `expenses`, `expenses-empty`, `expense-cancel`.
+
+**Adds to existing screens:** the new lines, the years and the row that opens the expenses in `reports`.
 
 **Done when:** an expense counts on the day it was paid in the time zone of the shop, also on the first day of a month and a year, a cancelled one leaves its own month and not the current one, pressing twice saves one, the sales role reaches none of it, and the report of a full year opens quickly.
 
