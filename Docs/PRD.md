@@ -143,7 +143,7 @@ An optional text field. It appears on the product page and is used for search en
 | Orders and confirming them | Yes | Yes |
 | Seeing products and quantities | Yes | Yes |
 | Editing products and prices | No | Yes |
-| Reports | No | Yes |
+| Reports and expenses | No | Yes |
 | Settling with the delivery company | No | Yes |
 | Users | No | Yes |
 
@@ -195,7 +195,7 @@ Supported for stock-in, invoices and more.
 
 ### Reports
 
-One page: today, this month and last month, sales per staff member, and what is running low. More can be added later.
+One page: today, this month and last month, this year and last year, sales per staff member, and what is running low. More can be added later.
 
 ### Building rules
 
