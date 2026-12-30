@@ -101,8 +101,8 @@ The script stops if a text is missing in one language, a text is no longer used,
 
 ### Services (waiting for the owner's approval)
 
-- "Add service" is a link beside "Categories" and "Deleted". The form has the name only, and saving returns to the list, because a service needs no stock.
-- "Deleted products" became "Deleted", because services are there too. The shorter word also keeps the three links in one line on a phone in Arabic.
+- The two add buttons stand together beside the title: "+ Product" is the main one and "+ Service" the quieter one. The words are short so both fit on a phone, and a screen reader hears "Add product" and "Add service". "Categories" and "Deleted" keep a row of their own. The form has the name only, and saving returns to the list, because a service needs no stock.
+- "Deleted products" became "Deleted", because services are there too.
 - A service has the same drawing as a category without a picture. In the list it says "Service", with no price and no count.
 - The name is edited on the service's own page, so there is no edit screen. It has no history. For sales, the row in the list is not a link, because the page would be empty.
 - A deleted service is restored from "Deleted", so it has no page of its own. A price of 0 is allowed, for work that is done for free.

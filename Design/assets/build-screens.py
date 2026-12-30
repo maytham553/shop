@@ -419,11 +419,17 @@ def good_row(g, i=1):
     return f'<li><a class="row" href="{href}.html">{pic(p, "thumb")}<div class="body">{c(n, "name")}{whole}</div><div class="end">{money(m, "strong")}{count}</div></a></li>'
 
 
+def add(key, says, href, kind=''): return f'<a class="btn {kind}" href="{href}.html" {ta(aria_label=says)}>{ico("plus")}{t(key)}</a>'
+
+
+ADD = f'<div class="adds" data-main>{add("service", "service.add", "service-add")}{add("product", "item.add", "item-add", "primary")}</div>'
+
+
 def stock(file, title, blurb, main, q=''):
-    admin(file, title, 'products', blurb, t('nav.products', 'h1'), f'<div class="stack">{search("items.search", q, "scan-item.html", "سماع stock stock-none stock")}{main}</div>', 'products', action=btn('item.add', 'item-add.html', 'primary', 'plus', 'data-main'))
+    admin(file, title, 'products', blurb, t('nav.products', 'h1'), f'<div class="stack">{search("items.search", q, "scan-item.html", "سماع stock stock-none stock")}{main}</div>', 'products', action=ADD)
 
 
-stock('stock', 'المنتجات', 'الاسم والسعر والمتبقي. المخفي عليه علامة، والخدمة بلا سعر ولا عدد. سعر الجملة والإضافة والروابط للرئيسي، وهي فوق القائمة لأنها تطول مع التمرير.', f'<div class="links" data-main>{link("cats", "cats.html", "list")}{link("items.deleted", "stock-deleted.html", "trash")}{link("service.add", "service-add.html", "plus")}</div><ul class="rows">' + good_row(GOODS[0], 0) + good_row(HIDDEN) + SERVICE + ''.join(good_row(g) for g in GOODS[1:]) + '</ul>')
+stock('stock', 'المنتجات', 'الاسم والسعر والمتبقي. المخفي عليه علامة، والخدمة بلا سعر ولا عدد. سعر الجملة والإضافة والروابط للرئيسي، وهي فوق القائمة لأنها تطول مع التمرير.', f'<div class="links" data-main>{link("cats", "cats.html", "list")}{link("items.deleted", "stock-deleted.html", "trash")}</div><ul class="rows">' + good_row(GOODS[0], 0) + good_row(HIDDEN) + SERVICE + ''.join(good_row(g) for g in GOODS[1:]) + '</ul>')
 as_sales('stock', 'المنتجات كما تراها المبيعات', 'products', 'للقراءة فقط: بلا سعر جملة ولا إضافة ولا أقسام ولا محذوفة.')
 stock('stock-empty', 'لا منتجات بعد', 'أول يوم. الزر نفسه في الأعلى وهنا.', state('box', 'store.empty', None, btn('item.add', 'item-add.html', 'primary', None, 'data-main')))
 stock('stock-none', 'لا منتج بهذا الاسم', 'البحث لم يجد شيئاً.', state('search', 'store.none', 'store.none.body', btn('store.all', 'stock.html')), q='طابعة')

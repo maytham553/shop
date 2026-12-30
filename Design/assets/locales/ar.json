@@ -260,5 +260,6 @@
   "service.price.need": "السعر مطلوب",
   "service.delete": "حذف الخدمة",
   "service.delete.title": "حذف هذه الخدمة؟",
-  "service.delete.body": "يمكن استرجاعها من «المحذوفة»."
+  "service.delete.body": "يمكن استرجاعها من «المحذوفة».",
+  "product": "منتج"
 }

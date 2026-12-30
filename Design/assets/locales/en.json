@@ -260,5 +260,6 @@
   "service.price.need": "Enter the price",
   "service.delete": "Delete service",
   "service.delete.title": "Delete this service?",
-  "service.delete.body": "You can restore it from “Deleted”."
+  "service.delete.body": "You can restore it from “Deleted”.",
+  "product": "Product"
 }
