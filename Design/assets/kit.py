@@ -149,7 +149,7 @@ def date(d): return f'<bdi class="num">{d}</bdi>'
 
 
 def dialog(title, body, yes, back, go, tone='danger primary', **p):
-    return (f'<div class="veil"><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt"{attrs(title, p)}>{escape(plain(title, **p))}</h2>{t(body, "p")}'
+    return (f'<div class="veil"><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt"{attrs(title, p)}>{escape(plain(title, **p))}</h2>{body if body.startswith("<") else t(body, "p")}'
             f'<div class="actions">{btn(yes, go, "wide " + tone)}{btn("back", back, "wide")}</div></div></div>')
 
 
