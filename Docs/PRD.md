@@ -233,7 +233,7 @@ Rules:
 - Order profit = goods price after discount − the cost of its pieces. The delivery fee is not included.
 - Shrinkage and damage is a separate line in the report, at cost: downward corrections less upward ones. So a typing mistake that was corrected disappears when the pieces return to batches of the same price. With different prices a small difference stays. The line can go below zero.
 - An upward correction is attached to the latest batch. If there is no batch, a stock-in is required.
-- This is profit on goods and services. What a service uses, rent and salaries are not part of it.
+- This is profit on goods and services. What a service uses, rent and salaries are expenses, which come after it in the report.
 - A price correction keeps the old price, the new price, who and when.
 
 Sources (read on 2026-12-28):
@@ -244,6 +244,16 @@ Sources (read on 2026-12-28):
 - ERPNext supports both methods and compares them: [FIFO and Moving Average](https://docs.frappe.io/erpnext/fifo-and-moving-average).
 
 Only the main role sees the wholesale price and profit.
+
+### Expenses
+
+- An expense is money the shop pays that is not for goods: rent, a salary, paper, ink. It has an amount, what it was for, and the day it was paid. The day starts as today. It can be earlier, and never later.
+- It counts whole on that day, also for a large purchase that lasts for months. So one month can look worse and the next ones better, and the year is close to right.
+- The report shows profit from sales, losses, expenses, and what is left: **net = profit from sales − losses − expenses**. It can go below zero. It shows today, this month and last month, and also this year and last year.
+- A wrong expense is cancelled and entered again, never edited. It leaves the sum of its own day, and stays in the list with who cancelled it and when.
+- Only the main role sees, adds and cancels expenses.
+- Not an expense: goods that are entered as stock, the fee that the customer pays to the delivery company, and money the owner takes for himself. A part bought for one repair is either stock or an expense, never both.
+- The net is not the money in the drawer. Goods that are not sold yet are not in it, and neither is what the delivery company still owes.
 
 ### Search
 
