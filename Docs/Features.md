@@ -48,6 +48,7 @@ They are not repeated in each feature:
 | 21 | Categories | 22 | nothing | merged |
 | 24 | Hidden products | 21 | nothing | merged |
 | 25 | Services | 24 | nothing | merged |
+| 26 | Expenses | 25 | nothing | |
 | 20 | Backup and restore | 21 | nothing | |
 
 Milestones that can be tried:
@@ -508,6 +509,25 @@ It was added after the plan, so its number does not follow the order.
 
 **Done when:** an order with only a service and one with a service and goods are both confirmed, edited and cancelled correctly, the stock changes only for the goods, the profit of an order is its price after discount less the cost of its goods, a typed price is never lost or replaced when the lines are read again, a service without a price stops the order, and stock-in is refused for a service.
 
+### 26. Expenses
+
+It was added after the plan, so its number does not follow the order.
+
+**Goal:** the owner sees what is left of the profit after what the shop pays.
+
+**Includes:**
+
+- One screen for the main role: a short form, and the list of expenses under it, with cancelling.
+- The lines for expenses and net in the report, and the same report for this year and last year.
+
+**Does not include:** types of expenses, spreading one expense over months, expenses that repeat by themselves, a picture of the receipt, the money in the drawer, and expenses for the sales role.
+
+**Screens:** `expenses`, `expenses-empty`, `expense-cancel`.
+
+**Adds to existing screens:** the new lines, the years and the row that opens the expenses in `reports`.
+
+**Done when:** an expense counts on the day it was paid in the time zone of the shop, also on the first day of a month and a year, a cancelled one leaves its own month and not the current one, pressing twice saves one, the sales role reaches none of it, and the report of a full year opens quickly.
+
 ### 20. Backup and restore
 
 **Goal:** the shop's data survives a broken machine, and the owner saves it without commands.
@@ -550,6 +570,5 @@ In no final order:
 - Labels on a roll printer and in other sizes. Today they print on A4.
 - A privacy page, edited in the settings, with a link in a place that customers reach, because the list of products loads on while they scroll: what we keep about customers (phone, address) and staff (email, history), and why. Perhaps with return rules. No terms of use for now.
 - A usual price for a service, which the staff can change at the sale.
-- Expenses, such as photocopy paper, rent and salaries, so that the report can show what is left after them. Today the profit is only on what is sold.
 - Password sign-in.
 - Electronic payment.
