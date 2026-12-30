@@ -617,15 +617,16 @@ LAST = [('راتب علي', 500000, '2026-11-30', 'ميثم')]
 
 def expenses(file, title, blurb, rows, over=''):
     day = field('exp.day', f'<input class="input" type="date" id="day" value="{TODAY}" max="{TODAY}">', None, 'day')
-    form = f'<form class="stack" data-expense>{text("exp.what", "what", ph="exp.what.ph")}<div class="pair">{amount("exp.amount", "amount")}{day}</div><button class="btn primary wide">{t("save")}</button><template>{expense("", 0, TODAY, "ميثم")}</template></form>'
+    need = lambda box, key: box[:-6] + f'<span class="sm bad-text strong" data-t="{key}" data-need hidden>{escape(plain(key))}</span></div>'
+    form = f'<form class="stack" data-expense>{need(text("exp.what", "what", ph="exp.what.ph"), "exp.what.need")}<div class="pair">{need(amount("exp.amount", "amount"), "exp.amount.need")}{day}</div><button class="btn primary wide">{t("save")}</button><template>{expense("", 0, TODAY, "ميثم")}</template></form>'
     shown = '<ul class="rows" data-expenses>' + ''.join(expense(*r) for r in rows) + '</ul>' + ('' if rows else state('list', 'exp.none'))
     admin(file, title, 'manage', blurb, t('exp', 'h1'), form + shown, 'reports', back='reports.html', narrow=True, over=over)
 
 
 expenses('expenses', 'الصرفيات', 'للرئيسي فقط. الإضافة في أعلى القائمة نفسها: وصف ومبلغ وحفظ، واليوم مكتوب مسبقاً. الملغاة تبقى في مكانها مع من ألغاها، ولا تُحسب.', EXPENSES + [('إيجار المحل', 500000, '2026-12-01', 'ميثم'), (*RENT, 'ميثم')] + LAST)
 expenses('expenses-empty', 'لا صرفيات بعد', 'النموذج نفسه، والقائمة فارغة.', [])
-expenses('expense-cancel', 'تأكيد إلغاء صرفية', 'لا تعديل: الخطأ يُلغى ويُكتب من جديد. السؤال يعرض الوصف والمبلغ حتى لا تُلغى غيرها.', EXPENSES + [RENT] + LAST,
-         dialog('exp.cancel.title', f'<p>{c(RENT[0])} · {money(RENT[1])}</p>', 'exp.cancel', 'expenses.html', 'expenses.html'))
+expenses('expense-cancel', 'تأكيد إلغاء صرفية', 'لا تعديل: الخطأ يُلغى ويُكتب من جديد. السؤال يعرض الوصف والمبلغ واليوم حتى لا تُلغى غيرها.', EXPENSES + [RENT] + LAST,
+         dialog('exp.cancel.title', f'<p>{c(RENT[0])} · {money(RENT[1])} · {date(RENT[2])}</p>', 'exp.cancel', 'expenses.html', 'expenses.html'))
 
 PEOPLE = [('user-owner', 'ميثم', 'owner@example.com', 'owner', 'done'), ('user', 'سارة', 'sara@example.com', 'main', ''), ('user', 'علي', 'ali@example.com', 'sales', ''), ('user', None, 'new@example.com', 'sales', 'wait'), ('user-banned', 'حسن', 'hasan@example.com', 'sales', 'ban')]
 

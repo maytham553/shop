@@ -276,5 +276,7 @@
   "exp.none": "No expenses yet",
   "exp.cancel": "Cancel expense",
   "exp.cancel.title": "Cancel this expense?",
-  "exp.off": "Cancelled"
+  "exp.off": "Cancelled",
+  "exp.what.need": "Enter what it was for",
+  "exp.amount.need": "Enter the amount"
 }

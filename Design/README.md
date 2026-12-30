@@ -151,12 +151,13 @@ At most 3 levels. The rules are in `Docs/PRD.md`, "Categories".
 
 **Product form.** The same list with search as the language. Each category has its place written under it, and search finds it by its name or by the name above it. In a shop without categories the field does not show.
 
-### Expenses (waiting for the owner's approval)
+### Expenses
 
 - The way in is a row in Reports, beside "Owed by the delivery company". The bottom bar stays at four, because only the main role sees expenses, and Reports is where the number is read. The row stands above the years, so it is seen without scrolling.
-- One screen holds the form and the list. Adding is a description, an amount and "Save", because the day is already today. The new one appears first in the list, and the form is empty for the next.
+- One screen holds the form and the list. Adding is a description, an amount and "Save", because the day is already today. The form is then empty for the next.
+- The list is in the order of entering, the newest entry first, also when its day is older.
 - The grey example in the description says what belongs here, so no sentence explains it.
-- There is no editing. The X on a row asks first, and the question shows the description and the amount. A cancelled one stays in its place, crossed out, with who cancelled it and when.
+- There is no editing. The X on a row asks first, and the question shows the description, the amount and the day, because two rows can have the same description and amount. A cancelled one stays in its place, crossed out, with who cancelled it and when.
 
 ### Reports
 

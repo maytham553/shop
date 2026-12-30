@@ -276,5 +276,7 @@
   "exp.none": "لا صرفيات بعد",
   "exp.cancel": "إلغاء الصرفية",
   "exp.cancel.title": "إلغاء هذه الصرفية؟",
-  "exp.off": "ملغاة"
+  "exp.off": "ملغاة",
+  "exp.what.need": "الوصف مطلوب",
+  "exp.amount.need": "المبلغ مطلوب"
 }
