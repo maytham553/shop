@@ -73,7 +73,7 @@ describe('S3 storage', () => {
     function connectStorage() {
         return s3Storage({
             PICTURES_URL: 'https://pictures.example',
-            S3_ENDPOINT: `http://localhost:${String((server.address() as AddressInfo).port)}`,
+            S3_ENDPOINT: `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`,
             S3_REGION: 'auto',
             S3_BUCKET: 'shop',
             S3_ACCESS_KEY_ID: 'id',
@@ -84,7 +84,7 @@ describe('S3 storage', () => {
     beforeAll(
         () =>
             new Promise<void>((resolve) => {
-                server.listen(0, resolve);
+                server.listen(0, '127.0.0.1', resolve);
             }),
     );
     afterEach(() => {
