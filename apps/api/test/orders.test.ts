@@ -7,7 +7,7 @@ import { variants } from '../src/modules/catalog/schema.ts';
 import { entries } from '../src/modules/inventory/schema.ts';
 import { orderHistory, orderLines, orders } from '../src/modules/orders/schema.ts';
 import { startDatabase } from './database.ts';
-import { createTestApp, expectProblem, openShop, sendJson, signInAs } from './test-app.ts';
+import { createTestApp, expectProblem, openShop, saved, sendJson, signInAs } from './test-app.ts';
 
 type User = Awaited<ReturnType<typeof signInAs>>;
 
@@ -61,12 +61,6 @@ function product(colors: string[]) {
         })),
         values: [],
     };
-}
-
-async function saved(response: Promise<Response>) {
-    const answer = await response;
-    expect(answer.status, await answer.clone().text()).toBeLessThan(300);
-    return answer;
 }
 
 async function read<T>(path: string, user = main) {

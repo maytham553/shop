@@ -71,6 +71,12 @@ export async function sendJson(
     });
 }
 
+export async function saved(response: Promise<Response>) {
+    const answer = await response;
+    expect(answer.status, await answer.clone().text()).toBeLessThan(300);
+    return answer;
+}
+
 export async function expectProblem(response: Response | Promise<Response>, status: number, code: string) {
     const answer = await response;
     expect(answer.status).toBe(status);
