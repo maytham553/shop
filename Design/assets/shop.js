@@ -152,6 +152,10 @@
     if (final) final.value = Math.max(0, sum - discount).toLocaleString('en-US');
     showDiscount();
     showPay();
+    const unpriced = [...document.querySelectorAll('[data-price-input]')].some((input) => !input.value.trim());
+    document.querySelectorAll('[data-known]').forEach((el) => { el.hidden = unpriced; });
+    const keys = [...document.querySelectorAll('[data-items] [data-key]')].map((li) => li.dataset.key);
+    document.querySelectorAll('[data-once]').forEach((b) => { b.disabled = keys.includes(b.nextElementSibling.content.firstElementChild.dataset.key); });
     const lines = document.querySelectorAll('.stepper[data-price]').length;
     document.querySelectorAll('[data-needs-items], [data-needs-phone]').forEach((b) => (lines ? b.removeAttribute('aria-disabled') : b.setAttribute('aria-disabled', 'true')));
     const badge = document.querySelector('.count');

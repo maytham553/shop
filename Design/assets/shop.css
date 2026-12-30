@@ -190,6 +190,8 @@ details[open] .opt-title .ico { transform: rotate(180deg); }
 .rows > *:last-child { border-block-end: 0; }
 .row { display: flex; align-items: center; gap: calc(var(--spacing) * 3); padding-block: calc(var(--spacing) * 3); min-height: 4rem; width: 100%; }
 a.row:hover .name { color: var(--color-accent); }
+[data-known] { display: contents; }
+.row:disabled { opacity: .45; cursor: default; }
 .row .body { flex: 1; display: grid; gap: 2px; }
 .row .end { text-align: end; display: grid; gap: calc(var(--spacing) * 1); justify-items: end; flex: none; }
 .row .name { font-weight: 500; overflow-wrap: anywhere; }

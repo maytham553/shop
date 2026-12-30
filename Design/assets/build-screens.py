@@ -275,8 +275,10 @@ def service_line(name, qty=1, price=0, bad=False):
 L1, L2 = line(WATCH, 'أسود · 41', 'watch-black', 85000, 1, mx=5), line(CABLE, 'أسود · 2 م', 'cable-black', 5000, 2)
 
 
-def order_form(items, total, top='', final=None, phone='', place='', save=None, q='', found='', link=False, bad=None, direct=False, done='order-direct-done'):
-    """link and saved orders are always deliveries. Only an order entered by hand can be a direct sale."""
+def order_form(items, total, top='', final=None, phone='', place='', save=None, q='', found='', link=False, bad=None, direct=False, done='order-direct-done', unpriced=False):
+    """link and saved orders are always deliveries. Only an order entered by hand can be a direct sale.
+    While a service has no price, no sum is shown: a part of the total would be read as the total."""
+    known = f'data-known{" hidden" if unpriced else ""}'
     off = '' if items else ' aria-disabled=true'
     fee = 0 if direct or not items else FEE
     hide = ' hidden' if direct else ''
@@ -294,7 +296,7 @@ def order_form(items, total, top='', final=None, phone='', place='', save=None, 
     else:
         buttons = f'<div data-delivery{hide}>{btn("order.confirm", "order.html", "primary wide", None, "data-needs-phone" + off)}</div>'
         buttons += '' if link else f'<div data-direct{"" if direct else " hidden"}>{btn("order.now", done + ".html", "primary wide", None, "data-needs-items" + off)}</div>'
-    return f'<div class="split"><div class="stack">{top}{rows}{add}</div><form class="side stack">{kind}{customer}{facts([(t("goods"), money(total, extra="data-sum"), "")])}{final_box}{off_line}{fee_box}{pay}<div class="bar">{buttons}</div></form></div>'
+    return f'<div class="split"><div class="stack">{top}{rows}{add}</div><form class="side stack">{kind}{customer}<div {known}>{facts([(t("goods"), money(total, extra="data-sum"), "")])}{final_box}{off_line}</div>{fee_box}<div {known}>{pay}</div><div class="bar">{buttons}</div></form></div>'
 
 
 def new_order(file, title, blurb, *a, **k):
@@ -303,13 +305,13 @@ def new_order(file, title, blurb, *a, **k):
 
 new_order('order-link', 'طلب من رابط الواتساب', 'الرابط ملأ المنتجات، والأسعار من قاعدة البيانات. ينسخ الموظف الهاتف والعنوان من المحادثة، ويعدّل أجرة التوصيل إذا اختلفت. لا يُحفظ شيء قبل «تأكيد».', [L1, L2], 95000, link=True)
 new_order('order-link-phone', 'تأكيد بلا هاتف', 'الهاتف مطلوب للتوصيل، والعنوان يُترك لتقدير الموظف. الخطأ يظهر تحت الخانة نفسها، وهذا شكله في كل الخانات.', [L1, L2], 95000, link=True, bad='order.phone.need')
-FOUND = '<ul class="rows">' + ''.join(f'<li><button type="button" class="row" data-pick>{pic(p, "thumb")}<div class="body">{c(n, "name")}{c(v, "muted")}</div><div class="end">{money(m, "strong")}{t("left", cls="sm muted", n=q)}</div>{ico("plus")}</button><template>{line(n, v, p, m, 1, mx=q)}</template></li>' for n, v, p, m, q in [(HEAD, 'أسود', 'headphones-black', 45000, 5), (HEAD, 'أبيض', 'headphones-white', 45000, 4), (BUDS, 'أبيض', 'earbuds-white', 30000, 8), (BUDS, 'أسود', 'earbuds-black', 30000, 4)]) + f'<li><button type="button" class="row" data-pick>{thumb(None)}<div class="body">{c("صيانة سماعة", "name")}{t("service", cls="muted")}</div>{ico("plus")}</button><template>{service_line("صيانة سماعة")}</template></li></ul>'
-new_order('order-manual', 'طلب يدوي', 'يبدأ على «بيع مباشر» بلا بيانات زبون. البحث يعرض كل خيار في سطر مع المتبقي منه، فالإضافة ضغطة واحدة. الخدمة تظهر معها بلا سعر. الزر بجانبه يفتح الكاميرا.', [], 0, q='سماعة', found=FOUND, direct=True)
+FOUND = '<ul class="rows">' + ''.join(f'<li><button type="button" class="row" data-pick>{pic(p, "thumb")}<div class="body">{c(n, "name")}{c(v, "muted")}</div><div class="end">{money(m, "strong")}{t("left", cls="sm muted", n=q)}</div>{ico("plus")}</button><template>{line(n, v, p, m, 1, mx=q)}</template></li>' for n, v, p, m, q in [(HEAD, 'أسود', 'headphones-black', 45000, 5), (HEAD, 'أبيض', 'headphones-white', 45000, 4), (BUDS, 'أبيض', 'earbuds-white', 30000, 8), (BUDS, 'أسود', 'earbuds-black', 30000, 4)]) + f'<li><button type="button" class="row" data-pick data-once>{thumb(None)}<div class="body">{c("صيانة سماعة", "name")}{t("service", cls="muted")}</div>{ico("plus")}</button><template>{service_line("صيانة سماعة")}</template></li></ul>'
+new_order('order-manual', 'طلب يدوي', 'يبدأ على «بيع مباشر» بلا بيانات زبون. البحث يعرض كل خيار في سطر مع المتبقي منه، فالإضافة ضغطة واحدة. الخدمة تظهر معها بلا سعر، وبعد إضافتها يتعطّل سطرها هنا. الزر بجانبه يفتح الكاميرا.', [], 0, q='سماعة', found=FOUND, direct=True)
 new_order('order-direct', 'بيع مباشر', 'الاختيار الأول: منتج ثم «تم التسليم الآن».', [line('شاحن سريع 65W', '', 'charger-white', 18000, 1, mx=2)], 18000, direct=True)
 new_order('order-delivery', 'طلب توصيل يدوي', 'الشاشة نفسها بعد اختيار «التوصيل»: تظهر بيانات الزبون وأجرة التوصيل، ويصبح الزر «تأكيد الطلب».', [line('شاحن سريع 65W', '', 'charger-white', 18000, 1, mx=2)], 18000)
 MIXED = lambda bad=False: [service_line('تصوير مستندات', 20, 250), service_line('أجرة صيانة', bad=bad), line('شاحن سريع 65W', '', 'charger-white', 18000, 1, mx=2)]
-new_order('order-service', 'خدمة مع منتج في طلب واحد', 'الخدمة تُضاف من البحث نفسه. سعرها يُكتب في سطرها، والعدد يبدأ من 1. ما لم يُكتب سعره لا يُحسب بعد.', MIXED(), 23000, direct=True, done='order-service-done')
-new_order('order-service-price', 'تأكيد بلا سعر الخدمة', 'الزر لا يُعطّل، بل يعيد الموظف إلى الخانة الناقصة، كما في الهاتف المطلوب للتوصيل.', MIXED(True), 23000, direct=True, done='order-service-done')
+new_order('order-service', 'خدمة مع منتج في طلب واحد', 'الخدمة تُضاف من البحث نفسه. سعرها يُكتب في سطرها، والعدد يبدأ من 1. لا يظهر أي مجموع حتى يُكتب كل سعر، حتى لا يُقرأ جزء منه على أنه المجموع.', MIXED(), 23000, unpriced=True, direct=True, done='order-service-done')
+new_order('order-service-price', 'تأكيد بلا سعر الخدمة', 'الزر لا يُعطّل، بل يعيد الموظف إلى الخانة الناقصة، كما في الهاتف المطلوب للتوصيل.', MIXED(True), 23000, unpriced=True, direct=True, done='order-service-done')
 new_order('order-link-out', 'منتج نفد بعد إرسال الرسالة', 'الرابط سليم فيُفتح، والتنبيه على المنتج نفسه: نفد، أو حُذف، أو بقي أقل من المطلوب. ما لا يتوفر لا يُحسب ولا يُباع.', [
     line(WATCH, 'أسود · 41', 'watch-black', 85000, 1, t('order.line.out'), True), line('مكبّر صوت محمول', '', 'speaker-blue', 40000, 1, t('order.line.deleted'), True),
     line(CABLE, 'أسود · 2 م', 'cable-black', 5000, 1, t('order.line.less', cls='sm strong bad-text', n=2, m=1), mx=1)], 5000, notice('order.link.out', 'warn'), link=True)

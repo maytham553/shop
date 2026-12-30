@@ -106,9 +106,9 @@ The script stops if a text is missing in one language, a text is no longer used,
 - A service has the same drawing as a category without a picture. In the list it says "Service", with no price and no count.
 - The name is edited on the service's own page, so there is no edit screen. It has no history. For sales, the row in the list is not a link, because the page would be empty.
 - A deleted service is restored from "Deleted", so it has no page of its own. A price of 0 is allowed, for work that is done for free.
-- In an order, the price of one is typed on the line of the service. Until then the line has no total and is not counted.
+- In an order, the price of one is typed on the line of the service. Until every service has its price, the order shows no sum at all: no goods, no discount and no total. A part of the total would be read as the total.
 - The confirm button is not disabled when a price is missing. It returns to the empty field and marks it, like the phone number of a delivery.
-- Choosing the same service again adds one to its quantity, like a product.
+- A service that is already in the order is disabled in the search. Its quantity changes only on its line, because a second repair can have another price.
 - The order page and both invoices do not change. A service is a line like the others.
 
 ### Categories
