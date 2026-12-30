@@ -3,24 +3,25 @@ import { useState } from 'react';
 import { api } from '../../shared/api.ts';
 import { Button } from '../../shared/button.tsx';
 import { useShop, useTranslate } from '../../shared/context.tsx';
+import { dayAndTime } from '../../shared/date-time.tsx';
 import { Field, inputStyle, TextField } from '../field.tsx';
 import { MoneyField } from '../money-field.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
 
 interface ExpenseFormProps {
     readonly code: string;
-    readonly today: string;
     readonly onSaved: () => Promise<void>;
 }
 
-export function ExpenseForm({ code, today, onSaved }: ExpenseFormProps) {
+export function ExpenseForm({ code, onSaved }: ExpenseFormProps) {
     const translate = useTranslate();
-    const { currency } = useShop();
+    const { currency, timeZone } = useShop();
     const saving = useSaving();
     const [reason, setReason] = useState('');
     const [amount, setAmount] = useState<number | null>(null);
     const [chosenDay, setChosenDay] = useState<string | null>(null);
     const [refused, setRefused] = useState(false);
+    const today = dayAndTime(new Date(), timeZone).day;
     const paidOn = chosenDay ?? today;
     const reasonMissing = reason.trim() === '';
     const amountMissing = amount === 0 || (refused && amount === null);

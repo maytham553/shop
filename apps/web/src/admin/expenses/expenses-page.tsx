@@ -97,7 +97,6 @@ export function ExpensesPage() {
             <ExpenseForm
                 key={code}
                 code={code}
-                today={today}
                 onSaved={async () => {
                     await revalidate();
                     setCode(crypto.randomUUID());

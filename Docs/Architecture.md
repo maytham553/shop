@@ -258,8 +258,7 @@ These are hard to change after building, so no feature decides them again.
 - The database adds up, and only the sums reach the code. `sumSales` in `orders` gives sales, profit and number of orders for each person in one period: every order that is not cancelled, on the date and for the person of its `created` row. The totals are the sum of these rows. Profit uses `orderCost`, as the order page does.
 - Losses come from `sumLosses` in `inventory`: the `fix` entries at today's price of their batch, on the date of the entry. A downward entry adds and an upward one takes away. So a mistake of last month that is corrected this month gives a number below zero this month.
 - "Running low" lists every live variant with `lowStock` pieces or fewer. A variant that never had a stock entry is not in it. `listLow` in `catalog` gives 25 at a time, the fewest pieces first and then by variant id. The request for the next rows carries the id and the quantity of the last row as the screen showed it, so a sale or a stock-in of that row in the meantime does not end the list. While somebody scrolls, a variant whose quantity changes can appear twice or not at all. Opening the report again corrects it.
-- With 300,000 orders and 980,000 entries, 100,000 of the orders in these two months, and 20,000 low variants, the report takes about 0.6 s on a development Mac, and about 0.8 s as the first request after a restart of PostgreSQL. The next low variants take about 0.07 s, measured with 50 rows at a time. So the dates have no index.
-
+- With 300,000 orders and 980,000 entries, 100,000 of the orders in these two months, and 20,000 low variants, the report takes about 0.6 s on a development Mac, and about 0.8 s as the first request after a restart of PostgreSQL. The next low variants take about 0.07 s, measured with 50 rows at a time. So the dates have no index. This was measured before the report had years.
 - `readPeriod` in `reports` reads the sums of one period and calculates `net`: profit less losses less expenses. The screen calculates nothing. The staff have no years.
 - With 50,000 orders in each of two years, two lines in each order, and 2,000 expenses, the report takes about 0.45 s on a development Mac, and 0.55 s as the first request after a restart of PostgreSQL. Without the years it takes 0.11 s. So the years are calculated like the rest, and no total is saved.
 
@@ -268,7 +267,7 @@ These are hard to change after building, so no feature decides them again.
 - One table, `expenses`. A row holds everything that can happen to it: who entered it and when, and who cancelled it and when. There is no route for editing.
 - `paid_on` is a `date`, not a moment, and travels as the text `2026-12-30`. The periods of the report start at moments, so `sumExpenses` turns each start into a date in the shop's time zone, in PostgreSQL. In UTC, the first of the month in Baghdad falls in the month before.
 - PostgreSQL also decides what today is, and a later day answers 400 `invalid_input`. The form offers the same day from the clock of the device and the shop's time zone.
-- An expense carries a `code` made by its form. The same code again answers with the saved expense, as an order does.
+- An expense carries a `code` made by its form. The same code again answers with the saved expense, whatever else was sent.
 - Cancelling writes only when nobody cancelled before, and answers with the row as it is. The screen puts this row in its place in the list, so a person who scrolled far does not lose the place.
 
 ### Stored values
