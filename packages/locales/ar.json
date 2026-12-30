@@ -142,7 +142,6 @@
         "order.link.broken": "الرابط معطوب، أدخل الطلب يدوياً.",
         "order.link.used": "هذا الطلب مؤكد من قبل",
         "log.created": "إنشاء الطلب",
-        "log.final": "سعر البضاعة من {m_a} إلى {m_b}",
         "log.price": "السعر من {m_a} إلى {m_b}",
         "log.sale": "بيع",
         "log.return": "إرجاع",

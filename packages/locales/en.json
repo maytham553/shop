@@ -142,7 +142,6 @@
         "order.link.broken": "The link is broken. Enter the order by hand.",
         "order.link.used": "This order is already confirmed",
         "log.created": "Order created",
-        "log.final": "Goods price from {m_a} to {m_b}",
         "log.price": "Price from {m_a} to {m_b}",
         "log.sale": "Sale",
         "log.return": "Return",
