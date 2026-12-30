@@ -18,6 +18,8 @@ export const productLimits = {
     search: 200,
 } as const;
 
+const productKinds = ['public', 'hidden'] as const;
+
 interface Option {
     name: string | null;
     deleted: boolean;
@@ -74,6 +76,7 @@ const productSchema = z.object({
     optionName: optionalText(productLimits.optionName),
     searchWords: optionalText(productLimits.searchWords),
     categoryId: idSchema.nullable(),
+    kind: z.enum(productKinds),
     colors: colorsSchema,
     values: valuesSchema,
 });
@@ -109,5 +112,6 @@ export const saleVariantsSchema = z.object({
 
 export const cartVariantsSchema = saleVariantsSchema.refine(({ ids }) => ids.length <= cartLimits.variants);
 
+export type ProductKind = (typeof productKinds)[number];
 export type NewProduct = z.infer<typeof newProductSchema>;
 export type ProductChanges = z.infer<typeof productChangesSchema>;

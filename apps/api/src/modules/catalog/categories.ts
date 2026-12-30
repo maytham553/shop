@@ -1,8 +1,9 @@
 import { categoryLevels, type CategoryChanges, type NewCategory } from '@shop/contracts';
-import { asc, count, eq, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, max, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { databaseProblem } from '../../db/problem.ts';
 import { AppError } from '../../errors.ts';
+import { isPublic } from './filters.ts';
 import { categories, products } from './schema.ts';
 
 interface Placed {
@@ -12,11 +13,11 @@ interface Placed {
 
 const inOrder = [asc(categories.position), asc(categories.id)];
 
-export async function listCategories(db: Database) {
+export async function listCategories(db: Database, counted?: SQL) {
     const linked = db
         .select({ categoryId: products.categoryId, products: count().as('products') })
         .from(products)
-        .where(isNull(products.deletedAt))
+        .where(and(isNull(products.deletedAt), counted))
         .groupBy(products.categoryId)
         .as('linked');
     return db
@@ -43,7 +44,7 @@ function levelsFrom(all: Placed[], id: number): number {
 }
 
 export async function listShownCategories(db: Database) {
-    const all = await listCategories(db);
+    const all = await listCategories(db, isPublic);
     const withProducts = all.filter((category) => category.products > 0);
     const shown = new Set(withProducts.flatMap(({ id }) => pathTo(all, id)));
     return all.filter((category) => shown.has(category));

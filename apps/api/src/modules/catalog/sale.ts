@@ -5,8 +5,8 @@ import { variantLabel } from './catalog.ts';
 import { colors, optionValues, products, variants } from './schema.ts';
 import { findProducts } from './search.ts';
 
-export async function listSaleVariants(db: Database, ids: number[]) {
-    return readSaleVariants(db, inArray(variants.id, ids));
+export async function listSaleVariants(db: Database, ids: number[], filter?: SQL) {
+    return readSaleVariants(db, and(inArray(variants.id, ids), filter));
 }
 
 export async function findSaleVariants(db: Database, typed: string) {

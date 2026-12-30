@@ -1,4 +1,4 @@
-import { sameName } from '@shop/contracts';
+import { sameName, type ProductKind } from '@shop/contracts';
 import type { ProductToEdit } from './load.ts';
 
 export interface ValueDraft {
@@ -20,6 +20,7 @@ export interface ProductDraft {
     optionName: string;
     searchWords: string;
     categoryId: number | null;
+    kind: ProductKind;
     colors: ColorDraft[];
     values: ValueDraft[];
     barcodes: Record<number, string>;
@@ -37,6 +38,7 @@ export const emptyDraft: ProductDraft = {
     optionName: '',
     searchWords: '',
     categoryId: null,
+    kind: 'public',
     colors: [{ key: -1, ...emptyColor }],
     values: [],
     barcodes: {},
@@ -50,6 +52,7 @@ export function draftOf(product: ProductToEdit): ProductDraft {
         optionName: product.optionName ?? '',
         searchWords: product.searchWords ?? '',
         categoryId: product.categoryId,
+        kind: product.kind,
         colors: product.colors.map((color) => {
             const name = color.name ?? '';
             return { ...color, key: color.id, name, savedName: name };

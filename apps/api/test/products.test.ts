@@ -32,6 +32,7 @@ interface EditedProduct {
     optionName: string | null;
     searchWords: string | null;
     categoryId: number | null;
+    kind: string;
     colors: Color[];
     values: Value[];
     variants: { id: number; colorId: number; valueId: number | null; barcode: string | null }[];
@@ -76,6 +77,7 @@ function newProduct() {
         optionName: '',
         searchWords: '',
         categoryId: null,
+        kind: 'public',
         barcode: '',
         colors: [color('')],
         values: [] as Value[],
@@ -598,7 +600,14 @@ describe('lists', () => {
             colors: [color('Black'), { ...color('Red'), picture: `products/${String(lastId)}/aaaaaaaaaaaa` }],
         });
         const list = async () => (await read('/api/products', sales)).products as unknown[];
-        expect((await list())[0]).toEqual({ id: lastId, name: 'Watch', price: 80_000, picture: picture(), left: 0 });
+        expect((await list())[0]).toEqual({
+            id: lastId,
+            name: 'Watch',
+            price: 80_000,
+            kind: 'public',
+            picture: picture(),
+            left: 0,
+        });
 
         await change(product, { colors: mark(product.colors, 'Black', true) });
         expect((await list())[0]).toMatchObject({ picture: `products/${String(lastId)}/aaaaaaaaaaaa` });
@@ -653,6 +662,7 @@ describe('sales', () => {
             'id',
             'name',
             'price',
+            'kind',
             'deleted',
             'colors',
             'values',

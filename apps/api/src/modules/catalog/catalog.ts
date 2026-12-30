@@ -17,6 +17,7 @@ export function listed(db: Database) {
         id: products.id,
         name: products.name,
         price: products.price,
+        kind: products.kind,
         picture: sql<string>`(${firstPicture})`,
     };
 }
@@ -181,12 +182,13 @@ export async function liveOptions(db: Database, productId: number) {
 }
 
 export async function getProduct(db: Database, id: number, role: Role) {
-    const { name, price, deletedAt } = await checkVisible(db, id, role);
+    const { name, price, kind, deletedAt } = await checkVisible(db, id, role);
     const options = await liveOptions(db, id);
     return {
         id,
         name,
         price,
+        kind,
         deleted: deletedAt !== null,
         ...options,
         left: options.variants.reduce((total, { quantity }) => total + quantity, 0),
@@ -195,10 +197,8 @@ export async function getProduct(db: Database, id: number, role: Role) {
 }
 
 export async function getProductToEdit(db: Database, id: number) {
-    const { version, name, price, description, optionName, searchWords, categoryId, deletedAt } = await findProduct(
-        db,
-        id,
-    );
+    const { version, name, price, description, optionName, searchWords, categoryId, kind, deletedAt } =
+        await findProduct(db, id);
     if (deletedAt) throw new AppError('not_found');
     const options = await listOptions(db, id);
     return {
@@ -210,6 +210,7 @@ export async function getProductToEdit(db: Database, id: number) {
         optionName,
         searchWords,
         categoryId,
+        kind,
         ...options,
         variants: (await listVariants(db, id)).map(({ id: variantId, colorId, valueId, barcode }) => ({
             id: variantId,

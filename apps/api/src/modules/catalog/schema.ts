@@ -1,3 +1,4 @@
+import type { ProductKind } from '@shop/contracts';
 import { isNull, sql } from 'drizzle-orm';
 import {
     bigint,
@@ -35,6 +36,7 @@ export const products = pgTable(
     {
         id: integer().primaryKey(),
         version: integer().notNull().default(1),
+        kind: text().$type<ProductKind>().notNull().default('public'),
         name: text().notNull(),
         price: bigint({ mode: 'number' }).notNull(),
         description: text(),

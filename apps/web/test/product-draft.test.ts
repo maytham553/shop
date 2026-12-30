@@ -22,6 +22,7 @@ function product(...values: { id: number; name: string; deleted: boolean }[]) {
         optionName: 'Size',
         searchWords: null,
         categoryId: null,
+        kind: 'public' as const,
         colors: [color],
         values,
         variants: [withoutValue, with41],

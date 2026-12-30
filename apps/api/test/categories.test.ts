@@ -71,6 +71,7 @@ function newProduct(categoryId: number | null, name = 'Watch') {
         optionName: '',
         searchWords: '',
         categoryId,
+        kind: 'public',
         barcode: '',
         colors: [{ name: '', picture: `products/${String(lastId)}/0123456789ab`, deleted: false }],
         values: [],

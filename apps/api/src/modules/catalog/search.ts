@@ -1,4 +1,4 @@
-import { plainCode, readLabelLink } from '@shop/contracts';
+import { plainCode, readLabelLink, type ProductKind } from '@shop/contracts';
 import { and, eq, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { cutPage, listed, listVariants, rowsToCut } from './catalog.ts';
@@ -9,6 +9,7 @@ export interface FoundProduct {
     name: string;
     price: number;
     picture: string;
+    kind: ProductKind;
     variant?: { id: number; label: string };
 }
 
@@ -17,10 +18,16 @@ interface FoundPage {
     next: number | null;
 }
 
-export async function findProducts(db: Database, typed: string, before?: number, filter?: SQL): Promise<FoundPage> {
+export async function findProducts(
+    db: Database,
+    typed: string,
+    before?: number,
+    filter?: SQL,
+    shop?: SQL,
+): Promise<FoundPage> {
     const scanned = await findScanned(db, typed, filter);
     const { page, next } = cutPage(
-        await findNamed(db, typed, before, and(filter, scanned && ne(products.id, scanned.id))),
+        await findNamed(db, typed, before, and(filter, scanned && ne(products.id, scanned.id)), shop),
     );
     return { products: scanned && before === undefined ? [scanned, ...page] : page, next };
 }
@@ -48,12 +55,12 @@ async function findScanned(db: Database, typed: string, filter?: SQL) {
     return variant && { ...product, picture: variant.picture, variant: { id: variant.id, label: variant.label } };
 }
 
-async function findNamed(db: Database, typed: string, before?: number, wanted?: SQL) {
+async function findNamed(db: Database, typed: string, before?: number, wanted?: SQL, shop?: SQL) {
     const words = await simpleWords(db, typed);
     if (words.length === 0) return [];
     return db.transaction(async (tx) => {
         await tx.execute(sql`set local pg_trgm.strict_word_similarity_threshold = 0.6`);
-        const first = before === undefined ? isNull(products.deletedAt) : eq(products.id, before);
+        const first = before === undefined ? and(isNull(products.deletedAt), shop) : eq(products.id, before);
         const [exact] = await tx
             .select({ id: products.id })
             .from(products)
