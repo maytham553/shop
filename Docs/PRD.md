@@ -86,7 +86,7 @@ An optional text field. It appears on the product page and is used for search en
 ### Hidden products
 
 - A product can be hidden from customers with one switch in its form, and shown again in the same way. It is for goods that are sold only inside the shop, such as a phone screen.
-- Customers do not find it anywhere: not in the list, the search, a category or the sitemap. Its own link shows "Page not found". A category that holds only hidden products does not show either.
+- Customers do not find it anywhere: not in the list, the search, a category or the sitemap. Its own link shows the same page as a deleted product. A category that holds only hidden products does not show either.
 - If it was already in a customer's cart, it leaves the cart the next time the cart opens.
 - For the staff it is an ordinary product: stock, wholesale price, labels, running low and reports do not change. Staff add it to an order by search or by scanning. A small mark in the product list and on its page says that it is hidden.
 - An order link that a customer sent before the product was hidden still opens with it, and the staff decide.
@@ -96,11 +96,12 @@ An optional text field. It appears on the product page and is used for search en
 
 - A service is work that is sold, such as photocopying or a repair fee. The main role adds it with a name only.
 - It has no stock, wholesale price, colors, sizes, category, label or picture. The staff see a simple drawing in its place. Customers never see it in the store.
-- The staff member finds it by its name in the order screen and types the price of one. The quantity starts at 1. The order cannot be confirmed before the price is typed.
+- The staff member finds it by its name in the order screen and types the price of one. The quantity starts at 1. The order cannot be confirmed before the price is typed. A price of 0 is accepted, for work that is done for free.
 - The price is saved in the order, like the price of a product. It can be corrected while the order is "New".
 - A service appears once in an order, with one price and a quantity. For two different repairs, the total is typed, or two services are used.
 - A service and goods can be in one order and one invoice. Nothing forces separate ones.
 - A service has no cost, so its whole price is profit. It counts in sales, and is never "running low". Paper and parts that are used for it are not counted. If a part must leave the stock, it is sold as a product.
+- A service has no history. The main role renames or deletes it on its own page, and the sales role sees it only in the lists.
 - A product does not become a service, or the other way round. A wrong one is deleted and added again.
 
 ### Orders
