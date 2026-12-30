@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { newOrderCode } from '@shop/contracts';
 import { asc, count, eq, inArray, sql, sum } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lockVariants } from '../src/modules/catalog/index.ts';
 import { variants } from '../src/modules/catalog/schema.ts';
 import { entries } from '../src/modules/inventory/schema.ts';
@@ -700,20 +701,34 @@ describe('settling with the delivery company', () => {
         }
     });
 
-    it('lists, moves and undoes more orders than one statement takes values', async () => {
-        const amount = 70_000;
-        await database.db.execute(sql`
-            with added as (
-                insert into orders (code, kind, state, price)
-                select 'owed' || n, 'delivery', 'delivered', 1 from generate_series(1, ${amount}::int) n returning id
-            )
-            insert into order_history (order_number, user_id, kind) select id, ${main.id}, 'created' from added`);
-        expect(await owed()).toMatchObject({ count: amount, amount });
-        const payment = await payAll();
-        expect(await owed()).toMatchObject({ count: 0 });
-        await saved(undo(payment.id));
-        expect(await owed()).toMatchObject({ count: amount, amount });
-    }, 30_000);
+    it('sends as many values to the database for many orders as for a few', async () => {
+        const query = vi.spyOn(Client.prototype, 'query');
+        const settle = async (amount: number) => {
+            const added = Array.from({ length: 2 * amount }, () => ({
+                code: newOrderCode(),
+                kind: 'delivery' as const,
+                state: 'delivered' as const,
+                price: 1000,
+            }));
+            const ids = (await database.db.insert(orders).values(added).returning()).map(({ id }) => id);
+            const excluded = ids.slice(amount);
+            query.mockClear();
+            const seen = await owed(excluded);
+            expect(seen.excluded).toHaveLength(amount);
+            const unpaid = excluded.map((id) => ({ id, price: 1000 }));
+            const payment = (await (await saved(pay(seen, unpaid))).json()) as { id: number };
+            await saved(undo(payment.id));
+            return query.mock.calls.map(([statement, values]: unknown[]) => ({
+                text: typeof statement === 'string' ? statement : (statement as { text: string }).text,
+                values: Array.isArray(values) ? values.length : 0,
+            }));
+        };
+        const few = await settle(2);
+        const many = await settle(20);
+        query.mockRestore();
+        expect(few.filter(({ text }) => text.includes('update "orders"'))).toHaveLength(2);
+        expect(many.map(({ values }) => values)).toEqual(few.map(({ values }) => values));
+    });
 
     it('never returns a direct sale', async () => {
         const { id } = await confirm(direct());
