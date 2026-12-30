@@ -76,7 +76,7 @@ An optional text field. It appears on the product page and is used for search en
 - The search works together with the category. A search inside a category finds only its products and those below it. Choosing a category while searching keeps the searched text, and choosing "All" searches the whole shop. A cross in the search box clears the text and stays in the category. It is there in a shop without categories too.
 - When nothing is found inside a category, the page offers to search the whole shop for the same text with one press. So a customer does not think that the shop does not have it.
 - Search engines keep the first page of the shop, each category, and their next pages. They do not keep a search, with or without a category.
-- A category of any level can have a picture that the shop uploads. It is optional: without one, the store shows a simple tile with the name.
+- A category of any level can have a picture that the shop uploads. It is optional: without one, the store and the admin show one simple drawing, the same for every category.
 - A name is written once, like the name of a product. The same name can be used in two places, but not twice in the same place.
 
 ### Search

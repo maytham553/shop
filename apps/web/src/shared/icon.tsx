@@ -19,6 +19,7 @@ const icons = {
     minus: 'M5 12h14',
     offline: 'M4 4l16 16M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 4-2.3M19 12a10 10 0 0 0-5-2.7M12 19v.1',
     orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+    picture: 'M10.5 7.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0M3 18.5l5.5-6 4 4 3-3 5.5 5',
     plus: 'M12 5v14M5 12h14',
     print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
     scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16',

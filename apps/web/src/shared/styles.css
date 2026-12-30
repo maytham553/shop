@@ -89,3 +89,11 @@
         text-align: right;
     }
 }
+
+@utility fading-ends {
+    --end: right;
+    [dir='rtl'] & {
+        --end: left;
+    }
+    mask-image: linear-gradient(to var(--end), transparent, #000 1rem calc(100% - 2rem), transparent);
+}

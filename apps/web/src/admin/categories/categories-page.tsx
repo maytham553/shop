@@ -21,7 +21,7 @@ function CategoryRow({ category }: CategoryRowProps) {
     const editText = `${translate('edit')}: ${name}`;
     const content = (
         <>
-            <CategoryFace category={category} use="small" />
+            <CategoryFace picture={category.picture} use="small" />
             <span className="grid min-w-0 flex-1 gap-0.5">
                 <bdi className="font-medium wrap-anywhere">{name}</bdi>
                 <span className="text-sm text-muted">{translate('cats.count', { n: productsBelow })}</span>

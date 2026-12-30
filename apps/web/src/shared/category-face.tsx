@@ -1,26 +1,28 @@
-import { firstLetter } from '@shop/contracts';
+import { Icon } from './icon.tsx';
 import { Picture } from './picture.tsx';
-import { withoutArticle } from './without-article.ts';
 
-const letterSizes = {
-    tile: 'size-18 rounded-lg text-[1.75rem] group-aria-[current]:border-2 group-aria-[current]:border-ink',
-    small: 'size-11 rounded-md text-lg',
+const emptyFaces = {
+    tile: {
+        box: 'size-18 rounded-lg group-aria-[current]:border-2 group-aria-[current]:border-ink',
+        icon: 'size-9 stroke-[1.5]!',
+    },
+    small: { box: 'size-11 rounded-md', icon: 'size-6 stroke-[1.5]!' },
 };
 
 interface CategoryFaceProps {
-    readonly category: { readonly name: string; readonly picture: string | null };
-    readonly use: keyof typeof letterSizes;
+    readonly picture: string | null;
+    readonly use: keyof typeof emptyFaces;
     readonly eager?: boolean;
 }
 
-export function CategoryFace({ category: { name, picture }, use, eager }: CategoryFaceProps) {
+export function CategoryFace({ picture, use, eager }: CategoryFaceProps) {
     if (picture) return <Picture path={picture} alt="" use={use} eager={eager} />;
+    const { box, icon } = emptyFaces[use];
     return (
         <span
-            aria-hidden="true"
-            className={`grid flex-none place-items-center border border-transparent bg-accent-soft leading-none font-medium text-accent ${letterSizes[use]}`}
+            className={`grid flex-none place-items-center border border-edge bg-fill text-[color-mix(in_oklab,var(--color-muted)_70%,white)] ${box}`}
         >
-            {firstLetter(withoutArticle(name))}
+            <Icon name="picture" className={icon} />
         </span>
     );
 }

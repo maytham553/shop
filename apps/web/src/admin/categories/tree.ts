@@ -1,5 +1,4 @@
 import { categoryLevels } from '@shop/contracts';
-import { withoutArticle } from '../../shared/without-article.ts';
 import { simplify } from '../search-names.ts';
 
 interface SavedCategory {
@@ -55,4 +54,8 @@ export function searchPlaces<T extends { name: string; above: string[] }>(places
         const text = simplify([name, ...above].join(' '));
         return words.every((word) => text.includes(word));
     });
+}
+
+function withoutArticle(word: string) {
+    return word.replace(/^ال(?=.)/, '');
 }
