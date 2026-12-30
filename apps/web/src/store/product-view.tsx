@@ -8,6 +8,7 @@ import { AddToCart } from './add-to-cart.tsx';
 import { productAddress } from './addresses.ts';
 import type { Product } from './api.ts';
 import { isPlainPress } from './plain-press.ts';
+import { ShareProduct } from './share-product.tsx';
 
 type Variant = Product['variants'][number];
 
@@ -89,9 +90,12 @@ export function ProductView({ product, firstVariant }: ProductViewProps) {
                     <h1 className="wrap-anywhere">
                         <bdi>{product.name}</bdi>
                     </h1>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Money amount={product.price} className="text-2xl font-semibold" />
-                        {isSoldOut && <Badge tone="danger">{translate('store.out')}</Badge>}
+                    <div className="grid w-full grid-cols-[minmax(0,1fr)_auto]">
+                        <div className="flex min-h-12 flex-wrap items-center gap-3">
+                            <Money amount={product.price} className="text-2xl font-semibold" />
+                            {isSoldOut && <Badge tone="danger">{translate('store.out')}</Badge>}
+                        </div>
+                        <ShareProduct name={product.name} address={productAddress(product.id, open.id)} />
                     </div>
                 </div>
                 {openColor?.name && (

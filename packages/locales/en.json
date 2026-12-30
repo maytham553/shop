@@ -65,6 +65,8 @@
         "product.color": "Color",
         "product.add": "Add to cart",
         "product.added": "Added. Open cart",
+        "product.share": "Share product",
+        "product.copied": "Link copied",
         "product.missing": "This product is no longer available",
         "cart.title": "Cart",
         "cart.buy": "Buy on WhatsApp",

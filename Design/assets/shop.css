@@ -184,6 +184,9 @@ details[open] .opt-title .ico { transform: rotate(180deg); }
 .product { display: grid; gap: calc(var(--spacing) * 5); grid-template-columns: minmax(0, 1fr); }
 .product h1 { font-size: var(--text-xl); }
 .bigprice { font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; }
+.priceline { position: relative; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--spacing) * 3); }
+.priceline .iconbtn { margin-inline-end: calc(var(--spacing) * -3); color: var(--color-muted); }
+.said { position: absolute; z-index: 1; inset-inline-end: 0; inset-block-start: 100%; padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3); border-radius: var(--radius-md); background: var(--color-ink); color: var(--color-paper); font-size: var(--text-sm); }
 
 /* rows: orders, products, users, cart */
 .rows > * { border-block-end: 1px solid var(--color-line); }
