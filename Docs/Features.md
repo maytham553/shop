@@ -45,8 +45,8 @@ They are not repeated in each feature:
 | 19 | Launch | 16, 17, 18 | nothing | merged, still to try on the real machine |
 | 22 | SEO | 19 | nothing | |
 | 21 | Categories | 22 | nothing | |
-| 24 | Hidden products | 21 | nothing | proposed |
-| 25 | Services | 24 | nothing | proposed |
+| 24 | Hidden products | 21 | nothing | |
+| 25 | Services | 24 | nothing | |
 | 20 | Backup and restore | 21 | nothing | |
 
 Milestones that can be tried:
