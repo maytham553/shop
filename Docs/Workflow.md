@@ -73,3 +73,7 @@ Work that does not depend on the answer continues. An answer that changes a deci
 - Each worktree has its own database and ports, prepared by one command from feature 0.
 - If two branches add a migration, the second deletes its own file and generates it again after the first is merged, because Drizzle silently skips an older file. Hand-written SQL goes in its own migration.
 - Real keys are placed in `.env` by the owner. They are never sent in a message or stored in the repository.
+
+## The pictures in the README
+
+They are in `Docs/images/`, taken from the running system with an invented shop and the drawings of `Design/assets/images`. When a screen in them changes, take its picture again: 390 × 780 for a phone, and 768 × 720 for the admin without the menu at the top, at a scale of 1.5, with rounded corners and a thin grey border, saved as WebP. The main picture is the store at 1024 × 700 with a phone in front. The QR codes and phone numbers in them must lead to nobody. Never use a real shop, its products or its customers.
