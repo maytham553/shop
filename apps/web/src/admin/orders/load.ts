@@ -81,7 +81,7 @@ export async function loadVariants(ids: number[]) {
     return (await response.json()).variants;
 }
 
-export async function findVariants(typed: string) {
+export async function findVariants(typed: string): Promise<{ variants: SaleVariant[]; hasMore: boolean }> {
     return (await api.api.products.variants.search.$get({ query: { q: typed } })).json();
 }
 
@@ -113,4 +113,5 @@ export type Owed = Awaited<ReturnType<typeof loadOwed>>;
 export type Order = Awaited<ReturnType<typeof loadOrder>>;
 export type Invoice = Awaited<ReturnType<typeof loadInvoice>>;
 export type EditedOrder = Exclude<Awaited<ReturnType<typeof loadOrderToEdit>>, Response>;
-export type SaleVariant = Awaited<ReturnType<typeof loadVariants>>[number];
+type LoadedVariant = Awaited<ReturnType<typeof loadVariants>>[number];
+export type SaleVariant = Omit<LoadedVariant, 'price' | 'left'> & { price: number | null; left: number | null };

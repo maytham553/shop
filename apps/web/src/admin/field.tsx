@@ -16,15 +16,16 @@ interface ControlProps {
 }
 
 interface FieldProps extends FieldTexts {
+    readonly labelHidden?: boolean | undefined;
     readonly children: (control: ControlProps) => ReactNode;
 }
 
-export function Field({ label, hint, error, children }: FieldProps) {
+export function Field({ label, labelHidden, hint, error, children }: FieldProps) {
     const id = useId();
     const note = error ?? hint;
     return (
         <div className="grid gap-1.5">
-            <label id={`${id}-label`} htmlFor={id} className="font-medium">
+            <label id={`${id}-label`} htmlFor={id} className={labelHidden ? 'sr-only' : 'font-medium'}>
                 {label}
             </label>
             {children({ id, 'aria-describedby': note && `${id}-note`, 'aria-invalid': error !== undefined })}

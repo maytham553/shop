@@ -1,5 +1,5 @@
 import { goodsPrice, orderLimits, phoneSchema, type OrderKind } from '@shop/contracts';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { ActionBar } from '../../shared/action-bar.tsx';
 import { ApiError } from '../../shared/api.ts';
 import { Button } from '../../shared/button.tsx';
@@ -17,15 +17,19 @@ import { ScanButton } from '../scan/scanner.tsx';
 import { splitStyle } from '../../shared/split.ts';
 import {
     addVariant,
+    allPriced,
+    canAdd,
     changeQuantity,
     linesToSend,
     piecesOf,
     priceAfter,
     refreshLines,
     withHeldPieces,
+    typePrice,
     type DraftLine,
+    type PricedLine,
 } from './draft.ts';
-import { LineRows } from './line-rows.tsx';
+import { LineRows, ServicePrice } from './line-rows.tsx';
 import { findScannedVariant, findVariants, loadVariants, type Order, type SaleVariant } from './load.ts';
 import { ProductSearch } from './product-search.tsx';
 
@@ -114,7 +118,7 @@ interface OrderFormProps {
 }
 
 export interface FilledOrder {
-    lines: ReturnType<typeof linesToSend>;
+    lines: PricedLine[];
     price: number;
     kind: OrderKind;
     phone: string;
@@ -124,6 +128,7 @@ export interface FilledOrder {
 
 export function OrderForm({ title, back, start, held = [], canChooseKind, saveText, notice, onSave }: OrderFormProps) {
     const translate = useTranslate();
+    const formId = useId();
     const saving = useSaving();
     const [lines, setLines] = useState(start.lines);
     const [kind, setKind] = useState(start.kind);
@@ -134,8 +139,8 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
     const paused = usePauseAfter(refreshes);
 
     const sent = linesToSend(lines);
-    const goods = goodsPrice(sent);
-    const price = priceAfter(goods, discount);
+    const goods = allPriced(sent) ? goodsPrice(sent) : null;
+    const price = goods === null ? null : priceAfter(goods, discount);
     const isDirect = kind === 'direct';
     const deliveryFee = isDirect ? 0 : fee;
 
@@ -143,28 +148,19 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
         return withHeldPieces(held, variant);
     }
 
-    function canAdd({ id, left }: SaleVariant) {
-        return left > piecesOf(lines, id);
-    }
-
     function add(variant: SaleVariant) {
         saving.clear();
         setLines((current) => addVariant(current, variant));
     }
 
-    const lineRows = (
-        <LineRows
-            lines={lines}
-            onChange={(variantId, quantity) => {
-                saving.clear();
-                setLines(changeQuantity(lines, variantId, quantity));
-            }}
-        />
-    );
+    function changeLine(variantId: number, quantity: number) {
+        saving.clear();
+        setLines((current) => changeQuantity(current, variantId, quantity));
+    }
 
     async function save() {
         try {
-            if (price === null || deliveryFee === null) throw new Error('An amount is missing');
+            if (!allPriced(sent) || price === null || deliveryFee === null) throw new Error('An amount is missing');
             await onSave({ lines: sent, price, kind, ...customer, deliveryFee });
         } catch (error) {
             if (error instanceof ApiError && changedCodes.includes(error.code)) {
@@ -181,14 +177,27 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
             <div className={splitStyle}>
                 <div className="grid content-start gap-4">
                     {notice}
-                    {lineRows}
+                    <LineRows
+                        lines={lines}
+                        onChange={changeLine}
+                        priceField={(line) => (
+                            <ServicePrice
+                                line={line}
+                                form={formId}
+                                onType={(price) => {
+                                    saving.clear();
+                                    setLines((current) => typePrice(current, line.variant.id, price));
+                                }}
+                            />
+                        )}
+                    />
                     <ProductSearch
                         autoFocus={start.lines.length === 0}
                         find={async (typed) => {
                             const { variants, hasMore } = await findVariants(typed);
                             return { variants: variants.map(asAvailable), hasMore };
                         }}
-                        canAdd={canAdd}
+                        canAdd={(variant) => canAdd(lines, variant)}
                         onAdd={add}
                     >
                         <ScanButton
@@ -200,16 +209,17 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
                             }}
                             onFound={(variant) => {
                                 if (!variant) return { refused: 'scan.unknown' };
-                                if (!canAdd(variant)) return { refused: 'error.not_enough_stock' };
+                                if (!canAdd(lines, variant)) return { refused: 'error.not_enough_stock' };
                                 add(variant);
                                 return { added: piecesText({ ...variant, quantity: piecesOf(lines, variant.id) + 1 }) };
                             }}
                         >
-                            {lineRows}
+                            <LineRows lines={lines} onChange={changeLine} />
                         </ScanButton>
                     </ProductSearch>
                 </div>
                 <form
+                    id={formId}
                     className="grid content-start gap-6"
                     onSubmit={(event) => {
                         event.preventDefault();
@@ -235,25 +245,29 @@ export function OrderForm({ title, back, start, held = [], canChooseKind, saveTe
                             }}
                         />
                     )}
-                    <Facts>
-                        <Fact name={translate('goods')}>
-                            <Money amount={goods} />
-                        </Fact>
-                    </Facts>
-                    <PriceField
-                        disabled={sent.length === 0}
-                        goods={goods}
-                        price={price}
-                        onChange={(typed) => {
-                            setDiscount(typed === null ? null : goods - typed);
-                        }}
-                    />
-                    {price !== null && price < goods && (
-                        <Facts>
-                            <Fact name={translate('order.discount')}>
-                                <Money amount={goods - price} />
-                            </Fact>
-                        </Facts>
+                    {goods !== null && (
+                        <>
+                            <Facts>
+                                <Fact name={translate('goods')}>
+                                    <Money amount={goods} />
+                                </Fact>
+                            </Facts>
+                            <PriceField
+                                disabled={sent.length === 0}
+                                goods={goods}
+                                price={price}
+                                onChange={(typed) => {
+                                    setDiscount(typed === null ? null : goods - typed);
+                                }}
+                            />
+                            {price !== null && price < goods && (
+                                <Facts>
+                                    <Fact name={translate('order.discount')}>
+                                        <Money amount={goods - price} />
+                                    </Fact>
+                                </Facts>
+                            )}
+                        </>
                     )}
                     {!isDirect && <MoneyField label={translate('order.fee')} required value={fee} onChange={setFee} />}
                     <ActionBar>

@@ -2,6 +2,8 @@ import { goodsPrice } from '@shop/contracts';
 import { expect, it } from 'vitest';
 import {
     addVariant,
+    allPriced,
+    canAdd,
     changeQuantity,
     linesToSend,
     linkLines,
@@ -9,6 +11,7 @@ import {
     priceAfter,
     refreshLines,
     savedLines,
+    typePrice,
     withHeldPieces,
     type DraftLine,
 } from '../src/admin/orders/draft.ts';
@@ -16,6 +19,7 @@ import {
 const watch = {
     id: 1,
     productId: 1,
+    kind: 'public' as const,
     name: 'Watch',
     label: 'Black',
     price: 100,
@@ -58,7 +62,10 @@ it('keeps the lines of a link that cannot be sold until the person removes them'
 
 it('keeps the discount when a line sells out, and when it is then removed', () => {
     const cable = { ...watch, id: 2, price: 30 };
-    const priceOf = (lines: DraftLine[]) => priceAfter(goodsPrice(linesToSend(lines)), 20);
+    const priceOf = (lines: DraftLine[]) => {
+        const sent = linesToSend(lines);
+        return allPriced(sent) ? priceAfter(goodsPrice(sent), 20) : null;
+    };
     const lines = addVariant(addVariant([], watch), cable);
     expect(priceOf(lines)).toBe(110);
     const refreshed = refreshLines(lines, [watch, { ...cable, left: 0 }]);
@@ -123,4 +130,56 @@ it('lets the last pieces of a saved order go down and up again, without a price 
     expect(raised).toMatchObject([{ quantity: 2, oldPrice: null }]);
     expect(addVariant(raised, withHeldPieces(held, today))).toMatchObject([{ quantity: 2 }]);
     expect(refreshLines(raised, [withHeldPieces(held, today)])).toEqual(raised);
+});
+
+const repair = { ...watch, id: 7, kind: 'service' as const, name: 'Repair', label: '', price: null, left: null };
+
+const amounts = (lines: DraftLine[], discount: number | null = 0) => {
+    const sent = linesToSend(lines);
+    const goods = allPriced(sent) ? goodsPrice(sent) : null;
+    return { goods, price: goods === null ? null : priceAfter(goods, discount) };
+};
+
+it('keeps the typed price of a service when the lines are read again', () => {
+    const lines = typePrice(addVariant(addVariant([], repair), watch), 7, 15_000);
+    const refreshed = refreshLines(lines, [repair, { ...watch, left: 0 }]);
+    expect(refreshed).toMatchObject([{ typedPrice: 15_000, oldPrice: null }, { variant: { left: 0 } }]);
+    expect(linesToSend(refreshed)).toEqual([{ variantId: 7, quantity: 1, price: 15_000 }]);
+});
+
+it('keeps the new price of a service in a saved order when the lines are read again', () => {
+    const held = [{ variantId: 7, name: 'Repair', label: '', picture: '', price: 15_000, quantity: 1 }];
+    const saved = savedLines(held, [repair]);
+    expect(linesToSend(saved)).toMatchObject([{ price: 15_000 }]);
+    const refreshed = refreshLines(typePrice(saved, 7, 20_000), [withHeldPieces(held, repair)]);
+    expect(refreshed).toMatchObject([{ oldPrice: null }]);
+    expect(linesToSend(refreshed)).toMatchObject([{ price: 20_000 }]);
+});
+
+it('adds a service once, and changes its quantity only on its line', () => {
+    const lines = typePrice(addVariant([], repair), 7, 15_000);
+    expect(canAdd([], repair)).toBe(true);
+    expect(canAdd(lines, repair)).toBe(false);
+    expect(addVariant(lines, repair)).toEqual(lines);
+    expect(linesToSend(changeQuantity(lines, 7, 20))).toEqual([{ variantId: 7, quantity: 20, price: 15_000 }]);
+});
+
+it('gives no sum while a service has no price, and keeps its line', () => {
+    const lines = addVariant(addVariant([], repair), watch);
+    expect(linesToSend(lines)).toMatchObject([{ variantId: 7, price: null }, { variantId: 1 }]);
+    expect(amounts(lines)).toEqual({ goods: null, price: null });
+    expect(amounts(typePrice(lines, 7, 0))).toEqual({ goods: 100, price: 100 });
+});
+
+it('keeps the discount when the price of a service changes, also through an empty price', () => {
+    const lines = typePrice(addVariant(addVariant([], repair), { ...watch, price: 18_000 }), 7, 15_000);
+    expect(amounts(lines, 3000).price).toBe(30_000);
+    expect(amounts(typePrice(lines, 7, null), 3000).price).toBeNull();
+    expect(amounts(typePrice(lines, 7, 20_000), 3000).price).toBe(35_000);
+});
+
+it('lets a deleted service of a saved order go down, not up', () => {
+    const held = [{ variantId: 7, name: 'Repair', label: '', picture: '', price: 15_000, quantity: 2 }];
+    const [line] = savedLines(held, [{ ...repair, deleted: true }]);
+    expect(line?.variant).toMatchObject({ left: 2, deleted: false });
 });

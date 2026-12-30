@@ -7,6 +7,8 @@ import { Field, UnitInput } from './field.tsx';
 
 interface MoneyFieldProps {
     readonly label: string;
+    readonly labelInside?: boolean;
+    readonly form?: string;
     readonly hint?: string;
     readonly error?: string | undefined;
     readonly required?: boolean;
@@ -15,7 +17,17 @@ interface MoneyFieldProps {
     readonly onChange: (value: number | null) => void;
 }
 
-export function MoneyField({ label, hint, error, required, disabled, value, onChange }: MoneyFieldProps) {
+export function MoneyField({
+    label,
+    labelInside,
+    form,
+    hint,
+    error,
+    required,
+    disabled,
+    value,
+    onChange,
+}: MoneyFieldProps) {
     const { language, translate } = useLocale();
     const shop = useShop();
     const decimals = shop.currencyDecimals;
@@ -27,10 +39,12 @@ export function MoneyField({ label, hint, error, required, disabled, value, onCh
     const problem = unclear ? translate('amount.unclear', { n: (1500).toFixed(decimals) }) : '';
 
     return (
-        <Field label={label} hint={hint} error={problem || error}>
+        <Field label={label} labelHidden={labelInside} hint={hint} error={problem || error}>
             {(control) => (
                 <UnitInput
                     unit={currencySymbol(language, shop)}
+                    form={form}
+                    placeholder={labelInside ? label : undefined}
                     required={required}
                     disabled={disabled}
                     ref={(input) => input?.setCustomValidity(problem || (error ?? ''))}
