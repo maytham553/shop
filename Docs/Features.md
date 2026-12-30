@@ -43,9 +43,9 @@ They are not repeated in each feature:
 | 17 | Reports | 14 | 16 | merged |
 | 18 | First run on the server | 9 | 10 to 17 | merged, still to run and measure on the real machine |
 | 19 | Launch | 16, 17, 18 | nothing | merged, still to try on the real machine |
-| 22 | SEO | 19 | nothing | |
-| 23 | Share a product | 22 | 21 | |
-| 21 | Categories | 22 | nothing | |
+| 22 | SEO | 19 | nothing | merged |
+| 23 | Share a product | 22 | 21 | merged |
+| 21 | Categories | 22 | nothing | merged |
 | 24 | Hidden products | 21 | nothing | |
 | 25 | Services | 24 | nothing | |
 | 20 | Backup and restore | 21 | nothing | |
