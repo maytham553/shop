@@ -213,6 +213,7 @@ describe('product page', () => {
         expect(html).toMatch(/>IQD\s85,000</);
         for (const text of ['Black', 'Size', '41', '45', description]) expect(html).toContain(`>${text}</bdi>`);
         for (const color of ['Black', 'Rose']) expect(html).toContain(`alt="${color}"`);
+        expect(html).toMatch(/<div class="[^"]*invisible"><button[^>]*aria-label="Share product"/);
         expect(html).toContain(`src="https://pictures.example/${picture(0)}/600.webp"`);
         const loadedFirst = [...html.matchAll(/<img[^>]*fetchPriority="high"[^>]*alt="([^"]*)"/g)];
         expect(loadedFirst.map(([, alt]) => alt)).toEqual(['Watch · Black']);

@@ -40,6 +40,13 @@ Example: `/admin/new?c=k7x2m9q4t8wz&i=57x2,61x1`
 - All database statements are parameterized, with a maximum quantity and a maximum number of products.
 - WhatsApp cannot hide a link behind text, so it appears in full at the end of the message.
 
+### Sharing a product
+
+- One quiet button on the product page, in the store. It opens the phone's own share menu, so WhatsApp and every other app is there. There are no buttons for single apps, no counter and no tracking.
+- It shares the product's name and its address with the open color and size, and nothing about the customer or the cart. It has no price, because a link in an old chat keeps the old one.
+- Where the browser has no share menu, it copies the link and says so for a moment. If copying fails, nothing appears.
+- A sold-out product can be shared. Without JavaScript the button does not appear.
+
 ### Colors and sizes
 
 - A color is a picture and a size is a button. There is no third option.
