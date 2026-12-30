@@ -406,7 +406,7 @@ def product_cat(chosen=None, show=None): return picker('item.cat', 'cat', cat_op
 # ── products ───────────────────────────────────────────────────────────────────
 
 HIDDEN = ('شاشة هاتف 6.1 بوصة', 'phone-silver', 55000, 4, 38000)
-SERVICE = f'<li><a class="row" href="service.html">{thumb(None)}<div class="body">{c("تصوير مستندات", "name")}{t("service", cls="sm muted")}</div></a></li>'
+SERVICE = (lambda inner: f'<li><a class="row" href="service.html" data-main>{inner}</a><div class="row" data-sales hidden>{inner}</div></li>')(f'{thumb(None)}<div class="body">{c("تصوير مستندات", "name")}{t("service", cls="sm muted")}</div>')
 
 
 def good_row(g, i=1):
@@ -515,24 +515,16 @@ admin('item-edit', 'تعديل منتج', 'products', 'كل لون صورة وا
 
 
 # ── services ───────────────────────────────────────────────────────────────────
-def service_name(value, save): return f'<form class="stack lg" data-main>{text("service.name", "name", value, "service.name.hint")}<div class="bar">{btn("save", save, "primary wide")}</div></form>'
+def service_form(name, more='', **k):
+    form = f'<form class="stack lg">{text("service.name", "name", name, "service.name.hint")}<div class="bar">{btn("save", "stock.html", "primary wide")}</div></form>'
+    return dict(main=form + more, tab='products', back='stock.html', narrow=True, **k)
 
 
-def sold(number, price, qty, who, when): return (f'{t("log.sale")} {c("#" + str(number))}' + (f'<div class="sm"><bdi class="num">{qty} × {price:,}</bdi></div>' if qty > 1 else ''), money(price * qty), who, when)
-
-
-def service(file, title, blurb, main=None, over=''):
-    log = [sold(1043, 250, 20, 'سارة', today('11:35')), sold(1032, 250, 4, 'علي', yesterday('17:10')), sold(1021, 500, 1, 'سارة', date('2026-12-12'))]
-    main = service_name('تصوير مستندات', 'stock.html') if main is None else main
-    delete = '' if file == 'service-deleted' else f'<div data-main>{btn("service.delete", "service-delete.html", "danger")}</div>'
-    admin(file, title, 'products', blurb, f'<h1>{c("تصوير مستندات")}</h1>{t("service", cls="badge")}', f'{main}<section>{t("history", "h2")}{history(log)}</section>{delete}', 'products', back='stock.html', narrow=True, over=over)
-
-
-admin('service-add', 'إضافة خدمة', 'products', 'خانة واحدة. بعد الحفظ يعود إلى القائمة، لأن الخدمة جاهزة للبيع فوراً.', t('service.add', 'h1'), service_name('', 'stock.html'), 'products', back='stock.html', narrow=True)
-service('service', 'صفحة الخدمة', 'الاسم يُعدّل هنا مباشرة، فلا شاشة تعديل. السجل يذكر سعر كل بيع، لأن السعر يتغير.')
-as_sales('service', 'الخدمة كما تراها المبيعات', 'products', 'السجل فقط.')
-service('service-delete', 'تأكيد حذف الخدمة', 'السؤال نفسه في حذف المنتج.', over=dialog('service.delete.title', 'service.delete.body', 'service.delete', 'service.html', 'service-deleted.html'))
-service('service-deleted', 'خدمة محذوفة', 'مثل المنتج المحذوف: السجل باقٍ، والزر الوحيد هو الاسترجاع.', notice('service.deleted', 'warn', 'trash') + f'<div data-main>{btn("restore", "service.html", "primary", "undo")}</div>')
+DELETE = f'<div>{btn("service.delete", "service-delete.html", "danger")}</div>'
+SERVICE_HEAD = f'<h1>{c("تصوير مستندات")}</h1>{t("service", cls="badge")}'
+admin('service-add', 'إضافة خدمة', 'products', 'خانة واحدة. بعد الحفظ يعود إلى القائمة، لأن الخدمة جاهزة للبيع فوراً.', t('service.add', 'h1'), **service_form(''))
+admin('service', 'صفحة الخدمة', 'products', 'للرئيسي فقط: الاسم يُعدّل هنا مباشرة، فلا شاشة تعديل. سطرها في القائمة لا يُضغط عند المبيعات.', SERVICE_HEAD, **service_form('تصوير مستندات', DELETE))
+admin('service-delete', 'تأكيد حذف الخدمة', 'products', 'السؤال نفسه في حذف المنتج. بعده يعود إلى القائمة، والاسترجاع من «المحذوفة».', SERVICE_HEAD, **service_form('تصوير مستندات', DELETE, over=dialog('service.delete.title', 'service.delete.body', 'service.delete', 'service.html', 'stock.html')))
 
 
 def qty_rows(values, hint):

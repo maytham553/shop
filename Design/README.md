@@ -104,7 +104,8 @@ The script stops if a text is missing in one language, a text is no longer used,
 - "Add service" is a link beside "Categories" and "Deleted". The form has the name only, and saving returns to the list, because a service needs no stock.
 - "Deleted products" became "Deleted", because services are there too. The shorter word also keeps the three links in one line on a phone in Arabic.
 - A service has the same drawing as a category without a picture. In the list it says "Service", with no price and no count.
-- The name is edited on the service's own page, so there is no edit screen. Its history shows the price of each sale, because the price changes. Sales see the history only.
+- The name is edited on the service's own page, so there is no edit screen. It has no history. For sales, the row in the list is not a link, because the page would be empty.
+- A deleted service is restored from "Deleted", so it has no page of its own. A price of 0 is allowed, for work that is done for free.
 - In an order, the price of one is typed on the line of the service. Until then the line has no total and is not counted.
 - The confirm button is not disabled when a price is missing. It returns to the empty field and marks it, like the phone number of a delivery.
 - Choosing the same service again adds one to its quantity, like a product.
