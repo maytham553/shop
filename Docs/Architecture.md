@@ -266,7 +266,7 @@ These are hard to change after building, so no feature decides them again.
 
 - One table, `expenses`. A row holds everything that can happen to it: who entered it and when, and who cancelled it and when. There is no route for editing.
 - `paid_on` is a `date`, not a moment, and travels as the text `2026-12-30`. The periods of the report start at moments, so `sumExpenses` turns each start into a date in the shop's time zone, in PostgreSQL. In UTC, the first of the month in Baghdad falls in the month before.
-- PostgreSQL also decides what today is, and a later day answers 400 `invalid_input`. The form offers the same day from the clock of the device and the shop's time zone.
+- PostgreSQL also decides what today is, and a later day answers 400 `invalid_input`. The form offers the same day from the clock of the device and the shop's time zone. A day before `2000-01-01` is refused too, because a year typed as 26 would be in no period of the report.
 - An expense carries a `code` made by its form. The same code again answers with the saved expense, whatever else was sent.
 - Cancelling writes only when nobody cancelled before, and answers with the row as it is. The screen puts this row in its place in the list, so a person who scrolled far does not lose the place.
 

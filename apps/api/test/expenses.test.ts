@@ -340,10 +340,11 @@ describe('adding', () => {
     it('refuses an amount or a text that is missing or wrong (E9)', async () => {
         for (const amount of [0, -5, 1.5, null, undefined]) await expectProblem(send({ amount }), 400, 'invalid_input');
         for (const reason of ['', '   ', undefined]) await expectProblem(send({ reason }), 400, 'invalid_input');
-        for (const paidOn of ['', '2025-02-30', '28/02/2025', undefined]) {
+        for (const paidOn of ['', '2025-02-30', '28/02/2025', '0026-12-30', '0000-01-01', undefined]) {
             await expectProblem(send({ paidOn }), 400, 'invalid_input');
         }
         expect(await list()).toEqual([]);
+        expect(await add(10_000, '2000-01-01')).toMatchObject({ paidOn: '2000-01-01' });
     });
 
     it('accepts an amount up to the limit (E10)', async () => {

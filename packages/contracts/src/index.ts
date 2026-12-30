@@ -12,7 +12,7 @@ export {
 export { latinDigits } from './digits.ts';
 export { errorCodes, type ErrorCode } from './error-codes.ts';
 export { problemSchema, type Problem } from './errors.ts';
-export { expensePageSchema, maxExpenseReason, newExpenseSchema, type NewExpense } from './expenses.ts';
+export { expensePageSchema, firstExpenseDay, maxExpenseReason, newExpenseSchema, type NewExpense } from './expenses.ts';
 export { firstLetter } from './first-letter.ts';
 export { goodsPrice } from './goods-price.ts';
 export { idParamSchema } from './ids.ts';

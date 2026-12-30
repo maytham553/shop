@@ -1,4 +1,4 @@
-import { maxExpenseReason } from '@shop/contracts';
+import { firstExpenseDay, maxExpenseReason } from '@shop/contracts';
 import { useState } from 'react';
 import { api } from '../../shared/api.ts';
 import { Button } from '../../shared/button.tsx';
@@ -68,6 +68,7 @@ export function ExpenseForm({ code, onSaved }: ExpenseFormProps) {
                         <input
                             type="date"
                             required
+                            min={firstExpenseDay}
                             max={today}
                             className={`${inputStyle} min-w-0 appearance-none tabular-nums max-[22rem]:px-2`}
                             value={paidOn}
