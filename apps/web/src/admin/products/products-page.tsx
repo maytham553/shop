@@ -1,4 +1,5 @@
 import { Link, useLoaderData, useNavigate } from 'react-router';
+import { Badge } from '../../shared/badge.tsx';
 import { buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon, type IconName } from '../../shared/icon.tsx';
@@ -14,7 +15,7 @@ import { useIsMain } from '../user.ts';
 import { Left } from './left.tsx';
 import { findScanned, loadProducts, searchProducts, type ListedProduct, type loadProductsPage } from './load.ts';
 
-function ProductRow({ id, name, price, picture, left, wholesale, variant }: Readonly<ListedProduct>) {
+function ProductRow({ id, name, price, picture, kind, left, wholesale, variant }: Readonly<ListedProduct>) {
     const translate = useTranslate();
     return (
         <Row
@@ -35,6 +36,7 @@ function ProductRow({ id, name, price, picture, left, wholesale, variant }: Read
                 <>
                     <Money amount={price} className="font-semibold" />
                     <Left left={left} />
+                    {kind === 'hidden' && <Badge>{translate('item.hidden')}</Badge>}
                 </>
             }
         />

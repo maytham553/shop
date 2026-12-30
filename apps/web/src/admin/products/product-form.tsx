@@ -10,7 +10,7 @@ import { CategoryField } from '../categories/category-field.tsx';
 import { loadTree } from '../categories/load.ts';
 import { listAll, type Category } from '../categories/tree.ts';
 import { ConfirmDialog } from '../confirm-dialog.tsx';
-import { Field, inputStyle, TextField } from '../field.tsx';
+import { CheckField, Field, inputStyle, TextField } from '../field.tsx';
 import { MoneyField } from '../money-field.tsx';
 import { Page } from '../page.tsx';
 import { ErrorNotice, useSaving } from '../saving.tsx';
@@ -170,6 +170,14 @@ function ProductForm({ product, tree: firstTree }: ProductFormProps) {
                         }}
                     />
                 </div>
+                <CheckField
+                    label={translate('item.hide')}
+                    hint={translate('item.hide.hint')}
+                    checked={draft.kind === 'hidden'}
+                    onChange={(event) => {
+                        change({ kind: event.target.checked ? 'hidden' : 'public' });
+                    }}
+                />
                 <details
                     open={product !== undefined}
                     className="group"
