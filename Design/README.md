@@ -92,14 +92,14 @@ The script stops if a text is missing in one language, a text is no longer used,
 - The label has no price, so it is not printed again when the price changes.
 - A USB reader types into the search field, so it needs no screen.
 
-### Hidden products (waiting for the owner's approval)
+### Hidden products
 
 - One checkbox in the product form, above "Optional fields" and always in sight, so nobody misses it.
 - The sign is the word "Hidden": beside the count in the product list, and beside the name on the product page (`item-hidden`). Nothing else changes for the staff.
 - The customer gets no new screen. An old link opens `product-missing`, and the cart leaves the product out without a message, as it does today with a deleted one.
 - After a product is added, the text says "It can be sold once stock is added" for every product, because the old text promised it to customers.
 
-### Services (waiting for the owner's approval)
+### Services
 
 - The two add buttons stand together beside the title: "+ Product" is the main one and "+ Service" the quieter one. The words are short so both fit on a phone, and a screen reader hears "Add product" and "Add service". "Categories" and "Deleted" keep a row of their own. The form has the name only, and saving returns to the list, because a service needs no stock.
 - "Deleted products" became "Deleted", because services are there too.
@@ -150,6 +150,19 @@ At most 3 levels. The rules are in `Docs/PRD.md`, "Categories".
   - The number changed after the question was shown (`cat-delete-changed`): nothing is deleted, and the question comes again with the new number.
 
 **Product form.** The same list with search as the language. Each category has its place written under it, and search finds it by its name or by the name above it. In a shop without categories the field does not show.
+
+### Expenses (waiting for the owner's approval)
+
+- The way in is a row in Reports, beside "Owed by the delivery company". The bottom bar stays at four, because only the main role sees expenses, and Reports is where the number is read. The row stands above the years, so it is seen without scrolling.
+- One screen holds the form and the list. Adding is a description, an amount and "Save", because the day is already today. The new one appears first in the list, and the form is empty for the next.
+- The grey example in the description says what belongs here, so no sentence explains it.
+- There is no editing. The X on a row asks first, and the question shows the description and the amount. A cancelled one stays in its place, crossed out, with who cancelled it and when.
+
+### Reports
+
+- The summary has three periods, as in the system. The lines follow the calculation: sales, orders, sales profit, losses, expenses, net. "Orders" moved up, so nothing stands between the profit and the net.
+- The two years are a second table with the same lines, because five columns do not fit a phone.
+- The net has a line above it and is bold in every period. Below zero it has a minus sign and the same color as the others: a day with a salary is normal, not an error.
 
 ### Permissions
 

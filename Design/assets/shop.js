@@ -305,6 +305,23 @@
     });
   }
 
+  /* expenses: the saved one appears first in the list, and the form is ready for the next */
+  const paid = document.querySelector('[data-expense]');
+  paid?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const [what, sum, day] = paid.querySelectorAll('input'), missing = [what, sum].filter((input) => !input.value.trim());
+    [what, sum].forEach((input) => input.classList.toggle('bad', missing.includes(input)));
+    if (missing.length) return missing[0].focus();
+    const row = paid.querySelector('template').content.firstElementChild.cloneNode(true), el = row.querySelector('[data-money]');
+    row.querySelector('.name').textContent = what.value;
+    el.dataset.money = amountOf(sum);
+    drawMoney(el);
+    if (day.value !== day.max) row.querySelector('[data-when]').textContent = day.value;
+    document.querySelector('[data-expenses]').prepend(row);
+    document.querySelector('main .state')?.remove();
+    paid.reset();
+  });
+
   /* product page: the chosen color decides which second options are left */
   const form = document.querySelector('[data-stock]');
   if (form) {

@@ -571,14 +571,61 @@ scan('scan-blocked', 'الكاميرا ممنوعة', 'الهاتف رفض إذ�
 
 # ── reports, users, settings ───────────────────────────────────────────────────
 
-def report(rows, first):
-    return f'<table class="report"><thead><tr>{t(first, "th")}{t("rep.today", "th", "n")}{t("rep.month", "th", "n")}</tr></thead><tbody>' + ''.join(f'<tr><td>{a}</td><td class="n strong">{b}</td><td class="n strong">{d}</td></tr>' for a, b, d in rows) + '</tbody></table>'
+def total(n): return f'<bdi class="num" dir="ltr">{"−" if n < 0 else ""}{abs(n):,}</bdi>'
+
+
+def report(first, columns, rows):
+    """The first column of numbers is the one that is read, the others stand behind it. The last row of a sum is net."""
+    head = f'<th>{t(first)} <bdi>({t("currency")})</bdi></th>' + ''.join(t(k, 'th', 'n') for k in columns)
+    return f'<table class="report"><thead><tr>{head}</tr></thead><tbody>' + ''.join(f'<tr{" class=net" if name == t("rep.net") else ""}><td>{name}</td>' + ''.join(f'<td class="n">{total(n)}</td>' for n in ns) + '</tr>' for name, *ns in rows) + '</tbody></table>'
 
 
 LOW = [('مكبّر صوت محمول', '', 'speaker-blue', 0), (WATCH, 'أسود · 45', 'watch-black', 0), (WATCH, 'وردي · 45', 'watch-rose', 1), ('حامل هاتف للسيارة', '', 'holder-black', 1), (WATCH, 'فضي · 41', 'watch-silver', 2), ('شاحن سريع 65W', '', 'charger-white', 2), (WATCH, 'وردي · 41', 'watch-rose', 3)]
-admin('reports', 'التقارير', 'manage', 'صفحة واحدة بلا رسوم: اليوم والشهر، والنقص والتلف بتكلفته، والمبيعات لكل موظف، وما قارب على النفاد. سطر شركة التوصيل يفتح محاسبتها. الضغط على المنتج يفتحه لإدخال بضاعة.', t('nav.reports', 'h1'),
-      f'<section>{report([(t("rep.sales"), money(691000), money(14250000)), (t("profit"), money(119000), money(2381000)), (t("nav.orders"), 5, 131), (t("rep.lost"), money(0), money(61000))], "rep.summary")}{t("rep.nofee", "p", "hint")}</section><a class="row boxed" href="orders-done.html"><span class="grow">{t("settle.owed")}</span>{money(250000, "strong")}{ico("go", "go")}</a><section>{report([(c("سارة"), money(566000), money(8900000)), (c("علي"), money(125000), money(5350000))], "rep.staff")}</section>'
+PERIODS = ('rep.today', 'rep.month', 'rep.last')
+STAFF = report('rep.staff', PERIODS, [(c('سارة'), 566000, 8900000, 7700000), (c('علي'), 125000, 5350000, 5200000)])
+
+
+def sums(first, columns, *periods):
+    """periods: (sales, orders, profit, losses, expenses). The net is what is left after the last three."""
+    names = [t(k) for k in ('rep.sales', 'nav.orders', 'rep.profit', 'rep.lost', 'exp', 'rep.net')]
+    return report(first, columns, list(zip(names, *[(*p, p[2] - p[3] - p[4]) for p in periods])))
+
+
+admin('reports', 'التقارير', 'manage', 'صفحة واحدة بلا رسوم. من المبيعات إلى الصافي في ترتيب الحساب، ثم السنتان في جدول ثانٍ. اليوم هنا صافيه تحت الصفر، لأن راتباً دُفع فيه: علامة ناقص بلا لون. «الصرفيات» و«المطلوب من شركة التوصيل» يُفتحان من هنا.', t('nav.reports', 'h1'),
+      f'<section>{sums("rep.summary", PERIODS, (691000, 5, 119000, 0, 505000), (14250000, 131, 2381000, 61000, 1138000), (12900000, 118, 2145000, 38000, 1090000))}{t("rep.nofee", "p", "hint")}</section>'
+      f'<ul class="rows"><li><a class="row" href="expenses.html"><span class="grow">{t("exp")}</span>{ico("go", "go")}</a></li><li><a class="row" href="orders-done.html"><span class="grow">{t("settle.owed")}</span>{money(250000, "strong")}{ico("go", "go")}</a></li></ul>'
+      f'<section>{sums("rep.years", ("rep.year", "rep.year.last"), (151300000, 1402, 25260000, 512000, 13040000), (98450000, 927, 16380000, 405000, 11900000))}</section><section>{STAFF}</section>'
       f'<section>{t("rep.low", "h2")}<ul class="rows">' + ''.join(f'<li><a class="row" href="{"item" if n == WATCH else "item-simple"}.html">{pic(p, "thumb")}<div class="body">{c(n, "name")}{c(v, "muted") if v else ""}</div>{t("left", cls="badge low", n=q) if q else t("store.out", cls="badge bad")}</a></li>' for n, v, p, q in LOW) + '</ul></section>', 'reports', narrow=True)
+
+
+# ── expenses ──────────────────────────────────────────────────────────────────
+
+TODAY = '2026-12-30'
+
+
+def expense(what, n, day, who, off=''):
+    when = t('rep.today') if day == TODAY else date(day)
+    gone = f'<div class="sm muted">{t("exp.off", cls="strong")} · {c(off)} · {today("11:20")}</div>' if off else ''
+    end = '' if off else iconbtn('close', 'exp.cancel', 'expense-cancel.html')
+    return f'<li class="row expense{" off" if off else ""}"><div class="body">{c(what, "name")}<div class="sm muted"><span data-when>{when}</span> · {c(who)}</div>{gone}</div>{money(n, "strong")}{end}</li>'
+
+
+EXPENSES = [('ماء', 5000, TODAY, 'سارة'), ('راتب علي', 500000, TODAY, 'ميثم'), ('ورق طباعة', 50000, '2026-12-22', 'سارة'), ('إنترنت', 45000, '2026-12-10', 'ميثم'), ('حبر الطابعة', 38000, '2026-12-05', 'سارة')]
+RENT = ('إيجار المحل', 5000000, '2026-12-01', 'ميثم')
+LAST = [('راتب علي', 500000, '2026-11-30', 'ميثم')]
+
+
+def expenses(file, title, blurb, rows, over=''):
+    day = field('exp.day', f'<input class="input" type="date" id="day" value="{TODAY}" max="{TODAY}">', None, 'day')
+    form = f'<form class="stack" data-expense>{text("exp.what", "what", ph="exp.what.ph")}<div class="pair">{amount("exp.amount", "amount")}{day}</div><button class="btn primary wide">{t("save")}</button><template>{expense("", 0, TODAY, "ميثم")}</template></form>'
+    shown = '<ul class="rows" data-expenses>' + ''.join(expense(*r) for r in rows) + '</ul>' + ('' if rows else state('list', 'exp.none'))
+    admin(file, title, 'manage', blurb, t('exp', 'h1'), form + shown, 'reports', back='reports.html', narrow=True, over=over)
+
+
+expenses('expenses', 'الصرفيات', 'للرئيسي فقط. الإضافة في أعلى القائمة نفسها: وصف ومبلغ وحفظ، واليوم مكتوب مسبقاً. الملغاة تبقى في مكانها مع من ألغاها، ولا تُحسب.', EXPENSES + [('إيجار المحل', 500000, '2026-12-01', 'ميثم'), (*RENT, 'ميثم')] + LAST)
+expenses('expenses-empty', 'لا صرفيات بعد', 'النموذج نفسه، والقائمة فارغة.', [])
+expenses('expense-cancel', 'تأكيد إلغاء صرفية', 'لا تعديل: الخطأ يُلغى ويُكتب من جديد. السؤال يعرض الوصف والمبلغ حتى لا تُلغى غيرها.', EXPENSES + [RENT] + LAST,
+         dialog('exp.cancel.title', f'<p>{c(RENT[0])} · {money(RENT[1])}</p>', 'exp.cancel', 'expenses.html', 'expenses.html'))
 
 PEOPLE = [('user-owner', 'ميثم', 'owner@example.com', 'owner', 'done'), ('user', 'سارة', 'sara@example.com', 'main', ''), ('user', 'علي', 'ali@example.com', 'sales', ''), ('user', None, 'new@example.com', 'sales', 'wait'), ('user-banned', 'حسن', 'hasan@example.com', 'sales', 'ban')]
 

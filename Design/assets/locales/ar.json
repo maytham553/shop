@@ -261,5 +261,20 @@
   "service.delete": "حذف الخدمة",
   "service.delete.title": "حذف هذه الخدمة؟",
   "service.delete.body": "يمكن استرجاعها من «المحذوفة».",
-  "product": "منتج"
+  "product": "منتج",
+  "rep.last": "الشهر الماضي",
+  "rep.profit": "ربح المبيعات",
+  "rep.net": "الصافي",
+  "rep.years": "السنوات",
+  "rep.year": "هذه السنة",
+  "rep.year.last": "السنة الماضية",
+  "exp": "الصرفيات",
+  "exp.what": "الوصف",
+  "exp.what.ph": "إيجار، راتب، ورق",
+  "exp.amount": "المبلغ",
+  "exp.day": "يوم الدفع",
+  "exp.none": "لا صرفيات بعد",
+  "exp.cancel": "إلغاء الصرفية",
+  "exp.cancel.title": "إلغاء هذه الصرفية؟",
+  "exp.off": "ملغاة"
 }

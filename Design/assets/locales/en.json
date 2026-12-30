@@ -261,5 +261,20 @@
   "service.delete": "Delete service",
   "service.delete.title": "Delete this service?",
   "service.delete.body": "You can restore it from “Deleted”.",
-  "product": "Product"
+  "product": "Product",
+  "rep.last": "Last month",
+  "rep.profit": "Sales profit",
+  "rep.net": "Net",
+  "rep.years": "Years",
+  "rep.year": "This year",
+  "rep.year.last": "Last year",
+  "exp": "Expenses",
+  "exp.what": "What it was for",
+  "exp.what.ph": "Rent, salary, paper",
+  "exp.amount": "Amount",
+  "exp.day": "Day paid",
+  "exp.none": "No expenses yet",
+  "exp.cancel": "Cancel expense",
+  "exp.cancel.title": "Cancel this expense?",
+  "exp.off": "Cancelled"
 }
