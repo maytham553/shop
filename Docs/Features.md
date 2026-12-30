@@ -46,6 +46,8 @@ They are not repeated in each feature:
 | 22 | SEO | 19 | nothing | |
 | 23 | Share a product | 22 | 21 | |
 | 21 | Categories | 22 | nothing | |
+| 24 | Hidden products | 21 | nothing | |
+| 25 | Services | 24 | nothing | |
 | 20 | Backup and restore | 21 | nothing | |
 
 Milestones that can be tried:
@@ -471,6 +473,41 @@ It was added after the plan, so its number does not follow the order. It comes b
 
 **Done when:** a category shows the products of every level below it, two people who change the tree at the same moment cannot make a loop or a fourth level, deleting a category unlinks no more products than the person agreed to, a search inside a category gives full pages in the order of the whole shop, and a shop without categories looks exactly as before, except that search results have a cross which clears the search.
 
+### 24. Hidden products
+
+It was added after the plan, so its number does not follow the order.
+
+**Goal:** the shop sells a product without showing it to customers.
+
+**Includes:**
+
+- A switch in the product form, and a mark in the product list and on the product page of the admin.
+- Every public answer leaves the product out: the list, the search, the scanned code, the product page, the cart, the tiles of the categories and the sitemap.
+
+**Does not include:** hiding one color or size, hiding a whole category, hiding many products at once, and a link that shows a hidden product to chosen customers.
+
+**Adds to existing screens:** the switch in `item-new` and `item-edit`, and the mark in `stock` and `item`. They are designed before they are built.
+
+**Done when:** no public answer holds the name, price or picture path of a hidden product, a search by a customer gives the same results as if the product did not exist, staff sell it like any other product, and showing it again brings it back to its place in the store.
+
+### 25. Services
+
+It was added after the plan, so its number does not follow the order.
+
+**Goal:** the shop records paid work, with a price that is decided at the sale.
+
+**Includes:**
+
+- Adding, renaming, deleting and restoring a service, for the main role.
+- The price field on its line in the order screen, for a new order and for editing one.
+- The service in the order, the invoice, the sales and the profit.
+
+**Does not include:** a usual price, a cost, parts that leave the stock by themselves, following a repair from receiving to returning it, services in the store, and a separate line for services in the reports.
+
+**Adds to existing screens:** adding a service on the products page, the service in `stock` and `item`, and the price field in `order-manual`, `order-direct`, `order-delivery` and `order-edit`. They are designed before they are built.
+
+**Done when:** an order with only a service and one with a service and goods are both confirmed, edited and cancelled correctly, the stock changes only for the goods, the profit of an order is its price after discount less the cost of its goods, a typed price is never lost or replaced when the lines are read again, a service without a price stops the order, and stock-in is refused for a service.
+
 ### 20. Backup and restore
 
 **Goal:** the shop's data survives a broken machine, and the owner saves it without commands.
@@ -512,5 +549,7 @@ In no final order:
 - Sales by category in the reports.
 - Labels on a roll printer and in other sizes. Today they print on A4.
 - A privacy page, edited in the settings, with a link in a place that customers reach, because the list of products loads on while they scroll: what we keep about customers (phone, address) and staff (email, history), and why. Perhaps with return rules. No terms of use for now.
+- A usual price for a service, which the staff can change at the sale.
+- Expenses, such as photocopy paper, rent and salaries, so that the report can show what is left after them. Today the profit is only on what is sold.
 - Password sign-in.
 - Electronic payment.
