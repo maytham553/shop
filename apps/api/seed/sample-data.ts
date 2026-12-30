@@ -3,6 +3,7 @@ import type { Database } from '../src/db/index.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { users } from '../src/modules/users/schema.ts';
 import type { Storage } from '../src/pictures/storage.ts';
+import { addExpenses } from './expenses.ts';
 import { addLoss, addOrders } from './orders.ts';
 import { addProducts } from './products.ts';
 
@@ -15,6 +16,7 @@ export async function addSampleData(db: Database, storage: Storage, ownerEmail: 
         if (await addProducts(tx, storage, mainId)) {
             await addOrders(tx, mainId, salesId);
             await addLoss(tx, mainId);
+            await addExpenses(tx, mainId);
         }
     });
 }
