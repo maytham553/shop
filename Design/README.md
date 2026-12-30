@@ -53,7 +53,7 @@ The script stops if a text is missing in one language, a text is no longer used,
 - The minus becomes a bin at 1, so there is no separate delete button.
 - The delivery fee is a separate line above the total in the cart and the message. If it is zero in the settings, the line does not appear.
 - The product description sits under the add button and appears only if it was written.
-- The share button is a quiet icon at the end of the price line, away from the add button. Without a share menu it copies the link and says so for a moment (`product-copied`). If the browser refuses that too, the link appears under the price, to be copied by hand (`product-copy`).
+- The share button is a quiet icon at the end of the price line, away from the add button. Without a share menu it copies the link and says so for a moment (`product-copied`). If copying fails, nothing appears.
 - What is sold out in the cart fades and is not counted, and buying continues with the rest.
 - The cart does not empty itself after WhatsApp opens, because we do not know whether the message was sent. The customer empties it with a button.
 - The cart code `c` changes if the cart changes after WhatsApp was opened. Otherwise the second order would be taken as a repeat.

@@ -95,7 +95,7 @@ export function ProductView({ product, firstVariant }: ProductViewProps) {
                             <Money amount={product.price} className="text-2xl font-semibold" />
                             {isSoldOut && <Badge tone="danger">{translate('store.out')}</Badge>}
                         </div>
-                        <ShareProduct key={open.id} name={product.name} address={productAddress(product.id, open.id)} />
+                        <ShareProduct name={product.name} address={productAddress(product.id, open.id)} />
                     </div>
                 </div>
                 {openColor?.name && (

@@ -2,7 +2,6 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '../shared/button.tsx';
 import { useTranslate } from '../shared/context.tsx';
 import { Icon } from '../shared/icon.tsx';
-import { Notice } from '../shared/notice.tsx';
 import { shareLink } from './share-link.ts';
 
 interface ShareProductProps {
@@ -19,20 +18,20 @@ export function ShareProduct({ name, address }: ShareProductProps) {
         () => true,
         () => false,
     );
-    const [result, setResult] = useState<'copied' | 'refused' | null>(null);
+    const [isCopied, setIsCopied] = useState(false);
 
     useEffect(() => {
-        if (result !== 'copied') return;
+        if (!isCopied) return;
         const timer = setTimeout(() => {
-            setResult(null);
+            setIsCopied(false);
         }, 2000);
         return () => {
             clearTimeout(timer);
         };
-    }, [result]);
+    }, [isCopied]);
 
     async function share() {
-        setResult(await shareLink(name, location.origin + address));
+        setIsCopied(await shareLink(name, location.origin + address));
     }
 
     return (
@@ -48,18 +47,10 @@ export function ShareProduct({ name, address }: ShareProductProps) {
                 </Button>
             </div>
             <div role="status" className="relative col-span-full">
-                {result === 'copied' && (
+                {isCopied && (
                     <span className="absolute inset-e-0 top-0 z-1 rounded-md bg-ink px-3 py-1 text-sm text-paper">
                         {translate('product.copied')}
                     </span>
-                )}
-                {result === 'refused' && (
-                    <Notice icon="info">
-                        {translate('product.copy')}
-                        <bdi dir="ltr" className="wrap-anywhere select-all">
-                            {location.origin + address}
-                        </bdi>
-                    </Notice>
                 )}
             </div>
         </>

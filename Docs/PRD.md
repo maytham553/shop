@@ -44,7 +44,7 @@ Example: `/admin/new?c=k7x2m9q4t8wz&i=57x2,61x1`
 
 - One quiet button on the product page, in the store. It opens the phone's own share menu, so WhatsApp and every other app is there. There are no buttons for single apps, no counter and no tracking.
 - It shares the product's name and its address with the open color and size, and nothing about the customer or the cart. It has no price, because a link in an old chat keeps the old one.
-- Where the browser has no share menu, it copies the link and says so for a moment. If the browser refuses that too, the page shows the link, to be copied by hand.
+- Where the browser has no share menu, it copies the link and says so for a moment. If copying fails, nothing appears.
 - A sold-out product can be shared. Without JavaScript the button does not appear.
 
 ### Colors and sizes

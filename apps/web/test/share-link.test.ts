@@ -16,7 +16,7 @@ afterEach(() => {
 it('opens the share menu with the name and the address alone', async () => {
     const share = vi.fn<() => Promise<void>>().mockResolvedValue();
     openBrowser(share);
-    expect(await shareLink('Watch', url)).toBeNull();
+    expect(await shareLink('Watch', url)).toBe(false);
     expect(share).toHaveBeenCalledExactlyOnceWith({ title: 'Watch', url });
     expect(writeText).not.toHaveBeenCalled();
 });
@@ -26,7 +26,7 @@ it.each([
     ['presses again while the share menu is open', 'InvalidStateError'],
 ])('does nothing when the customer %s', async (_, error) => {
     openBrowser(() => Promise.reject(new DOMException('', error)));
-    expect(await shareLink('Watch', url)).toBeNull();
+    expect(await shareLink('Watch', url)).toBe(false);
     expect(writeText).not.toHaveBeenCalled();
 });
 
@@ -35,17 +35,17 @@ it.each([
     ['the browser refuses to open it', () => Promise.reject(new DOMException('', 'NotAllowedError'))],
 ])('copies the link when %s', async (_, share) => {
     openBrowser(share);
-    expect(await shareLink('Watch', url)).toBe('copied');
+    expect(await shareLink('Watch', url)).toBe(true);
     expect(writeText).toHaveBeenCalledExactlyOnceWith(url);
 });
 
-it('says that copying was refused', async () => {
+it('does not say that the link was copied when the browser refuses', async () => {
     openBrowser();
     writeText.mockRejectedValue(new DOMException('', 'NotAllowedError'));
-    expect(await shareLink('Watch', url)).toBe('refused');
+    expect(await shareLink('Watch', url)).toBe(false);
 });
 
-it('says the same on an address without HTTPS, where the browser has no clipboard', async () => {
+it('does not say it on an address without HTTPS, where the browser has no clipboard', async () => {
     vi.stubGlobal('navigator', {});
-    expect(await shareLink('Watch', url)).toBe('refused');
+    expect(await shareLink('Watch', url)).toBe(false);
 });

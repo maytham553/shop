@@ -441,13 +441,13 @@ It was added after the plan, so its number does not follow the order. It comes b
 **Includes:**
 
 - The share button of the product page, as in "Sharing a product" in `PRD.md`.
-- Copying the link where the browser has no share menu, and showing the link where copying is refused.
+- Copying the link where the browser has no share menu.
 
 **Does not include:** buttons for single apps, a counter, tracking, and sharing the cart or a search.
 
-**Screens:** `product`, `product-simple`, `product-out`, `product-copied`, `product-copy`.
+**Screens:** `product`, `product-simple`, `product-out`, `product-copied`.
 
-**Done when:** the shared address opens the same color and size, closing the share menu shows no error, a customer whose browser refuses everything still gets the link, and nothing moves on the page when the button appears.
+**Done when:** the shared address opens the same color and size, closing the share menu shows no error, the page says that the link was copied only when it was, and nothing moves on the page when the button appears.
 
 ### 21. Categories
 
