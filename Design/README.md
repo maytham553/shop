@@ -71,7 +71,7 @@ The script stops if a text is missing in one language, a text is no longer used,
 - An order from a link is always a delivery, so the choice does not appear. The same goes for a broken link, whose products are added by hand.
 - A cancelled order has no profit and no invoice.
 - The invoice shows the time of the order after its date, which the screens do not draw.
-- The screens show the invoice on A4 only. The 80 mm receipt has the same content in one narrow column, in black, with the QR under the name of the shop.
+- The screens show the invoice on A4, and one of them on 80 mm paper (`invoice-service-80`). The 80 mm receipt has the same content in one narrow column, in black, with the QR under the name of the shop.
 - The whole address and notes field is printed on the invoice, and a hint under it says so.
 - The state is the filter in the list. The list opens on "New".
 - Only the button for the next state is colored.
@@ -92,6 +92,25 @@ The script stops if a text is missing in one language, a text is no longer used,
 - The product page shows the latest wholesale price, not an average, because cost is taken from the oldest batch (FIFO) and an average would mean nothing.
 - The label has no price, so it is not printed again when the price changes.
 - A USB reader types into the search field, so it needs no screen.
+
+### Hidden products (waiting for the owner's approval)
+
+- One checkbox in the product form, above "Optional fields" and always in sight, so nobody misses it.
+- The sign is the word "Hidden": beside the count in the product list, and beside the name on the product page (`item-hidden`). Nothing else changes for the staff.
+- The customer gets no new screen. An old link opens `product-missing`, and the cart leaves the product out without a message, as it does today with a deleted one.
+- After a product is added, the text says "It can be sold once stock is added" for every product, because the old text promised it to customers.
+
+### Services (waiting for the owner's approval)
+
+- The two add buttons stand together beside the title: "+ Product" is the main one and "+ Service" the quieter one. The words are short so both fit on a phone, and a screen reader hears "Add product" and "Add service". "Categories" and "Deleted" keep a row of their own. The form has the name only, and saving returns to the list, because a service needs no stock.
+- "Deleted products" became "Deleted", because services are there too.
+- A service has the same drawing as a category without a picture. In the list it says "Service", with no price and no count.
+- The name is edited on the service's own page, so there is no edit screen. It has no history. For sales, the row in the list is not a link, because the page would be empty.
+- A deleted service is restored from "Deleted", so it has no page of its own. A price of 0 is allowed, for work that is done for free.
+- In an order, the price of one is typed on the line of the service. Until every service has its price, the order shows no sum at all: no goods, no discount and no total. A part of the total would be read as the total.
+- The confirm button is not disabled when a price is missing. It returns to the empty field and marks it, like the phone number of a delivery.
+- A service that is already in the order is disabled in the search. Its quantity changes only on its line, because a second repair can have another price.
+- The order page and both invoices do not change. A service is a line like the others.
 
 ### Categories
 

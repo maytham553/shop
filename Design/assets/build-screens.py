@@ -27,6 +27,11 @@ def pic(name, cls='pic'):
     return f'<img class="{cls}" src="{IMG}/{name}.svg" alt="" width="400" height="400">'
 
 
+def thumb(name, cls='thumb'):
+    """The picture of a product, or the general drawing for a service."""
+    return pic(name, cls) if name else f'<span class="{cls} empty">{ico("picture")}</span>'
+
+
 def tile(name, image, price, stock, _=0):
     dim = '' if stock else ' dim'
     href = 'product-out' if not stock else 'product' if name == WATCH else 'product-simple'
@@ -265,11 +270,21 @@ def line(name, variant, image, price, qty, note='', out=False, mx=9):
     return f'<li class="row item" data-key="{name} {variant}">{pic(image, "thumb" + (" dim" if out else ""))}<div class="body">{c(name, "name")}{c(variant, "muted") if variant else ""}{note}<div class="foot">{foot}</div></div></li>'
 
 
+def service_line(name, qty=1, price=0, bad=False):
+    """The price of one is typed here. Until then the line has no total."""
+    field = f'<div class="unit"><input class="input{" bad" if bad else ""}" inputmode="numeric" value="{f"{price:,}" if price else ""}" data-price-input {ta(placeholder="service.price", aria_label="service.price")}>{t("currency", cls="u")}</div>'
+    need = f'<span class="sm bad-text strong" data-t="service.price.need" data-price-need{"" if bad else " hidden"}>{escape(plain("service.price.need"))}</span>'
+    steps = stepper(qty).replace('class="stepper', f'data-price="{price or ""}" class="stepper', 1)
+    return f'<li class="row item" data-key="{name}">{thumb(None)}<div class="body">{c(name, "name")}{field}{need}<div class="foot">{steps}{money(price * qty, "strong", "data-line" + ("" if price else " hidden"))}</div></div></li>'
+
+
 L1, L2 = line(WATCH, 'أسود · 41', 'watch-black', 85000, 1, mx=5), line(CABLE, 'أسود · 2 م', 'cable-black', 5000, 2)
 
 
-def order_form(items, total, top='', final=None, phone='', place='', save=None, q='', found='', link=False, bad=None, direct=False):
-    """link and saved orders are always deliveries. Only an order entered by hand can be a direct sale."""
+def order_form(items, total, top='', final=None, phone='', place='', save=None, q='', found='', link=False, bad=None, direct=False, done='order-direct-done', unpriced=False):
+    """link and saved orders are always deliveries. Only an order entered by hand can be a direct sale.
+    While a service has no price, no sum is shown: a part of the total would be read as the total."""
+    known = f'data-known{" hidden" if unpriced else ""}'
     off = '' if items else ' aria-disabled=true'
     fee = 0 if direct or not items else FEE
     hide = ' hidden' if direct else ''
@@ -286,8 +301,8 @@ def order_form(items, total, top='', final=None, phone='', place='', save=None, 
         buttons = btn('save', save, 'primary wide')
     else:
         buttons = f'<div data-delivery{hide}>{btn("order.confirm", "order.html", "primary wide", None, "data-needs-phone" + off)}</div>'
-        buttons += '' if link else f'<div data-direct{"" if direct else " hidden"}>{btn("order.now", "order-direct-done.html", "primary wide", None, "data-needs-items" + off)}</div>'
-    return f'<div class="split"><div class="stack">{top}{rows}{add}</div><form class="side stack">{kind}{customer}{facts([(t("goods"), money(total, extra="data-sum"), "")])}{final_box}{off_line}{fee_box}{pay}<div class="bar">{buttons}</div></form></div>'
+        buttons += '' if link else f'<div data-direct{"" if direct else " hidden"}>{btn("order.now", done + ".html", "primary wide", None, "data-needs-items" + off)}</div>'
+    return f'<div class="split"><div class="stack">{top}{rows}{add}</div><form class="side stack">{kind}{customer}<div {known}>{facts([(t("goods"), money(total, extra="data-sum"), "")])}{final_box}{off_line}</div>{fee_box}<div {known}>{pay}</div><div class="bar">{buttons}</div></form></div>'
 
 
 def new_order(file, title, blurb, *a, **k):
@@ -296,10 +311,13 @@ def new_order(file, title, blurb, *a, **k):
 
 new_order('order-link', 'طلب من رابط الواتساب', 'الرابط ملأ المنتجات، والأسعار من قاعدة البيانات. ينسخ الموظف الهاتف والعنوان من المحادثة، ويعدّل أجرة التوصيل إذا اختلفت. لا يُحفظ شيء قبل «تأكيد».', [L1, L2], 95000, link=True)
 new_order('order-link-phone', 'تأكيد بلا هاتف', 'الهاتف مطلوب للتوصيل، والعنوان يُترك لتقدير الموظف. الخطأ يظهر تحت الخانة نفسها، وهذا شكله في كل الخانات.', [L1, L2], 95000, link=True, bad='order.phone.need')
-FOUND = '<ul class="rows">' + ''.join(f'<li><button type="button" class="row" data-pick>{pic(p, "thumb")}<div class="body">{c(n, "name")}{c(v, "muted")}</div><div class="end">{money(m, "strong")}{t("left", cls="sm muted", n=q)}</div>{ico("plus")}</button><template>{line(n, v, p, m, 1, mx=q)}</template></li>' for n, v, p, m, q in [(HEAD, 'أسود', 'headphones-black', 45000, 5), (HEAD, 'أبيض', 'headphones-white', 45000, 4), (BUDS, 'أبيض', 'earbuds-white', 30000, 8), (BUDS, 'أسود', 'earbuds-black', 30000, 4)]) + '</ul>'
-new_order('order-manual', 'طلب يدوي', 'يبدأ على «بيع مباشر» بلا بيانات زبون. البحث يعرض كل خيار في سطر مع المتبقي منه، فالإضافة ضغطة واحدة. الزر بجانبه يفتح الكاميرا.', [], 0, q='سماعة', found=FOUND, direct=True)
+FOUND = '<ul class="rows">' + ''.join(f'<li><button type="button" class="row" data-pick>{pic(p, "thumb")}<div class="body">{c(n, "name")}{c(v, "muted")}</div><div class="end">{money(m, "strong")}{t("left", cls="sm muted", n=q)}</div>{ico("plus")}</button><template>{line(n, v, p, m, 1, mx=q)}</template></li>' for n, v, p, m, q in [(HEAD, 'أسود', 'headphones-black', 45000, 5), (HEAD, 'أبيض', 'headphones-white', 45000, 4), (BUDS, 'أبيض', 'earbuds-white', 30000, 8), (BUDS, 'أسود', 'earbuds-black', 30000, 4)]) + f'<li><button type="button" class="row" data-pick data-once>{thumb(None)}<div class="body">{c("صيانة سماعة", "name")}{t("service", cls="muted")}</div>{ico("plus")}</button><template>{service_line("صيانة سماعة")}</template></li></ul>'
+new_order('order-manual', 'طلب يدوي', 'يبدأ على «بيع مباشر» بلا بيانات زبون. البحث يعرض كل خيار في سطر مع المتبقي منه، فالإضافة ضغطة واحدة. الخدمة تظهر معها بلا سعر، وبعد إضافتها يتعطّل سطرها هنا. الزر بجانبه يفتح الكاميرا.', [], 0, q='سماعة', found=FOUND, direct=True)
 new_order('order-direct', 'بيع مباشر', 'الاختيار الأول: منتج ثم «تم التسليم الآن».', [line('شاحن سريع 65W', '', 'charger-white', 18000, 1, mx=2)], 18000, direct=True)
 new_order('order-delivery', 'طلب توصيل يدوي', 'الشاشة نفسها بعد اختيار «التوصيل»: تظهر بيانات الزبون وأجرة التوصيل، ويصبح الزر «تأكيد الطلب».', [line('شاحن سريع 65W', '', 'charger-white', 18000, 1, mx=2)], 18000)
+MIXED = lambda bad=False: [service_line('تصوير مستندات', 20, 250), service_line('أجرة صيانة', bad=bad), line('شاحن سريع 65W', '', 'charger-white', 18000, 1, mx=2)]
+new_order('order-service', 'خدمة مع منتج في طلب واحد', 'الخدمة تُضاف من البحث نفسه. سعرها يُكتب في سطرها، والعدد يبدأ من 1. لا يظهر أي مجموع حتى يُكتب كل سعر، حتى لا يُقرأ جزء منه على أنه المجموع.', MIXED(), 23000, unpriced=True, direct=True, done='order-service-done')
+new_order('order-service-price', 'تأكيد بلا سعر الخدمة', 'الزر لا يُعطّل، بل يعيد الموظف إلى الخانة الناقصة، كما في الهاتف المطلوب للتوصيل.', MIXED(True), 23000, unpriced=True, direct=True, done='order-service-done')
 new_order('order-link-out', 'منتج نفد بعد إرسال الرسالة', 'الرابط سليم فيُفتح، والتنبيه على المنتج نفسه: نفد، أو حُذف، أو بقي أقل من المطلوب. ما لا يتوفر لا يُحسب ولا يُباع.', [
     line(WATCH, 'أسود · 41', 'watch-black', 85000, 1, t('order.line.out'), True), line('مكبّر صوت محمول', '', 'speaker-blue', 40000, 1, t('order.line.deleted'), True),
     line(CABLE, 'أسود · 2 م', 'cable-black', 5000, 1, t('order.line.less', cls='sm strong bad-text', n=2, m=1), mx=1)], 5000, notice('order.link.out', 'warn'), link=True)
@@ -315,15 +333,15 @@ def sums_of(goods, final, fee):
     return rows + [(t('total'), money(final + fee), 'total')]
 
 
-def order(file, title, blurb, status, steps, hist, customer=True, final=90000, goods=None, cost=66000, over='', top=''):
+def order(file, title, blurb, status, steps, hist, customer=True, final=90000, goods=None, cost=66000, over='', top='', number=None):
     goods = goods or [(WATCH, 'أسود · 41', 'watch-black', 85000, 1), (CABLE, 'أسود · 2 م', 'cable-black', 5000, 2)]
     total = sum(g[3] * g[4] for g in goods)
-    rows = '<ul class="rows">' + ''.join(f'<li class="row">{pic(p, "thumb")}<div class="body">{c(n, "name")}{c(v, "muted") if v else ""}</div><div class="end">{money(m * q, "strong")}{f"<span class=muted><bdi class=num>{q} × {m:,}</bdi></span>" if q > 1 else ""}</div></li>' for n, v, p, m, q in goods) + '</ul>'
+    rows = '<ul class="rows">' + ''.join(f'<li class="row">{thumb(p)}<div class="body">{c(n, "name")}{c(v, "muted") if v else ""}</div><div class="end">{money(m * q, "strong")}{f"<span class=muted><bdi class=num>{q} × {m:,}</bdi></span>" if q > 1 else ""}</div></li>' for n, v, p, m, q in goods) + '</ul>'
     sums = sums_of(total, final, FEE if customer else 0)
     inside = '' if status == 'off' else f'<div data-main class="rule">{facts([(t("cost"), money(cost), ""), (t("profit"), money(final - cost), "")])}</div>'
     who = f'<section class="stack xs">{t("order.customer", "h2")}<a class="link" href="tel:+9647700000000">{ico("phone")}<bdi class="num">0770 000 0000</bdi></a><p>{c("الكرادة، شارع 62، قرب الصيدلية. الاتصال قبل الوصول.")}</p></section>' if customer else ''
     main = (f'{top}<div class="split"><div class="stack lg"><section>{rows}</section>{who}</div><div class="side stack">{facts(sums)}{inside}<div class="actions">{steps}</div></div><section>{t("history", "h2")}{history(hist)}</section></div>')
-    admin(file, title, 'orders', blurb, f'<h1>{t("order.n", n=order_no(1042 if customer else 1038))}</h1>{badge(status)}', main, 'orders', back='orders.html', over=over)
+    admin(file, title, 'orders', blurb, f'<h1>{t("order.n", n=order_no(number or (1042 if customer else 1038)))}</h1>{badge(status)}', main, 'orders', back='orders.html', over=over)
 
 
 CREATED = (t('log.created'), '', 'سارة', today('14:20'))
@@ -344,16 +362,19 @@ as_sales('order-done', 'طلب مُسلَّم كما تراه المبيعات',
 order('order-paid', 'طلب مدفوع', 'آخر حالة: المبلغ وصل المحل. الرئيسي يستطيع إرجاعه إلى «تم التسليم» في أي وقت، والبيع المباشر لا يُرجع.', 'paid', btn('order.unpaid', 'order-unpaid.html', '', 'undo', 'data-main') + INVOICE() + CANCEL(), [PAID, DONE, OUT, FINAL, CREATED])
 order('order-unpaid', 'طلب أُرجع إلى «تم التسليم»', 'عاد إلى المطلوب من شركة التوصيل. الدفع وإرجاعه كلاهما في السجل.', 'done', PAY() + INVOICE() + CANCEL(), [UNPAID, PAID, DONE, OUT, FINAL, CREATED])
 order('order-direct-done', 'بيع مباشر', 'بلا بيانات زبون، ومدفوع من لحظته.', 'paid', INVOICE('invoice-direct') + btn('order.cancel', 'order-cancel.html', 'danger'), [(t('order.direct'), '', 'سارة', today('10:10'))], customer=False, final=18000, goods=[('شاحن سريع 65W', '', 'charger-white', 18000, 1)], cost=11000)
+SOLD = [('تصوير مستندات', '', None, 250, 20), ('أجرة صيانة', '', None, 15000, 1), ('شاحن سريع 65W', '', 'charger-white', 18000, 1)]
+order('order-service-done', 'طلب فيه خدمة ومنتج', 'صفحة الطلب نفسها، والرسم العام مكان الصورة. الخدمة بلا تكلفة، فسعرها كله ربح. الإلغاء يعيد المنتج وحده إلى المخزون.', 'paid', INVOICE('invoice-service') + btn('order.cancel', 'order-cancel.html', 'danger'), [(t('order.direct'), '', 'سارة', today('11:35'))], customer=False, final=38000, goods=SOLD, cost=11000, number=1043)
 order('order-cancel', 'تأكيد الإلغاء', 'السؤال يذكر أثر الإلغاء: البضاعة تعود إلى المخزون.', 'new', NEW_STEPS(), [FINAL, CREATED], over=dialog('order.cancel.title', 'order.cancel.body', 'order.cancel', 'order.html', 'order-off.html', n=order_no(1042)))
 order('order-off', 'طلب ملغي', 'يبقى محفوظاً للقراءة، ولا يعود. الخطأ يُصلح بطلب جديد. بلا ربح ولا فاتورة، لأنه ليس بيعاً.', 'off', '', [(t('status.off'), '', 'سارة', today('15:00')), FINAL, CREATED])
 admin('order-edit', 'تعديل طلب', 'orders', 'شاشة «طلب جديد» نفسها، ممتلئة، وبزر حفظ واحد.', f'<h1>{t("order.n", n=order_no(1042))}</h1>', order_form([L1, L2], 95000, final=90000, phone='0770 000 0000', place='الكرادة، شارع 62، قرب الصيدلية. الاتصال قبل الوصول.', save='order.html'), 'orders', back='order.html')
 
 # invoice
-def invoice(file, title, blurb, number, goods, final, who, back):
+def invoice(file, title, blurb, number, goods, final, who, back, receipt=False):
+    """receipt: the 80 mm paper, with the same content in one narrow column."""
     total = sum(q * m for _, _, q, m in goods)
     rows = ''.join(f'<tr><td>{c(n)}{f"<div class={chr(34)}muted sm{chr(34)}>{c(v)}</div>" if v else ""}</td><td class="n">{q}</td><td class="n">{money(q * m)}</td></tr>' for n, v, q, m in goods)
     sums = sums_of(total, final, FEE if who else 0)
-    admin(file, title, 'orders', blurb, t('invoice', 'h1'), f'''<article class="paper stack lg"><div class="line between"><div class="stack xs"><b class="h1">{c(SHOP)}</b>{c("+964 770 000 0000", "num muted")}</div><img class="qr" src="{IMG}/qr-order.svg" alt=""></div>
+    admin(file, title, 'orders', blurb, t('invoice', 'h1'), f'''<article class="paper stack lg{" receipt" if receipt else ""}"><div class="line between"><div class="stack xs"><b class="h1">{c(SHOP)}</b>{c("+964 770 000 0000", "num muted")}</div><img class="qr" src="{IMG}/qr-order.svg" alt=""></div>
 <div class="stack xs"><b>{t("order.n", n=order_no(number))}</b>{date("2026-12-28")}{who}</div>
 <table><thead><tr>{t("item", "th")}{t("qty", "th", "n")}{t("amount", "th", "n")}</tr></thead><tbody>{rows}</tbody></table>{facts(sums)}</article>
 <div class="actions pair noprint">{btn("print", None, "primary", "print", "data-print")}{btn("share", None, "", "share")}</div>''', 'orders', back=back, narrow=True, returns=True)
@@ -363,6 +384,11 @@ PLACE = 'الكرادة، شارع 62، قرب الصيدلية. الاتصال 
 invoice('invoice', 'الفاتورة', 'ورقة واحدة للطباعة أو الإرسال، وأجرة التوصيل سطر مستقل. رمز QR يفتح الطلب للموظف، ومن ليس له دخول لا يرى شيئاً. في النظام تكون بلغة صفحات الزبون؛ هنا تتبع لغة المعرض.', 1042,
         [(WATCH, 'أسود · 41', 1, 85000), (CABLE, 'أسود · 2 م', 2, 5000)], 90000, c('0770 000 0000', 'num') + f'<p>{c(PLACE)}</p>', 'order.html')
 invoice('invoice-direct', 'فاتورة بيع مباشر', 'الورقة نفسها بلا بيانات زبون.', 1038, [('شاحن سريع 65W', '', 1, 18000)], 18000, '', 'order-direct-done.html')
+
+BILL = [(n, v, q, m) for n, v, _, m, q in SOLD]
+invoice('invoice-service', 'فاتورة فيها خدمة', 'لا يتغير شيء: الخدمة سطر مثل غيره.', 1043, BILL, 38000, '', 'order-service-done.html')
+invoice('invoice-service-80', 'الفاتورة نفسها على ورق 80 ملم', 'المحتوى نفسه في عمود واحد ضيق.', 1043, BILL, 38000, '', 'order-service-done.html', receipt=True)
+
 
 def cat_label(x): return c(' › '.join(y.name for y in x.path))
 
@@ -387,23 +413,35 @@ def product_cat(chosen=None, show=None): return picker('item.cat', 'cat', cat_op
 
 # ── products ───────────────────────────────────────────────────────────────────
 
-def good_row(g, i):
+HIDDEN = ('شاشة هاتف 6.1 بوصة', 'phone-silver', 55000, 4, 38000)
+SERVICE = (lambda inner: f'<li><a class="row" href="service.html" data-main>{inner}</a><div class="row" data-sales hidden>{inner}</div></li>')(f'{thumb(None)}<div class="body">{c("تصوير مستندات", "name")}{t("service", cls="sm muted")}</div>')
+
+
+def good_row(g, i=1):
     n, p, m, q, w = g
-    href = 'item' if i == 0 else 'item-simple'
+    href = 'item' if i == 0 else 'item-hidden' if g is HIDDEN else 'item-simple'
     count = t('store.out', cls='badge bad') if not q else t('left', cls='badge low' if q <= 3 else 'sm muted', n=q)
     whole = f'<span class="sm muted" data-main>{t("wholesale")}: {money(w)}</span>'
+    if g is HIDDEN:
+        count += t('item.hidden', cls='badge')
     return f'<li><a class="row" href="{href}.html">{pic(p, "thumb")}<div class="body">{c(n, "name")}{whole}</div><div class="end">{money(m, "strong")}{count}</div></a></li>'
 
 
+def add(key, says, href, kind=''): return f'<a class="btn {kind}" href="{href}.html" {ta(aria_label=says)}>{ico("plus")}{t(key)}</a>'
+
+
+ADD = f'<div class="adds" data-main>{add("service", "service.add", "service-add")}{add("product", "item.add", "item-add", "primary")}</div>'
+
+
 def stock(file, title, blurb, main, q=''):
-    admin(file, title, 'products', blurb, t('nav.products', 'h1'), f'<div class="stack">{search("items.search", q, "scan-item.html", "سماع stock stock-none stock")}{main}</div>', 'products', action=btn('item.add', 'item-add.html', 'primary', 'plus', 'data-main'))
+    admin(file, title, 'products', blurb, t('nav.products', 'h1'), f'<div class="stack">{search("items.search", q, "scan-item.html", "سماع stock stock-none stock")}{main}</div>', 'products', action=ADD)
 
 
-stock('stock', 'المنتجات', 'الاسم والسعر والمتبقي. سعر الجملة وزر الإضافة ورابطا الأقسام والمحذوفة للرئيسي. الرابطان فوق القائمة، لأنها تطول مع التمرير.', f'<div class="links" data-main>{link("cats", "cats.html", "list")}{link("items.deleted", "stock-deleted.html", "trash")}</div><ul class="rows">' + ''.join(good_row(g, i) for i, g in enumerate(GOODS)) + '</ul>')
+stock('stock', 'المنتجات', 'الاسم والسعر والمتبقي. المخفي عليه علامة، والخدمة بلا سعر ولا عدد. سعر الجملة والإضافة والروابط للرئيسي، وهي فوق القائمة لأنها تطول مع التمرير.', f'<div class="links" data-main>{link("cats", "cats.html", "list")}{link("items.deleted", "stock-deleted.html", "trash")}</div><ul class="rows">' + good_row(GOODS[0], 0) + good_row(HIDDEN) + SERVICE + ''.join(good_row(g) for g in GOODS[1:]) + '</ul>')
 as_sales('stock', 'المنتجات كما تراها المبيعات', 'products', 'للقراءة فقط: بلا سعر جملة ولا إضافة ولا أقسام ولا محذوفة.')
 stock('stock-empty', 'لا منتجات بعد', 'أول يوم. الزر نفسه في الأعلى وهنا.', state('box', 'store.empty', None, btn('item.add', 'item-add.html', 'primary', None, 'data-main')))
 stock('stock-none', 'لا منتج بهذا الاسم', 'البحث لم يجد شيئاً.', state('search', 'store.none', 'store.none.body', btn('store.all', 'stock.html')), q='طابعة')
-admin('stock-deleted', 'المنتجات المحذوفة', 'products', 'المحذوف يختفي من المتجر والقوائم، ويعود بضغطة.', t('items.deleted', 'h1'), '<ul class="rows">' + ''.join(f'<li class="row">{pic(p, "thumb")}<div class="body">{c(n, "name")}<span class="sm muted">{c("ميثم")} · {date(d)}</span></div>{btn("restore", "stock.html", "", None)}</li>' for n, p, d in [('سماعة رأس للأطفال', 'headphones-white', '2026-12-20'), ('كيبل USB-C قصير', 'cable-white', '2026-11-03')]) + '</ul>', 'products', back='stock.html', narrow=True)
+admin('stock-deleted', 'المحذوفة', 'products', 'المنتجات والخدمات معاً. المحذوف يختفي من المتجر والقوائم، ويعود بضغطة.', t('items.deleted', 'h1'), '<ul class="rows">' + ''.join(f'<li class="row">{thumb(p)}<div class="body">{c(n, "name")}<span class="sm muted">{c("ميثم")} · {date(d)}</span></div>{btn("restore", "stock.html", "", None)}</li>' for n, p, d in [('سماعة رأس للأطفال', 'headphones-white', '2026-12-20'), ('تغليف هدايا', None, '2026-12-11'), ('كيبل USB-C قصير', 'cable-white', '2026-11-03')]) + '</ul>', 'products', back='stock.html', narrow=True)
 
 MATRIX = f'<table><thead><tr>{t("product.color", "th")}<th class="n">{c("41")}</th><th class="n">{c("45")}</th></tr></thead><tbody>' + ''.join(f'<tr><td><span class="line">{pic(p, "thumb")}{c(n)}</span></td>' + ''.join(f'<td class="n{" strong" if STOCK[k][s] else " muted"}">{STOCK[k][s]}</td>' for s in ('41', '45')) + '</tr>' for k, n, p in COLORS) + '</tbody></table>'
 
@@ -426,7 +464,7 @@ WATCH_LOG = [
 ]
 
 
-def item(file, title, blurb, g=GOODS[0], matrix=MATRIX, hist=None, top='', steps=None, over=''):
+def item(file, title, blurb, g=GOODS[0], matrix=MATRIX, hist=None, top='', steps=None, over='', sign=''):
     n, p, m, q, w = g
     hist = WATCH_LOG if hist is None else hist
     if steps is None:
@@ -434,12 +472,13 @@ def item(file, title, blurb, g=GOODS[0], matrix=MATRIX, hist=None, top='', steps
     money_rows = [(t('price'), money(m), 'total'), (t('stock.left'), f'<b class="num">{q}</b>', '')]
     whole = f'<div data-main>{facts([(t("wholesale.last"), money(w), "")])}</div>' if q else ''
     main = f'{top}<div class="split"><div class="stack lg"><div class="line">{pic(p, "thumb big")}<div class="grow stack xs">{facts(money_rows)}{whole}</div></div>{matrix}</div>' + (f'<div class="side actions" data-main>{steps}</div>' if steps else '') + (f'<section>{t("history", "h2")}{history(hist)}</section>' if hist else '') + '</div>'
-    admin(file, title, 'products', blurb, f'<h1>{c(n)}</h1>', main, 'products', back='stock.html', over=over)
+    admin(file, title, 'products', blurb, f'<h1>{c(n)}</h1>{sign}', main, 'products', back='stock.html', over=over)
 
 
 item('item', 'صفحة المنتج', 'السعر والمتبقي لكل لون ومقاس، والسجل: كل قيد وكل تغيير سعر. تحت كل إدخال «تصحيح سعر الجملة»، والسعر القديم ومن صحّحه يبقيان في السجل. الكمية لا تُكتب، بل تُضاف بقيد.')
 as_sales('item', 'المنتج كما تراه المبيعات', 'products', 'السعر والكميات والسجل، بلا سعر جملة ولا أزرار.')
 item('item-simple', 'منتج بلا خيارات', 'رقم واحد بدل الجدول.', g=GOODS[6], matrix='', hist=[(f'{t("log.sale")} {c("#1038")}', signed(-1), 'سارة', today('10:10')), (f'{t("log.in")} <span class="muted" data-main>{t("log.at", m_a=11000)}</span>{fix_price("stock-price-one")}', signed(3), 'ميثم', date('2026-12-02'))])
+item('item-hidden', 'منتج مخفي عن الزبائن', 'صفحة المنتج نفسها، والعلامة بجانب الاسم. كل شيء آخر كما هو: المخزون والملصقات والبيع.', g=HIDDEN, matrix='', hist=[(f'{t("log.sale")} {c("#1041")}', signed(-1), 'سارة', today('13:05')), (f'{t("log.in")} <span class="muted" data-main>{t("log.at", m_a=38000)}</span>{fix_price("stock-price-one")}', signed(5), 'ميثم', date('2026-12-08'))], sign=t('item.hidden', cls='badge'))
 item('item-new', 'بعد إضافة منتج', 'المنتج محفوظ وعدده صفر، والخطوة التالية هي الزر الكبير.', g=('سماعة رأس سلكية', 'headphones-blue', 25000, 0, 0), matrix='', hist=[], top=notice('item.nostock', icon='info'))
 item('item-delete', 'تأكيد الحذف', 'السؤال يقول إن المنتج يمكن استرجاعه.', over=dialog('item.delete.title', 'item.delete.body', 'item.delete', 'item.html', 'item-deleted.html'))
 item('item-deleted', 'منتج محذوف', 'صفحته وسجله باقيان، والزر الوحيد هو الاسترجاع.', top=notice('item.deleted', 'warn', 'trash'), steps=btn('restore', 'item.html', 'primary', 'undo'))
@@ -464,6 +503,9 @@ def grows(items, template, key, tag, cls):
     return f'<{tag} class="{cls}">{items}</{tag}><template>{template}</template><div>{btn(key, None, "", "plus", "data-grow")}</div>'
 
 
+HIDE = f'<label class="tick"><input type="checkbox"><span>{t("item.hide", cls="label")}{t("item.hide.hint", cls="hint")}</span></label>'
+
+
 def item_form(new, cat=None):
     colors = '' if new else color_row('أسود', 'watch-black') + color_row('فضي', 'watch-silver') + color_row('وردي', 'watch-rose') + color_row('أزرق', 'watch-silver', True)
     pics = f'<div class="stack">{LOGO if new else ""}{grows(colors, color_row("", None), "item.color.add", "ul", "rows")}</div>'
@@ -475,15 +517,28 @@ def item_form(new, cat=None):
     more = f'<details{"" if new else " open"}><summary class="opt-title">{t("item.more")}{ico("down")}</summary><div class="stack lg">{text("item.words", "words", "" if new else "ساعات، سمارت ووتش", "item.words.hint")}{codes}</div></details>'
     return (f'<form class="stack lg">{field("item.pictures", pics, "item.pictures.hint")}{text("item.name", "name", "" if new else WATCH)}{amount("price", "price", "" if new else "85,000", "item.price.hint")}{cat or product_cat()}'
             f'{field("item.about", f"<textarea class={chr(34)}input{chr(34)} id={chr(34)}about{chr(34)} dir={chr(34)}auto{chr(34)}>{about}</textarea>", None, "about")}'
-            f'<div class="stack">{text("item.option", "option", "" if new else "المقاس", "item.option.hint", ph="item.option.ph")}{sizes}</div>{more}<div class="bar">{btn("save", "item-new.html" if new else "item.html", "primary wide")}</div></form>')
+            f'<div class="stack">{text("item.option", "option", "" if new else "المقاس", "item.option.hint", ph="item.option.ph")}{sizes}</div>{HIDE}{more}<div class="bar">{btn("save", "item-new.html" if new else "item.html", "primary wide")}</div></form>')
 
 
-admin('item-add', 'إضافة منتج', 'products', 'المطلوب: صورة واسم وسعر. الباقي اختياري، ومنه الوصف، والألوان والأحجام تُضاف بزر. لا خانة كمية، لأنها تأتي من قيد الإدخال.', t('item.add', 'h1'), item_form(True), 'products', back='stock.html', narrow=True)
+admin('item-add', 'إضافة منتج', 'products', 'المطلوب: صورة واسم وسعر. الباقي اختياري، ومنه الوصف، والألوان والأحجام تُضاف بزر. «إخفاء عن الزبائن» لما يُباع داخل المحل فقط. لا خانة كمية، لأنها تأتي من قيد الإدخال.', t('item.add', 'h1'), item_form(True), 'products', back='stock.html', narrow=True)
 for file, title, blurb, box in [
     ('item-cat-open', 'اختيار القسم: القائمة مفتوحة', 'قائمة اللغة نفسها. كل قسم وتحته مكانه، فلا يلتبس اسمان متشابهان. أولها «بلا قسم». لا تظهر الخانة في محل بلا أقسام.', product_cat(show='')),
 ]:
     admin(file, title, 'products', blurb, t('item.add', 'h1'), item_form(True, box), 'products', back='stock.html', narrow=True)
 admin('item-edit', 'تعديل منتج', 'products', 'كل لون صورة واسم، والضغط على الصورة يبدّلها. اللون أو المقاس المحذوف يبقى باهتاً ويُسترجع من مكانه. السعر واحد للمنتج كله.', f'<h1>{t("item.edit")}</h1>', item_form(False, product_cat(Cat.all[[x.name for x in Cat.all].index('ساعات')])), 'products', back='item.html', narrow=True)
+
+
+# ── services ───────────────────────────────────────────────────────────────────
+def service_form(name, more='', **k):
+    form = f'<form class="stack lg">{text("service.name", "name", name, "service.name.hint")}<div class="bar">{btn("save", "stock.html", "primary wide")}</div></form>'
+    return dict(main=form + more, tab='products', back='stock.html', narrow=True, **k)
+
+
+DELETE = f'<div>{btn("service.delete", "service-delete.html", "danger")}</div>'
+SERVICE_HEAD = f'<h1>{c("تصوير مستندات")}</h1>{t("service", cls="badge")}'
+admin('service-add', 'إضافة خدمة', 'products', 'خانة واحدة. بعد الحفظ يعود إلى القائمة، لأن الخدمة جاهزة للبيع فوراً.', t('service.add', 'h1'), **service_form(''))
+admin('service', 'صفحة الخدمة', 'products', 'للرئيسي فقط: الاسم يُعدّل هنا مباشرة، فلا شاشة تعديل. سطرها في القائمة لا يُضغط عند المبيعات.', SERVICE_HEAD, **service_form('تصوير مستندات', DELETE))
+admin('service-delete', 'تأكيد حذف الخدمة', 'products', 'السؤال نفسه في حذف المنتج. بعده يعود إلى القائمة، والاسترجاع من «المحذوفة».', SERVICE_HEAD, **service_form('تصوير مستندات', DELETE, over=dialog('service.delete.title', 'service.delete.body', 'service.delete', 'service.html', 'stock.html')))
 
 
 def qty_rows(values, hint):

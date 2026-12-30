@@ -193,6 +193,8 @@ details[open] .opt-title .ico { transform: rotate(180deg); }
 .rows > *:last-child { border-block-end: 0; }
 .row { display: flex; align-items: center; gap: calc(var(--spacing) * 3); padding-block: calc(var(--spacing) * 3); min-height: 4rem; width: 100%; }
 a.row:hover .name { color: var(--color-accent); }
+[data-known] { display: contents; }
+.row:disabled { opacity: .45; cursor: default; }
 .row .body { flex: 1; display: grid; gap: 2px; }
 .row .end { text-align: end; display: grid; gap: calc(var(--spacing) * 1); justify-items: end; flex: none; }
 .row .name { font-weight: 500; overflow-wrap: anywhere; }
@@ -405,7 +407,7 @@ a.boxed > .grow { font-weight: 600; }
 .cattree ul { padding-inline-start: calc(var(--spacing) * 5); }
 .cattree ul > li { border-block-start: 1px solid var(--color-line); }
 
-.links { display: flex; flex-wrap: wrap; column-gap: calc(var(--spacing) * 6); }
+.links { display: flex; flex-wrap: wrap; column-gap: calc(var(--spacing) * 4); }
 
 /* customer: categories */
 .tiles { display: flex; gap: var(--spacing); overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--spacing) * -4); padding-inline: calc(var(--spacing) * 4); }
@@ -424,8 +426,8 @@ a.boxed > .grow { font-weight: 600; }
 .face { width: 4.5rem; height: 4.5rem; border-radius: var(--radius-lg); border: 1px solid var(--color-edge); background: var(--color-fill); overflow: hidden; display: grid; place-items: center; }
 .face img { width: 100%; height: 100%; object-fit: cover; }
 /* a category without a picture: larger and lighter than the icons that are buttons */
-.face.empty { color: color-mix(in oklab, var(--color-muted) 70%, white); }
-.face.empty .ico { width: 2.25rem; height: 2.25rem; stroke-width: 1.5; }
+.face.empty, .thumb.empty { color: color-mix(in oklab, var(--color-muted) 70%, white); }
+.face.empty .ico, .thumb.empty .ico { width: 2.25rem; height: 2.25rem; stroke-width: 1.5; }
 .face.small { width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md); flex: none; }
 .face.empty.small .ico { width: 1.5rem; height: 1.5rem; }
 .dropzone .face { margin-block-start: calc(var(--spacing) * 3); }
@@ -435,3 +437,17 @@ a.boxed > .grow { font-weight: 600; }
 .search > .iconbtn .ico { position: static; }
 .search:has(> .iconbtn) .input { padding-inline-end: var(--control); }
 .search:has(> .iconbtn) input::-webkit-search-cancel-button { display: none; }
+.thumb.empty { display: grid; place-items: center; }  /* a service, which has no picture */
+.tick { display: flex; gap: calc(var(--spacing) * 3); align-items: flex-start; min-height: var(--control); cursor: pointer; }
+.tick input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--color-accent); }
+.tick span { display: block; }
+.item .unit { margin-block-start: calc(var(--spacing) * 2); max-width: 16rem; }
+.paper.receipt { width: calc(72mm + 8mm); max-width: 100%; justify-self: center; margin-inline: auto; padding: 4mm; font-size: var(--text-sm); --color-muted: #000; }
+.paper.receipt > .line { flex-direction: column; text-align: center; }
+.paper.receipt > .line .stack { justify-items: center; }
+.paper.receipt td { border: 0; }
+.adds { display: flex; gap: calc(var(--spacing) * 2); flex: none; }
+.adds .btn { padding-inline: calc(var(--spacing) * 3); gap: calc(var(--spacing) * 1); }
+.title:has(> .adds) { flex-wrap: wrap; }  /* only when a language is too long for the line, instead of cutting the title */
+.title > h1:has(+ .adds) { flex: 1 0 auto; }
+@media (max-width: 25rem) { .adds .btn { padding-inline: calc(var(--spacing) * 2); } .adds .ico { width: 1rem; height: 1rem; } }
