@@ -28,7 +28,7 @@ export async function confirmOrder(db: Database, { lines, ...details }: NewOrder
         const checked = await checkLines(tx, lines, []);
         await tx.insert(orderLines).values(checked.map((line) => ({ ...line, orderNumber })));
         await tx.insert(orderHistory).values({ orderNumber, userId, kind: 'created' });
-        await sell(tx, { orderNumber, userId, lines });
+        await sell(tx, { orderNumber, userId, lines: await onlyGoods(tx, lines) });
         return { id: orderNumber, repeated: false };
     });
 }
@@ -92,12 +92,20 @@ async function moveOrders(tx: Database, { from, to, only, history = to }: Step, 
 }
 
 async function returnGoods(tx: Database, orderNumber: number, userId: number) {
-    const lines = await listLines(tx, orderNumber);
+    const lines = await onlyGoods(tx, await listLines(tx, orderNumber));
     await lockVariants(
         tx,
         lines.map(({ variantId }) => variantId),
     );
     await takeBack(tx, { orderNumber, userId, lines });
+}
+
+async function onlyGoods<T extends { variantId: number }>(tx: Database, lines: T[]) {
+    const variants = await listSaleVariants(
+        tx,
+        lines.map(({ variantId }) => variantId),
+    );
+    return lines.filter(({ variantId }) => variants.some(({ id, kind }) => id === variantId && kind !== 'service'));
 }
 
 export async function editOrder(db: Database, id: number, edit: OrderEdit, userId: number) {
@@ -142,7 +150,8 @@ async function checkLines(tx: Database, lines: NewOrder['lines'], held: SavedLin
         if (!variant) throw new AppError('invalid_input');
         const saved = held.find((line) => line.variantId === variantId);
         if (variant.deleted && quantity > (saved?.quantity ?? 0)) throw new AppError('product_deleted');
-        const { name, label, price } = saved ?? variant;
+        const { name, label } = saved ?? variant;
+        const price = variant.kind === 'service' ? shownPrice : (saved ?? variant).price;
         if (price !== shownPrice) throw new AppError('price_changed');
         return { variantId, quantity, name, label, price };
     });
@@ -170,7 +179,7 @@ async function changeLines(
                 quantity: sql`excluded.quantity`,
             },
         });
-    const changes = lines.map(({ variantId, quantity }) => {
+    const changes = (await onlyGoods(tx, lines)).map(({ variantId, quantity }) => {
         const before = held.find((line) => line.variantId === variantId)?.quantity ?? 0;
         return { variantId, added: quantity - before };
     });

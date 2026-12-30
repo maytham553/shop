@@ -48,6 +48,7 @@ export {
     barcodeSchema,
     cartVariantsSchema,
     newProductSchema,
+    newServiceSchema,
     productChangesSchema,
     productLimits,
     productPageSchema,
@@ -55,9 +56,13 @@ export {
     productSearchSchema,
     sameName,
     saleVariantsSchema,
+    serviceSchema,
+    type GoodsKind,
     type NewProduct,
+    type NewService,
     type ProductChanges,
     type ProductKind,
+    type Service,
 } from './products.ts';
 export {
     invoicePapers,

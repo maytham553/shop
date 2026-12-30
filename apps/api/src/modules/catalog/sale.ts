@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { quantitiesOf } from '../inventory/index.ts';
-import { variantLabel } from './catalog.ts';
+import { isGoods, variantLabel } from './catalog.ts';
 import { colors, optionValues, products, variants } from './schema.ts';
 import { findProducts } from './search.ts';
 
@@ -27,6 +27,7 @@ async function readSaleVariants(db: Database, wanted: SQL | undefined) {
             id: variants.id,
             productId: products.id,
             name: products.name,
+            kind: products.kind,
             price: products.price,
             picture: colors.picture,
             color: colors.name,
@@ -43,9 +44,9 @@ async function readSaleVariants(db: Database, wanted: SQL | undefined) {
         db,
         rows.map(({ id }) => id),
     );
-    return rows.map(({ color, value, ...variant }) => ({
-        ...variant,
-        label: variantLabel(color, value),
-        left: quantities.get(variant.id) ?? 0,
-    }));
+    return rows.map(({ color, value, ...row }) => {
+        const variant = { ...row, label: variantLabel(color, value) };
+        if (isGoods(variant)) return { ...variant, left: quantities.get(variant.id) ?? 0 };
+        return { ...variant, kind: 'service' as const, price: null, left: null };
+    });
 }

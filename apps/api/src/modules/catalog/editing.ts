@@ -7,6 +7,7 @@ import { savePicture } from '../../pictures/pictures.ts';
 import type { Storage } from '../../pictures/storage.ts';
 import { quantitiesOf } from '../inventory/index.ts';
 import { lockCurrency } from '../settings/index.ts';
+import { isGoods } from './catalog.ts';
 import { lockCategory, lockProduct, lockVariantsOf, ofProduct } from './locks.ts';
 import { colors, optionValues, priceChanges, productIds, products, variants } from './schema.ts';
 
@@ -19,7 +20,7 @@ export async function addPicture(db: Database, storage: Storage, file: Buffer, p
     return { productId: id, picture: await savePicture(storage, `products/${String(id)}`, file) };
 }
 
-async function reserveProductId(db: Database) {
+export async function reserveProductId(db: Database) {
     const { rows } = await db.execute<{ id: string }>(sql`select nextval(${productIds.seqName}) as id`);
     return Number(rows[0]?.id);
 }
@@ -59,7 +60,7 @@ export async function changeProduct(db: Database, id: number, changes: ProductCh
     await saveTogether(db, async (tx) => {
         const categoryExists = await lockCategory(tx, details.categoryId);
         const product = await lockProduct(tx, id);
-        if (product.deletedAt) throw new AppError('not_found');
+        if (product.deletedAt || !isGoods(product)) throw new AppError('not_found');
         if (product.version !== version) throw new AppError('product_changed');
         if (!categoryExists) throw new AppError('category_changed');
         const known = await lockVariantsOf(tx, id);
@@ -180,7 +181,7 @@ async function saveValues(tx: Database, productId: number, sent: Value[]) {
     }
 }
 
-async function matchVariants(tx: Database, productId: number) {
+export async function matchVariants(tx: Database, productId: number) {
     const pair = ({ colorId, valueId }: { colorId: number; valueId: number | null }) =>
         `${String(colorId)} ${String(valueId)}`;
     const wanted = await tx

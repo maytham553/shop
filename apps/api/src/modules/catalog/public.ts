@@ -3,7 +3,7 @@ import { and, desc, isNull } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { readCategoryRow } from './categories.ts';
-import { countLeft, cutPage, findProduct, liveOptions, newestProducts, rowsToCut } from './catalog.ts';
+import { countLeft, cutPage, findGoods, isGoods, liveOptions, newestProducts, rowsToCut } from './catalog.ts';
 import { isPublic, matchesFilters } from './filters.ts';
 import { listSaleVariants } from './sale.ts';
 import { products } from './schema.ts';
@@ -28,7 +28,7 @@ async function withSoldOut(db: Database, rows: FoundProduct[]) {
         db,
         rows.map(({ id }) => id),
     );
-    return rows.map((row) => ({
+    return rows.filter(isGoods).map((row) => ({
         id: row.id,
         name: row.name,
         price: row.price,
@@ -39,7 +39,7 @@ async function withSoldOut(db: Database, rows: FoundProduct[]) {
 }
 
 export async function getPublicProduct(db: Database, id: number) {
-    const { name, price, description, optionName, kind, deletedAt } = await findProduct(db, id);
+    const { name, price, description, optionName, kind, deletedAt } = await findGoods(db, id);
     if (deletedAt || kind !== 'public') throw new AppError('not_found');
     const { colors, values, variants } = await liveOptions(db, id);
     return {
@@ -61,7 +61,7 @@ export async function getPublicProduct(db: Database, id: number) {
 
 export async function listCartVariants(db: Database, ids: number[]) {
     const rows = await listSaleVariants(db, ids, isPublic);
-    return rows.map(({ id, name, label, price, picture, left, deleted }) => ({
+    return rows.filter(isGoods).map(({ id, name, label, price, picture, left, deleted }) => ({
         id,
         name,
         label,

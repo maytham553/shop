@@ -7,7 +7,7 @@ import { colors, products, variants } from './schema.ts';
 export interface FoundProduct {
     id: number;
     name: string;
-    price: number;
+    price: number | null;
     picture: string;
     kind: ProductKind;
     variant?: { id: number; label: string };
