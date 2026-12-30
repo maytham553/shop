@@ -82,9 +82,10 @@ export function ProductSearch({ autoFocus, find, canAdd, onAdd, children }: Prod
                 {children}
             </div>
             <ErrorNotice error={searching.error} />
-            {found?.variants.length === 1 && !found.variants.every(canAdd) && (
-                <Notice tone="warn">{translate('error.not_enough_stock')}</Notice>
-            )}
+            {found?.variants.length === 1 &&
+                found.variants.some((only) => only.kind !== 'service' && !canAdd(only)) && (
+                    <Notice tone="warn">{translate('error.not_enough_stock')}</Notice>
+                )}
             {found?.variants.length === 0 && (
                 <p role="status" className="py-2 text-muted">
                     {translate('store.none')}
@@ -101,12 +102,19 @@ export function ProductSearch({ autoFocus, find, canAdd, onAdd, children }: Prod
                             disabled={!canAdd(variant)}
                             start={<Picture path={variant.picture} alt="" use="thumb" />}
                             title={<bdi>{variant.name}</bdi>}
-                            detail={variant.label && <bdi>{variant.label}</bdi>}
+                            detail={
+                                variant.kind === 'service'
+                                    ? translate('service')
+                                    : variant.label && <bdi>{variant.label}</bdi>
+                            }
                             end={
-                                <>
-                                    <Money amount={variant.price} className="font-semibold" />
-                                    <Left left={variant.left} />
-                                </>
+                                variant.price !== null &&
+                                variant.left !== null && (
+                                    <>
+                                        <Money amount={variant.price} className="font-semibold" />
+                                        <Left left={variant.left} />
+                                    </>
+                                )
                             }
                             action={<Icon name="plus" />}
                         />

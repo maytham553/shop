@@ -58,6 +58,10 @@ export async function loadProductToEdit(id = '') {
     return { product, tree };
 }
 
+export async function loadService(id = '') {
+    return (await (await api.api.main.services[':id'].$get({ param: { id } })).json()).service;
+}
+
 export type ListedProduct = Awaited<ReturnType<typeof searchProducts>>[number];
 export type Product = Awaited<ReturnType<typeof loadProduct>>;
 export type HistoryRow = Awaited<ReturnType<typeof loadHistory>>[number];

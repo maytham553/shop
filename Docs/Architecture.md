@@ -139,7 +139,7 @@ How the hard cases are solved:
 | Stock-in and corrections | The routes are in `catalog`: it checks that the variants belong to the product and locks them, then calls `inventory` |
 | Product history | `catalog` merges price changes with stock-ins, entries and wholesale corrections from `inventory`. All of them take their id from the `history_ids` sequence in `src/db/history.ts`, so the newest has the highest id and `?before=<id>` works as in every list. The order number is stored in the entry |
 | Search | One function in `catalog`, `findProducts`, for customers and staff. Staff details are added after it |
-| Currency lock | Adding a product calls `lockCurrency(tx, currency)` in its own transaction, with the currency its price was typed in, so the product form sends that currency. A price typed before a currency change is refused with `currency_changed`. `settings` never asks about products |
+| Currency lock | Adding a product or a service calls `lockCurrency(tx, currency)` in its own transaction, with the currency of the form, so the form sends that currency. A price typed before a currency change is refused with `currency_changed`. `settings` never asks about products |
 | Confirming an order | `catalog` locks the variants and returns price and name, then `inventory` deducts, in one transaction opened by `orders`. `lockVariants` in `catalog` takes the locks |
 | Order profit | `orders` asks `inventory` for the cost of the orders |
 | Staff names | From `users`, by id |
@@ -170,14 +170,25 @@ These are hard to change after building, so no feature decides them again.
 - Adding the first value gives it to the existing variants. Later values make new variants.
 - Deleting a color or value hides its variants with their quantities, and restoring brings them back. Adding the same deleted one again restores it. If several have that name, the one that was live before the edit returns, or else the one deleted last. The last color cannot be deleted.
 - Two live colors, or two live values, cannot have the same name. Names are compared without outer spaces and letter case. Renaming one to the name of a deleted one keeps both ids, and the deleted one cannot return while its name is used.
-- `products.kind` says who sees a product: `public` or `hidden`. Hiding is a change in the product form, so it raises the `version` and touches nothing else. Existing products are `public`.
+- `products.kind` is `public` or `hidden`, which says who sees a product, or `service`. Hiding is a change in the product form, so it raises the `version` and touches nothing else. Existing products are `public`.
 - `isPublic` in `filters.ts` is the condition of everything a customer sees: the list, the search, the cart, the sitemap and the categories that show. `getPublicProduct` checks the same on the row it reads. What the staff use has no such condition, so an order link that was sent before still opens with the product.
 - The barcode belongs to the variant and is unique among those not deleted.
 - `variants.deleted_at` is calculated, never set by hand: a variant is live only when its product, color and value are. `matchVariants` in `catalog` does it after every change, so restoring one never shows what another still hides.
 - A product whose last value is deleted gets a variant without a value for each color. That variant hides again when a value is live.
 - An edit sends every color and value of the product, with `deleted` for each, and the `version` that was opened. If the product changed since, the answer is 409 `product_changed` and nothing is saved.
-- Every product needs a picture, and a new product gets its id from the upload of the first one. The API accepts only an id that the sequence has already given. Sending a product twice answers 409 `product_exists`, and the form says that it is already saved.
+- Every product except a service needs a picture, and a new product gets its id from the upload of the first one. The API accepts only an id that the sequence has already given. Sending a product twice answers 409 `product_exists`, and the form says that it is already saved.
 - Barcodes are sent by variant id, so a product added with several variants gets its barcodes in the edit screen.
+
+### Services
+
+- A service is a row in `products` with the kind `service` and no `price`, one color without a name whose `picture` is empty, and one variant. So search, order lines, deleting and restoring need no second path. `Picture` in the web app draws the grey picture for an empty path, and for a category without a picture.
+- `POST /api/main/services`, and `GET` and `PUT /api/main/services/:id`, add, read and rename one. Deleting and restoring use the routes of the product. Renaming has no `version`: the last save counts, like the name of a category.
+- `isGoods` in `catalog` is the only test for "not a service". `findGoods` answers 404 for a service, so the product page, its history, its edit, stock-in, counts and the public product refuse it. No request can change the kind to `service` or back.
+- A service is never public, because `isPublic` accepts only the kind `public`.
+- The routes that give variants for a sale answer `price: null` and `left: null` for a service. `orders` takes the price that was sent for it, for a new order and for an edit, and never answers `price_changed`.
+- `onlyGoods` in `orders` removes the services before `sell` and `takeBack`, so a service never has a stock entry and costs 0. It asks `catalog` for the kind, also of a deleted service.
+- In the order screen, `typedPrice` in `draft.ts` holds the price apart from the variant, so reading the variants again never replaces it. `allPriced` is false until every service has a price, and the screen then shows no sums.
+- The lines stand outside the order form, so the price field names the form with the `form` attribute. The browser then refuses to confirm an empty or unclear price and returns to the field. Enter in it only leaves the field, because it must not confirm the order.
 
 ### Categories
 
@@ -249,7 +260,7 @@ These are hard to change after building, so no feature decides them again.
 
 ### Stored values
 
-- Product kind: `public`, `hidden`.
+- Product kind: `public`, `hidden`, `service`.
 - Order state: `new`, `out`, `delivered`, `paid`, `cancelled`.
 - Role: `main`, `sales`. Entry kind: `in`, `sale`, `return`, `fix`.
 - Money is `bigint` and quantity is `integer`.

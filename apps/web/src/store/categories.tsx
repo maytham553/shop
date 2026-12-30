@@ -1,6 +1,6 @@
 import { listingAddress, type Listing } from '@shop/contracts';
 import { Fragment, type ReactNode } from 'react';
-import { CategoryFace } from '../shared/category-face.tsx';
+import { Picture } from '../shared/picture.tsx';
 import { useTranslate } from '../shared/context.tsx';
 import { Icon } from '../shared/icon.tsx';
 import type { Category } from './api.ts';
@@ -51,7 +51,7 @@ export function Categories({ above, row, listing }: CategoriesProps) {
             {[...above, ...row].map((category, index) => (
                 <Fragment key={category.id}>
                     <Tile listing={{ ...start, category: category.id }} isOpen={category.id === listing.category}>
-                        <CategoryFace picture={category.picture} use="tile" eager={index < firstOnScreen} />
+                        <Picture path={category.picture ?? ''} alt="" use="tile" eager={index < firstOnScreen} />
                         <bdi className="line-clamp-2 max-w-full pb-0.5 wrap-anywhere">{category.name}</bdi>
                     </Tile>
                     {index < above.length - 1 && <Icon name="go" className="-mx-1 h-18 w-4.5 text-muted" />}

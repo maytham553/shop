@@ -5,7 +5,7 @@ const code = 'k7x2m9q4t8wz';
 const watch = { id: 57, name: 'Watch', label: '', price: 100, picture: '', deleted: false, left: 2 };
 const confirmed = { id: 1042, by: 'Sara', at: '2026-12-28T11:20:00.000Z' };
 
-function answer({ order = null as object | null, variants = [watch] } = {}) {
+function answer({ order = null as object | null, variants = [watch] as object[] } = {}) {
     const request = vi.fn((address: string) => {
         if (address.includes('/orders/code/')) return Promise.resolve(Response.json({ order }));
         if (address.includes('/variants')) return Promise.resolve(Response.json({ variants }));
@@ -56,4 +56,10 @@ it('leads to the order of a used link without reading its products', async () =>
     const request = answer({ order: confirmed });
     expect(await open(`?c=${code}&i=99x1`)).toEqual({ link: 'used', order: confirmed });
     expect(request).toHaveBeenCalledOnce();
+});
+
+it('asks for the price of a service that a link holds', async () => {
+    const service = { ...watch, kind: 'service', price: null, left: null };
+    answer({ variants: [service] });
+    expect(await open(`?c=${code}&i=57x2`)).toMatchObject({ link: 'good', lines: [{ quantity: 2, typedPrice: null }] });
 });

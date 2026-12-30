@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { webRoutes, type StoreServer } from '../src/web.ts';
 import { startDatabase } from './database.ts';
-import { createTestApp, expectProblem, openShop, sendJson, signInAs, siteUrl } from './test-app.ts';
+import { createTestApp, expectProblem, openShop, saved, sendJson, signInAs, siteUrl } from './test-app.ts';
 
 interface Listed {
     id: number;
@@ -49,12 +49,6 @@ async function read<T>(path: string, user = main) {
     const response = await user.request(path);
     expect(response.status, path).toBe(200);
     return (await response.json()) as T;
-}
-
-async function saved(response: Promise<Response>) {
-    const answer = await response;
-    expect(answer.status, await answer.clone().text()).toBeLessThan(300);
-    return answer;
 }
 
 function newProduct(change: object = {}) {
@@ -162,6 +156,22 @@ describe('a customer', () => {
         expect(new Set(routes)).toEqual(
             new Set(['/api/public/products', '/api/public/products/variants', '/api/public/products/:id']),
         );
+    });
+
+    it('gets nothing of a service from any public address', async () => {
+        await saved(sendJson(main, 'POST', '/api/main/services', { name: 'Panel fitting', currency: 'IQD' }));
+        const [service] = await staffFind('fitting');
+        const { variants } = await read<{ variants: { id: number }[] }>('/api/products/variants/search?q=fitting');
+        const product = `/products/${String(service?.id)}`;
+        const ids = `ids=${String(variants[0]?.id)}`;
+        for (const query of ['', '?q=fitting']) {
+            expect(await customerFinds(query)).toEqual([]);
+            expect(await (await app.request(`/${query}`)).text()).not.toContain('Panel fitting');
+        }
+        expect(await read(`/api/public/products/variants?${ids}`)).toEqual({ variants: [] });
+        await expectProblem(app.request(`/api/public${product}`), 404, 'not_found');
+        expect((await app.request(product)).status).toBe(404);
+        expect(await (await app.request('/sitemap.xml')).text()).not.toContain(product);
     });
 
     it('sees the page of a deleted product at its link', async () => {

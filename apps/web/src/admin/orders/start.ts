@@ -19,7 +19,9 @@ async function readStart(query: URLSearchParams): Promise<OrderStart | { link: '
     if (order) return { link: 'used', order };
     const lines = linkLines(cart.lines, await loadVariants(cart.lines.map(({ variantId }) => variantId)));
     if (!lines) return { link: 'broken', ...emptyOrder };
-    const isShort = lines.some(({ variant, asked }) => variant.deleted || asked > variant.left);
+    const isShort = lines.some(
+        ({ variant, asked }) => variant.deleted || (variant.left !== null && asked > variant.left),
+    );
     return { link: isShort ? 'short' : 'good', code: cart.code, lines };
 }
 

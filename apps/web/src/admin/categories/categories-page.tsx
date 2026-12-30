@@ -1,6 +1,6 @@
 import { Link, useLoaderData } from 'react-router';
 import { buttonStyle } from '../../shared/button.tsx';
-import { CategoryFace } from '../../shared/category-face.tsx';
+import { Picture } from '../../shared/picture.tsx';
 import { useTranslate } from '../../shared/context.tsx';
 import { Icon } from '../../shared/icon.tsx';
 import { PageMessage } from '../../shared/page-message.tsx';
@@ -21,7 +21,7 @@ function CategoryRow({ category }: CategoryRowProps) {
     const editText = `${translate('edit')}: ${name}`;
     const content = (
         <>
-            <CategoryFace picture={category.picture} use="small" />
+            <Picture path={category.picture ?? ''} alt="" use="small" />
             <span className="grid min-w-0 flex-1 gap-0.5">
                 <bdi className="font-medium wrap-anywhere">{name}</bdi>
                 <span className="text-sm text-muted">{translate('cats.count', { n: productsBelow })}</span>

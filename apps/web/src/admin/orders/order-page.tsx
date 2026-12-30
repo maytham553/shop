@@ -111,7 +111,7 @@ function ChangeText({ kind, oldPrice, newPrice, isDirect }: ChangeTextProps) {
     if (kind === 'unpaid') return translate('log.unpaid');
     if (kind !== 'edited') return translate(`status.${kind}`);
     if (oldPrice === null || newPrice === null) return translate('log.edited');
-    return translate('log.final', {
+    return translate('log.price', {
         m_a: formatMoney(oldPrice, language, shop),
         m_b: formatMoney(newPrice, language, shop),
     });

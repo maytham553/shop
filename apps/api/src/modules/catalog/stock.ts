@@ -2,7 +2,7 @@ import type { Counts, StockIn } from '@shop/contracts';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { addStock, correctCounts, findBatch } from '../inventory/index.ts';
-import { listVariants } from './catalog.ts';
+import { findGoods, listVariants } from './catalog.ts';
 import { lockVariantsOf } from './locks.ts';
 
 export async function addProductStock(db: Database, productId: number, stockIn: StockIn, userId: number) {
@@ -20,8 +20,8 @@ export async function correctProductCounts(db: Database, productId: number, coun
 }
 
 async function lockSentVariants(tx: Database, productId: number, sent: { variantId: number }[]) {
+    await findGoods(tx, productId);
     const known = await lockVariantsOf(tx, productId);
-    if (known.length === 0) throw new AppError('not_found');
     for (const { variantId } of sent) {
         const variant = known.find(({ id }) => id === variantId);
         if (!variant) throw new AppError('invalid_input');

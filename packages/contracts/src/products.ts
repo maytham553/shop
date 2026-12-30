@@ -18,7 +18,7 @@ export const productLimits = {
     search: 200,
 } as const;
 
-const productKinds = ['public', 'hidden'] as const;
+const goodsKinds = ['public', 'hidden'] as const;
 
 interface Option {
     name: string | null;
@@ -76,7 +76,7 @@ const productSchema = z.object({
     optionName: optionalText(productLimits.optionName),
     searchWords: optionalText(productLimits.searchWords),
     categoryId: idSchema.nullable(),
-    kind: z.enum(productKinds),
+    kind: z.enum(goodsKinds),
     colors: colorsSchema,
     values: valuesSchema,
 });
@@ -97,6 +97,10 @@ export const productChangesSchema = productSchema
     })
     .refine(namesItsOption);
 
+export const serviceSchema = z.object({ name: textSchema.min(1).max(productLimits.name) });
+
+export const newServiceSchema = serviceSchema.extend({ currency: textSchema });
+
 export const productPageSchema = z.object({ before: idInAddressSchema.optional() });
 
 export const productSearchSchema = z.object({ q: textSchema.min(1).max(productLimits.search) });
@@ -112,6 +116,9 @@ export const saleVariantsSchema = z.object({
 
 export const cartVariantsSchema = saleVariantsSchema.refine(({ ids }) => ids.length <= cartLimits.variants);
 
-export type ProductKind = (typeof productKinds)[number];
+export type GoodsKind = (typeof goodsKinds)[number];
+export type ProductKind = GoodsKind | 'service';
 export type NewProduct = z.infer<typeof newProductSchema>;
+export type NewService = z.infer<typeof newServiceSchema>;
+export type Service = z.infer<typeof serviceSchema>;
 export type ProductChanges = z.infer<typeof productChangesSchema>;

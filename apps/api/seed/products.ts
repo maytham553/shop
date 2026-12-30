@@ -7,6 +7,7 @@ import { addCategory } from '../src/modules/catalog/categories.ts';
 import { addPicture, addProduct } from '../src/modules/catalog/editing.ts';
 import { listHistory } from '../src/modules/catalog/history.ts';
 import { products } from '../src/modules/catalog/schema.ts';
+import { addService } from '../src/modules/catalog/services.ts';
 import { addProductStock } from '../src/modules/catalog/stock.ts';
 import { correctWholesale } from '../src/modules/inventory/index.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
@@ -108,6 +109,8 @@ export async function addProducts(db: Database, storage: Storage, userId: number
         });
         await addSampleStock(db, id, stock, userId);
     }
+    await addService(db, { name: 'أجرة صيانة', currency: shop.currency });
+    await addService(db, { name: 'تصوير مستندات', currency: shop.currency });
     return true;
 }
 

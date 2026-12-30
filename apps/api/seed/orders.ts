@@ -7,6 +7,7 @@ import { changeState, confirmOrder } from '../src/modules/orders/orders.ts';
 interface Sample {
     steps?: OrderState[];
     pieces: [product: string, label: string, quantity: number][];
+    prices?: Record<string, number>;
     discount?: number;
     phone?: string;
     place?: string;
@@ -15,7 +16,14 @@ interface Sample {
 
 const samples: Sample[] = [
     { steps: ['cancelled'], pieces: [['ساعة ذكية', 'وردي · 45', 1]], phone: '07700000005', place: 'الدورة، شارع 60' },
-    { pieces: [['شاحن سريع', '', 1]] },
+    {
+        pieces: [
+            ['تصوير مستندات', '', 20],
+            ['أجرة صيانة', '', 1],
+            ['شاحن سريع', '', 1],
+        ],
+        prices: { 'تصوير مستندات': 250, 'أجرة صيانة': 15_000 },
+    },
     {
         steps: ['out', 'delivered'],
         pieces: [['سماعة رأس', 'أزرق', 1]],
@@ -37,13 +45,13 @@ const samples: Sample[] = [
 ];
 
 export async function addOrders(db: Database, mainId: number, salesId: number) {
-    for (const { steps = [], pieces, discount = 0, phone, place = '', code = newOrderCode() } of samples) {
+    for (const { steps = [], pieces, prices = {}, discount = 0, phone, place = '', code = newOrderCode() } of samples) {
         const lines = [];
         for (const [product, label, quantity] of pieces) {
             const { variants } = await findSaleVariants(db, product);
             const variant = variants.find((found) => found.label === label);
             if (!variant) throw new Error(`The sample product ${product} ${label} is missing`);
-            lines.push({ variantId: variant.id, quantity, price: variant.price });
+            lines.push({ variantId: variant.id, quantity, price: variant.price ?? prices[product] ?? 0 });
         }
         const order = { code, lines, price: goodsPrice(lines) - discount };
         const userId = phone ? salesId : mainId;
@@ -60,7 +68,7 @@ export async function addOrders(db: Database, mainId: number, salesId: number) {
 
 export async function addLoss(db: Database, userId: number) {
     const [variant] = (await findSaleVariants(db, 'سماعة رأس')).variants;
-    if (!variant) throw new Error('The sample product for the loss is missing');
+    if (!variant || variant.kind === 'service') throw new Error('The sample product for the loss is missing');
     const lines = [{ variantId: variant.id, recorded: variant.left, counted: variant.left - 1 }];
     await correctProductCounts(db, variant.productId, { note: 'مكسورة', lines }, userId);
 }

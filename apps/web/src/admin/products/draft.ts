@@ -1,4 +1,4 @@
-import { sameName, type ProductKind } from '@shop/contracts';
+import { sameName, type GoodsKind } from '@shop/contracts';
 import type { ProductToEdit } from './load.ts';
 
 export interface ValueDraft {
@@ -20,7 +20,7 @@ export interface ProductDraft {
     optionName: string;
     searchWords: string;
     categoryId: number | null;
-    kind: ProductKind;
+    kind: GoodsKind;
     colors: ColorDraft[];
     values: ValueDraft[];
     barcodes: Record<number, string>;

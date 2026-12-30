@@ -127,6 +127,13 @@
       "when": 1798610426776,
       "tag": "0017_product-kind",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798612135271,
+      "tag": "0018_service-price",
+      "breakpoints": true
     }
   ]
 }

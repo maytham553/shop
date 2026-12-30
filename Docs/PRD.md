@@ -105,7 +105,7 @@ An optional text field. It appears on the product page and is used for search en
 - It has no stock, wholesale price, colors, sizes, category, label or picture. The staff see a simple drawing in its place. Customers never see it in the store.
 - The staff member finds it by its name in the order screen and types the price of one. The quantity starts at 1. The order cannot be confirmed before the price is typed, and shows no total until then. A price of 0 is accepted, for work that is done for free.
 - The price is saved in the order, like the price of a product. It can be corrected while the order is "New". A direct sale is never "New", so a wrong one is cancelled and entered again.
-- A service appears once in an order, with one price and a quantity. Adding it a second time is not possible, because the second work may have another price. For two different repairs, the total is typed, or two services are used.
+- A service appears once in an order, with one price and a quantity. Adding it a second time is not possible, because the second work may have another price. For two different repairs, the total is typed, or two services are used. For many copies, the staff can also leave the quantity at 1 and type the whole amount as the price.
 - A service and goods can be in one order and one invoice. Nothing forces separate ones.
 - A service has no cost, so its whole price is profit. It counts in sales, and is never "running low". Paper and parts that are used for it are not counted. A part, such as a screen, is sold as a product beside the service, or the profit is too high by its cost.
 - A service has no history. The main role renames or deletes it on its own page, and the sales role sees it only in the lists.
@@ -114,7 +114,7 @@ An optional text field. It appears on the product page and is used for search en
 ### Orders
 
 - The price and name of each product are saved in the order, so old orders do not change when the product is edited.
-- A discount is typed by hand: the staff member types the goods price after discount.
+- A discount is typed by hand: the staff member types the price after discount. It covers the goods and the services.
 - The delivery fee is a separate line in the cart, order and invoice, and the customer pays it with the goods. It is zero in a direct sale.
 - The delivery fee is a fixed amount in the settings. Staff can change it in the order.
 - The delivery company takes its fee before handing the shop its money, so the fee is never part of sales or profit.
@@ -165,7 +165,7 @@ An optional text field. It appears on the product page and is used for search en
 
 - One screen on first run: customer language, default staff language, shop name, currency, WhatsApp number and logo (optional).
 - Only the owner can open it. The owner's email is in the environment variables. Customers do not see the store before setup is complete.
-- The currency locks after the first product is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee, the cancellation period for paid orders and the paper of the invoice.
+- The currency locks after the first product or service is added. Everything else can be changed in the settings, along with the shop color (six ready colors), the delivery fee, the cancellation period for paid orders and the paper of the invoice.
 - An optional sentence in the settings says what the shop sells and where. It appears in the title and description of the store's first page: in the browser tab, in search results and in a shared link. It does not appear inside the page.
 - The browser tab shows the logo, whole and not stretched. Without a logo it shows the first letter of the shop's name on the shop color, and before the setup a plain blue square.
 - The time zone is taken from the owner's device during setup.

@@ -1,5 +1,6 @@
 import { pictureWidths } from '@shop/contracts';
 import { usePicturesUrl } from './context.tsx';
+import { Icon } from './icon.tsx';
 
 const uses = {
     thumb: { sizes: '4rem', shape: 'aspect-square bg-fill size-16 flex-none rounded-md object-cover' },
@@ -31,6 +32,15 @@ interface PictureProps {
 export function Picture({ path, alt, use, eager = use === 'page' || use === 'logo' }: PictureProps) {
     const folder = `${usePicturesUrl()}/${path}`;
     const { sizes, shape } = uses[use];
+    if (!path) {
+        return (
+            <span
+                className={`flex items-center justify-center text-[color-mix(in_oklab,var(--color-muted)_70%,white)] ${shape}`}
+            >
+                <Icon name="picture" className="size-1/2 stroke-[1.5]!" />
+            </span>
+        );
+    }
     return (
         <img
             className={shape}

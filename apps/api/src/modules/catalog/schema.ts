@@ -38,7 +38,7 @@ export const products = pgTable(
         version: integer().notNull().default(1),
         kind: text().$type<ProductKind>().notNull().default('public'),
         name: text().notNull(),
-        price: bigint({ mode: 'number' }).notNull(),
+        price: bigint({ mode: 'number' }),
         description: text(),
         optionName: text('option_name'),
         searchWords: text('search_words'),

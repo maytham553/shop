@@ -8,12 +8,14 @@ import {
     listingSchema,
     newCategorySchema,
     newProductSchema,
+    newServiceSchema,
     pictureUploadSchema,
     productChangesSchema,
     productPageSchema,
     productSearchPageSchema,
     productSearchSchema,
     saleVariantsSchema,
+    serviceSchema,
     stockInSchema,
     wholesaleSchema,
 } from '@shop/contracts';
@@ -31,6 +33,7 @@ import { listHistory } from './history.ts';
 import { getPublicProduct, listCartVariants, listPublicProducts } from './public.ts';
 import { findSaleVariants, listSaleVariants } from './sale.ts';
 import { findProducts } from './search.ts';
+import { addService, getService, renameService } from './services.ts';
 import { addProductStock, correctProductCounts, getBatch } from './stock.ts';
 
 export function publicCatalogRoutes(db: Database) {
@@ -158,6 +161,28 @@ export function mainCatalogRoutes(db: Database, storage: Storage) {
             '/:id/stock/:batchId',
             defineHandler({ param: batchParamSchema, json: wholesaleSchema })(async (c, { param, json }) => {
                 await correctWholesale(db, param.id, param.batchId, json.price, c.var.user.id);
+            }),
+        );
+}
+
+export function mainServiceRoutes(db: Database) {
+    return new Hono()
+        .post(
+            '/',
+            defineHandler({ json: newServiceSchema })(async (_c, { json }) => {
+                await addService(db, json);
+            }),
+        )
+        .get(
+            '/:id',
+            defineHandler({ param: idParamSchema })(async (_c, { param }) => ({
+                service: await getService(db, param.id),
+            })),
+        )
+        .put(
+            '/:id',
+            defineHandler({ param: idParamSchema, json: serviceSchema })(async (_c, { param, json }) => {
+                await renameService(db, param.id, json);
             }),
         );
 }

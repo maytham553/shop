@@ -18,10 +18,12 @@ import {
     loadProductPage,
     loadProductsPage,
     loadProductToEdit,
+    loadService,
 } from './products/load.ts';
 import { AddProductPage, EditProductPage } from './products/product-form.tsx';
 import { ProductPage } from './products/product-page.tsx';
 import { ProductsPage } from './products/products-page.tsx';
+import { AddServicePage, ServicePage } from './products/service-pages.tsx';
 import { StockInPage } from './products/stock-in-page.tsx';
 import { WholesalePage } from './products/wholesale-page.tsx';
 import { loadReport } from './reports/load.ts';
@@ -44,6 +46,8 @@ const editingPages: Section['pages'] = [
     { path: '/products/deleted', Component: DeletedPage, loader: () => loadDeletedProducts() },
     { path: '/products/:id/edit', Component: EditProductPage, loader: ({ params }) => loadProductToEdit(params.id) },
     { path: '/products/:id/stock', Component: StockInPage, loader: ({ params }) => loadProduct(params.id) },
+    { path: '/services/new', Component: AddServicePage },
+    { path: '/services/:id', Component: ServicePage, loader: ({ params }) => loadService(params.id) },
     {
         path: '/products/:id/labels',
         lazy: async () => ({ Component: (await import('./products/labels-page.tsx')).LabelsPage }),

@@ -7,7 +7,7 @@ import { orderHistory } from '../src/modules/orders/schema.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { users } from '../src/modules/users/schema.ts';
 import { startDatabase } from './database.ts';
-import { createTestApp, expectProblem, openShop, sendJson, signInAs } from './test-app.ts';
+import { createTestApp, expectProblem, openShop, saved, sendJson, signInAs } from './test-app.ts';
 
 type User = Awaited<ReturnType<typeof signInAs>>;
 
@@ -49,12 +49,6 @@ beforeEach(async () => {
     [watch] = (await addProduct(1, 'Watch')) as [number];
 });
 afterEach(() => database.stop());
-
-async function saved(response: Promise<Response>) {
-    const answer = await response;
-    expect(answer.status, await answer.clone().text()).toBeLessThan(300);
-    return answer;
-}
 
 async function read<T>(path: string) {
     return (await (await saved(Promise.resolve(main.request(path)))).json()) as T;

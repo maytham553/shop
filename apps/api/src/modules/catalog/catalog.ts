@@ -1,10 +1,19 @@
-import { pageSize, type Role } from '@shop/contracts';
+import { pageSize, type GoodsKind, type ProductKind, type Role } from '@shop/contracts';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
 import { latestPrices, quantitiesOf } from '../inventory/index.ts';
 import { userNames } from '../users/index.ts';
 import { colors, optionValues, products, variants } from './schema.ts';
+
+interface Kinded {
+    kind: ProductKind;
+    price: number | null;
+}
+
+export function isGoods<T extends Kinded>(product: T): product is T & { kind: GoodsKind; price: number } {
+    return product.kind !== 'service' && product.price !== null;
+}
 
 export function listed(db: Database) {
     const firstPicture = db
@@ -92,9 +101,9 @@ export async function listDeletedProducts(db: Database, before?: number) {
     return rows.map(({ deletedBy, ...row }) => ({ ...row, deletedBy: names.get(deletedBy ?? 0) }));
 }
 
-export async function findProduct(db: Database, id: number) {
+export async function findGoods(db: Database, id: number) {
     const [product] = await db.select().from(products).where(eq(products.id, id));
-    if (!product) throw new AppError('not_found');
+    if (!product || !isGoods(product)) throw new AppError('not_found');
     return product;
 }
 
@@ -149,7 +158,7 @@ export async function listVariants(db: Database, productId: number) {
 }
 
 export async function checkVisible(db: Database, id: number, role: Role) {
-    const product = await findProduct(db, id);
+    const product = await findGoods(db, id);
     if (product.deletedAt && role !== 'main') throw new AppError('not_found');
     return product;
 }
@@ -197,8 +206,10 @@ export async function getProduct(db: Database, id: number, role: Role) {
 }
 
 export async function getProductToEdit(db: Database, id: number) {
-    const { version, name, price, description, optionName, searchWords, categoryId, kind, deletedAt } =
-        await findProduct(db, id);
+    const { version, name, price, description, optionName, searchWords, categoryId, kind, deletedAt } = await findGoods(
+        db,
+        id,
+    );
     if (deletedAt) throw new AppError('not_found');
     const options = await listOptions(db, id);
     return {

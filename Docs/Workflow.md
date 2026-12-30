@@ -25,7 +25,7 @@ A branch name starts with the kind of work:
 
 1. **Brief.** The tech lead starts the feature session with its section of `Features.md` and anything learned from earlier features.
 2. **Plan.** A session that waits for its turn reads the documents and sends the tech lead a short plan. It writes no code. When its turn comes, it reads what was merged since, corrects the plan if needed, then builds.
-3. **Build.** The feature session writes the code and its tests, commits on its branch, and tries the screens in the browser: phone and laptop, Arabic and English, both roles.
+3. **Build.** The feature session writes the code and its tests, commits on its branch, and tries the screens in the browser: phone and laptop, Arabic and English, both roles. It then takes the pictures for the pull request, as below.
 4. **Review loop.** It asks a new subagent with no memory of the work to review the change as a senior engineer. The subagent gets the diff, the feature section and the documents, not the author's reasoning. Real Critical and High findings are fixed, then another new subagent reviews. The loop ends when a round finds none, and after three rounds at most. What is left after three goes to the tech lead.
 5. **Separate review.** For features 0, 2, 7, 11, 12, 13, 14 and 17, the tech lead starts the reviewer session after the feature session says it is done. The reviewer reports. The feature session fixes.
 6. **Tech lead check.** The tech lead reads the whole diff against the quality bar below, merges `main` into the branch, runs `pnpm check` and the `pre-pr` skill, and tries the screens.
@@ -73,6 +73,16 @@ Work that does not depend on the answer continues. An answer that changes a deci
 - Each worktree has its own database and ports, prepared by one command from feature 0.
 - If two branches add a migration, the second deletes its own file and generates it again after the first is merged, because Drizzle silently skips an older file. Hand-written SQL goes in its own migration.
 - Real keys are placed in `.env` by the owner. They are never sent in a message or stored in the repository.
+
+## The pictures in a pull request
+
+Every pull request shows what changed on the screens, so the owner sees it before merging.
+
+- The feature session takes the pictures from the production build, with the sample data only, and hands them over with the text of the pull request. The feature is not done without them.
+- When an existing screen changed, the pictures show it before and after, side by side.
+- A GIF replaces the pictures when several steps matter.
+- If nothing visible changed, the text says so in one line.
+- The pictures are never committed to the branch of the feature or to `main`. The manager publishes them and links them in the text.
 
 ## The pictures in the README
 
