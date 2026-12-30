@@ -1,9 +1,34 @@
 import { isNull, sql } from 'drizzle-orm';
-import { bigint, index, integer, pgSequence, pgTable, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+    bigint,
+    index,
+    integer,
+    pgSequence,
+    pgTable,
+    text,
+    timestamp,
+    unique,
+    uniqueIndex,
+    type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { historyColumns } from '../../db/history.ts';
 import { users } from '../users/schema.ts';
 
 export const productIds = pgSequence('product_ids');
+
+export const categories = pgTable(
+    'categories',
+    {
+        id: integer().primaryKey().generatedAlwaysAsIdentity(),
+        parentId: integer('parent_id').references((): AnyPgColumn => categories.id),
+        name: text().notNull(),
+        picture: text(),
+        position: integer().notNull(),
+    },
+    (table) => [
+        uniqueIndex('categories_name_in_place').on(sql`coalesce(${table.parentId}, 0)`, sql`lower(${table.name})`),
+    ],
+);
 
 export const products = pgTable(
     'products',
@@ -15,6 +40,7 @@ export const products = pgTable(
         description: text(),
         optionName: text('option_name'),
         searchWords: text('search_words'),
+        categoryId: integer('category_id').references(() => categories.id),
         searchText: text('search_text')
             .notNull()
             .generatedAlwaysAs(sql`simple_text(name || ' ' || coalesce(search_words, ''))`),

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { pageSize } from '@shop/contracts';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { products } from '../src/modules/catalog/schema.ts';
+import { categories, products } from '../src/modules/catalog/schema.ts';
 import { shopSettings } from '../src/modules/settings/schema.ts';
 import { webRoutes, type StoreServer } from '../src/web.ts';
 import { startDatabase } from './database.ts';
@@ -58,6 +58,7 @@ async function add(changes: { colors?: string[]; values?: string[]; [field: stri
         description: '',
         optionName: values.length > 0 ? 'Size' : '',
         searchWords: secrets.searchWords,
+        categoryId: null,
         barcode: '',
         colors: colors.map((name, index) => ({ name, picture: picture(index), deleted: false })),
         values: values.map((name) => ({ name, deleted: false })),
@@ -128,7 +129,7 @@ describe('what leaves the server', () => {
             `/?q=${secrets.searchWords}`,
             `/products/${String(id)}`,
             '/api/public/products',
-            '/api/public/products/search?q=Private',
+            '/api/public/products?q=Private',
             `/api/public/products/${String(id)}`,
             `/api/public/products/variants?ids=${String((await readProduct(id)).variants[0]?.id)}`,
         ];
@@ -340,6 +341,7 @@ describe('products page', () => {
         for (const page of [html, await open('/')]) {
             expect(page.match(/<script(?! type="application\/ld\+json")[^>]*>/g)).toEqual([
                 '<script type="module" src="/src/store/cart-count.ts">',
+                '<script type="module" src="/src/store/open-category.ts">',
                 '<script type="module" src="/src/store/more-products.ts">',
             ]);
         }
@@ -418,6 +420,111 @@ it('leads to every result of a search through ordinary links', async () => {
         next = /href="(\/\?q=[^"]*before=\d+)"/.exec(html)?.[1]?.replaceAll('&amp;', '&');
     }
     expect(seen).toEqual(ids);
+});
+
+describe('categories', () => {
+    const headOf = (html: string) => ({
+        title: /<title>(.*?)<\/title>/.exec(html)?.[1],
+        description: /<meta name="description" content="(.*?)"/.exec(html)?.[1],
+        canonical: /<link rel="canonical" href="(.*?)"/.exec(html)?.[1],
+        picture: /<meta property="og:image" content="(.*?)"/.exec(html)?.[1],
+    });
+    const linksOf = (html: string) => {
+        const row = /<nav id="categories".*?<\/nav>/s.exec(html)?.[0] ?? '';
+        return [...row.matchAll(/<a href="(.*?)"/g)].map(([, address]) => address?.replaceAll('&amp;', '&'));
+    };
+    const openTile = (html: string) =>
+        /<a href="([^"]*)" aria-current="page"/.exec(html)?.[1]?.replaceAll('&amp;', '&');
+    let audio: number;
+    let wireless: number;
+    let empty: number;
+
+    async function addCategory(name: string, parentId: number | null, image: string | null = null) {
+        const response = await sendJson(main, 'POST', '/api/main/categories', { name, parentId, picture: image });
+        return ((await response.json()) as { id: number }).id;
+    }
+
+    it('leave the first page as it was while no category has products', async () => {
+        const read = async () => [await open('/'), await open('/?before=3'), await open('/?q=watch')];
+        const before = await read();
+        expect(before.join('')).not.toContain('<nav');
+        expect(before[2]).toContain('href="/" aria-label="Clear the search"');
+        empty = await addCategory('Empty', null);
+        expect(await read()).toEqual(before);
+    });
+
+    it('have a row of tiles, and keep the searched text', async () => {
+        audio = await addCategory('Audio & "video"', null, 'categories/0123456789ab');
+        wireless = await addCategory('السماعات', audio);
+        for (let count = 0; count < pageSize + 1; count += 1) await add({ name: 'Earbuds', categoryId: wireless });
+        const [all, first, second] = ['/', `/?category=${String(audio)}`, `/?category=${String(wireless)}`];
+        const start = await open('/');
+        expect(linksOf(start)).toEqual([all, first]);
+        expect(openTile(start)).toBe('/');
+        expect(start).toContain('https://pictures.example/categories/0123456789ab/240.webp');
+
+        const inside = await open(second);
+        expect(linksOf(inside)).toEqual([all, first, second]);
+        expect(openTile(inside)).toBe(second);
+        expect(inside).toMatch(/aria-current="page"[^>]*><span[^>]*><svg/);
+        expect(inside).toContain(`<input type="hidden" name="category" value="${String(wireless)}"/>`);
+        expect(inside).toContain('placeholder="Search this category"');
+
+        const found = await open(`/?q=earbuds&category=${String(wireless)}`);
+        const kept = (category: number) => `/?q=earbuds&category=${String(category)}`;
+        expect(linksOf(found)).toEqual(['/?q=earbuds', kept(audio), kept(wireless)]);
+        expect(found).toContain(`href="${second}" aria-label="Clear the search"`);
+        expect(found).toMatch(
+            new RegExp(String.raw`href="/\?q=earbuds&amp;category=${String(wireless)}&amp;before=\d+"`),
+        );
+        expect(found).toContain('content="noindex"');
+    });
+
+    it('say where nothing was found, and lead to the whole shop', async () => {
+        const html = await open(`/?q=nothinglikethis&category=${String(wireless)}`);
+        expect(html).toContain('No results in “\u2068السماعات\u2069”');
+        expect(html).toContain('href="/?q=nothinglikethis"');
+        const everywhere = await open('/?q=nothinglikethis');
+        expect(everywhere).toContain('No results');
+        expect(everywhere).toContain('All products');
+    });
+
+    it('tell search engines what each page is', async () => {
+        await database.db.update(shopSettings).set({ about: 'Phones in Baghdad', logo: 'shop/0123456789ab' });
+        const second = await open(`/?category=${String(wireless)}`);
+        expect(headOf(second)).toEqual({
+            title: 'السماعات · Audio &amp; &quot;video&quot; · Example',
+            description:
+                '\u2068السماعات\u2069 from \u2068Example\u2069. See the products and their prices, and order on WhatsApp.',
+            canonical: `${siteUrl}/?category=${String(wireless)}`,
+            picture: 'https://pictures.example/shop/0123456789ab/600.webp',
+        });
+        expect([...second.matchAll(/<h1.*?<\/h1>/g)].map(([heading]) => heading)).toEqual([
+            '<h1 class="sr-only"><bdi>السماعات</bdi></h1>',
+        ]);
+        expect(second).not.toContain('application/ld+json');
+        const first = headOf(await open(`/?category=${String(audio)}`));
+        expect(first).toMatchObject({
+            title: 'Audio &amp; &quot;video&quot; · Example',
+            picture: 'https://pictures.example/categories/0123456789ab/600.webp',
+        });
+
+        const next = /href="(\/\?category=\d+&amp;before=\d+)"/.exec(second)?.[1];
+        expect(headOf(await open(next?.replaceAll('&amp;', '&') ?? '')).canonical).toBe(`${siteUrl}${next ?? ''}`);
+        await database.db.update(shopSettings).set({ about: null, logo: null });
+    });
+
+    it('answer 404 and leave the sitemap while they are empty', async () => {
+        for (const wrong of [String(empty), '999999', 'x', '', '0']) {
+            expect(await open(`/?category=${wrong}`, 404)).toContain('Page not found');
+        }
+        const categoriesIn = async () => [...(await open('/sitemap.xml')).matchAll(/category=(\d+)/g)];
+        expect((await categoriesIn()).map(([, id]) => Number(id))).toEqual([audio, wireless]);
+        await database.db.update(products).set({ categoryId: null });
+        expect(await categoriesIn()).toEqual([]);
+        expect(await open('/')).not.toContain('<nav');
+        await database.db.delete(categories);
+    });
 });
 
 async function deletedIds() {

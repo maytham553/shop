@@ -13,12 +13,13 @@ export const pictureDropStyle =
 interface PictureFieldProps {
     readonly label: string;
     readonly hint: string;
+    readonly use?: 'logo' | 'tile';
     readonly value: string | null;
     readonly upload: (file: File) => Promise<string>;
     readonly onChange: (value: string | null) => void;
 }
 
-export function PictureField({ label, hint, value, upload, onChange }: PictureFieldProps) {
+export function PictureField({ label, hint, use = 'logo', value, upload, onChange }: PictureFieldProps) {
     const translate = useTranslate();
     const id = useId();
     const uploading = useSaving();
@@ -37,7 +38,7 @@ export function PictureField({ label, hint, value, upload, onChange }: PictureFi
                     upload={upload}
                     onChange={onChange}
                 />
-                {value ? <Picture path={value} alt={label} use="logo" /> : <Icon name="image" />}
+                {value ? <Picture path={value} alt={label} use={use} /> : <Icon name="image" />}
                 <span role="status">{uploading.busy ? translate('picture.uploading') : action}</span>
             </div>
             <p id={`${id}-note`} className={`text-sm ${error ? 'font-semibold text-danger' : 'text-muted'}`}>

@@ -1,5 +1,6 @@
 import { productSearchSchema } from '@shop/contracts';
 import { api } from '../../shared/api.ts';
+import { loadTree } from '../categories/load.ts';
 
 const pageAfter = (before?: number) => ({ query: before === undefined ? {} : { before: String(before) } });
 
@@ -48,11 +49,16 @@ export async function loadBatch(id = '', batchId = '') {
     return { product, batch: (await response.json()).batch };
 }
 
-export async function loadProductToEdit(id = '') {
+async function loadFullProduct(id: string) {
     return (await (await api.api.main.products[':id'].$get({ param: { id } })).json()).product;
+}
+
+export async function loadProductToEdit(id = '') {
+    const [product, tree] = await Promise.all([loadFullProduct(id), loadTree()]);
+    return { product, tree };
 }
 
 export type ListedProduct = Awaited<ReturnType<typeof searchProducts>>[number];
 export type Product = Awaited<ReturnType<typeof loadProduct>>;
 export type HistoryRow = Awaited<ReturnType<typeof loadHistory>>[number];
-export type ProductToEdit = Awaited<ReturnType<typeof loadProductToEdit>>;
+export type ProductToEdit = Awaited<ReturnType<typeof loadFullProduct>>;

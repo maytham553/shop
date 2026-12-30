@@ -13,7 +13,7 @@ apps/
     dev/            the development server, with a test sign-in that production never imports
     src/
       modules/
-        catalog/    products, their options and search
+        catalog/    products, their options, categories and search
         inventory/  stock entries and cost
         orders/     orders, their states and the cart link
         users/      users, roles, bans and sessions
@@ -110,7 +110,7 @@ Vite describes its SSR interface as low level and meant for library authors, alt
 How the store is rendered:
 
 - `renderStore` in `apps/web/src/store/server.tsx` turns a request into a complete page. It reads its data through the `/api/public/` routes, inside the same process, so a page cannot show more than those routes answer.
-- `apps/web/store/` holds three HTML templates: `page.html`, `product.html` with the script of the product page, and `cart.html` with the script of the cart. Small scripts without React do the rest: `cart-count.ts` for the number on the cart icon, `more-products.ts` for the list, and `back.ts` for the arrow in the header. Vite writes the names of the built files into them.
+- `apps/web/store/` holds three HTML templates: `page.html`, `product.html` with the script of the product page, and `cart.html` with the script of the cart. Small scripts without React do the rest: `cart-count.ts` for the number on the cart icon, `more-products.ts` for the list, `open-category.ts`, which moves the row of categories when the open one does not fit, and `back.ts` for the arrow in the header. Vite writes the names of the built files into them.
 - In production, `src/web.ts` in the API loads the built `renderStore` from `apps/web/dist/server`. In development, a plugin in `apps/web/vite.config.ts` calls the same function from its source, and every edit reloads the page. `pnpm build` makes both the browser files and the server file. `src/start.ts`, the start of production, opens the store once and stops with a message if the build is missing or too old to work.
 - The cart is drawn in the browser alone, because the server never knows it. The product view also runs there, to add to the cart and to change the color and value without loading a page. Its data is in `data-island`, so everything there is public. Each color and value is also an ordinary link to its variant, which works before the script arrives.
 - `more-products.ts` opens the address of the "More products" link when the end of the list is two screens away, and moves the products of that page into this one. So the server draws every product, and the link still works without JavaScript and for search engines. A product that is already in the list is skipped. After a lost connection the customer continues with "Try again".
@@ -145,7 +145,7 @@ How the hard cases are solved:
 | Staff names | From `users`, by id |
 | Ending sessions | `endAllSessions` in `users`, called by "Sign out of all devices" and by lifting a ban, in the same transaction. A ban only sets `banned_at` and keeps the sessions: the check on every request stops the person, and the session is how it can answer "Account not found." |
 
-Lock order everywhere: the order row, then the product row, then the variants in ascending id. Quantities are read after the lock, in a separate statement. The product row is locked only to edit, delete or restore it, with `for no key update`, so a new row that points to the product does not wait.
+Lock order everywhere: the order row, then the category row, then the product row, then the variants in ascending id. Quantities are read after the lock, in a separate statement. The product row is locked only to edit, delete or restore it, with `for no key update`, so a new row that points to the product does not wait.
 
 ## Fixed decisions
 
@@ -184,10 +184,12 @@ These are hard to change after building, so no feature decides them again.
 - For search engines, the title is the category and the shop, with the category above it between them when there is one, because a name may be used in two places. The `h1` is the category, and the shop's name in the header is then no heading. The description is one text with the names of the category and the shop. The preview picture is the category's, or else the logo. The sitemap holds the categories that answer 200, without their next pages.
 - A recursive query gives the ids of a category and everything below it, and the list compares with them as an array: `category_id = any(array(select id from below))`. With `in (select ...)` PostgreSQL compares each product with each category one by one.
 - Measured on a development Mac with 10,000 products and 411 categories on 3 levels: a page takes 0.2 ms, and 2.1 ms for a category whose few products are the oldest. With `in` the last one takes 52 ms. So `category_id` has no index.
+- Every opening of the store's list also asks which categories hold products, because an empty one does not show. This counts all the live products: 1.3 ms with 10,000 products and 434 categories. The whole first page then takes about 4 ms more on the server than before the categories, and 1 kB more after compression, with 13 tiles.
 - A unique index on the parent and the name, without letter case, refuses the same name twice in one place, also at the top. The answer is 409 `category_exists`.
 - Every change of the tree runs in one transaction that starts with `lock table categories in share row exclusive mode`, and then checks the depth and that a category does not move inside itself. Without the lock, two people who move two categories into each other at the same moment make a loop. The lock does not stop reading, or saving a product.
+- A change of a category carries a place only when the person chose one in the form: `place` with the category above and the one before it. So a form that was open for a long time saves a new name, and does not undo a move that someone else made. The name and the picture have no such check, and the last save counts: a category has no `version`, because few people change it and nothing else depends on its name.
 - A request to delete a category carries the number of live products that the question showed, 0 for none. In one transaction, the API locks the category's row, empties `category_id` of all its products, deleted ones too, and counts the live ones that it changed. If the number is different, or if another category is inside, everything is rolled back and the answer is 409 `category_changed`. Counting before unlinking would miss a product that is restored at that moment.
-- Unlinking raises the `version` of the product, so a product form that is open answers 409 `product_changed`. Saving a product with a category that was deleted meanwhile answers 409 `category_changed`.
+- Unlinking raises the `version` of the product, so a product form that is open answers 409 `product_changed`. Saving a new product, or moving one, into a category that was deleted meanwhile answers 409 `category_changed`. The form then loads the categories again.
 - Saving a product locks its new category before the product, because deleting a category takes them in this order too.
 
 ### Stock
@@ -266,14 +268,14 @@ These are hard to change after building, so no feature decides them again.
 
 ### What the customer is looking at
 
-- `listing.ts` in `contracts` is the one description of a store list: `q` (the searched text), the filters (today only `category`) and `before` (the place in the list). `listingSchema` checks it, and an empty `q` counts as none. `listingAddress` writes it as an address, always in the same order and without empty values. No other code reads or writes these parameters of the store.
+- `listing.ts` in `contracts` is the one description of a store list: `q` (the searched text), the filters (today only `category`) and `before` (the place in the list). `listingSchema` checks it, and an empty `q` counts as none. `listingAddress` in `listing-address.ts` writes it as an address, always in the same order and without empty values. It is in its own file, without zod, because the script of the cart loads it, and zod would add 25 kB to that page. No other code reads or writes these parameters of the store.
 - The store page checks its address once with `listingSchema` and passes the result on. `GET /api/public/products` takes the same description, and replaces the separate public search route. The tiles, the "More products" link, "search the whole shop", the canonical address and the sitemap are all `listingAddress` with one value changed. The search form sends the filters as hidden fields, made from the description too. The way back needs nothing, because it belongs to a step of the history.
 - `filters.ts` in `catalog` turns the filters into one SQL condition. The list and the search both add it, and so does the search for a barcode or a label link.
 - In the search, the condition is in the query that chooses and orders the products, before the 25 are cut. So a page is full and has the same order as in the whole shop. The step before it, which asks if a word matches exactly or a mistake must be forgiven, looks at the whole shop without the filters. If the shop has the word, but not in this category, the answer is "nothing found" and not products with a similar name.
 - Measured with the code of the search and this condition, on a development Mac with 10,000 products and 311 categories, 25 rows in a page: 4 to 55 ms inside a category, where the same words take 12 to 126 ms in the whole shop. That holds for a category of 998 products, one of 7 and an empty one, for a word that is in a third of the shop, and for a wrong word. A category made no search slower.
 - "Nothing found" does not say how many products the whole shop has, because counting them is a second search of the slow kind.
 - A page may be kept by search engines only when its description holds nothing but `category` and `before`. A later filter is therefore not kept, without a change.
-- A later filter means one field in `listing.ts`, one condition in `filters.ts`, and its control on the page with its texts. A highest price, tried on paper, touches these three places, the two language files and the tests: no route, link, sitemap or paging. Sorting by price is not a filter, because it also changes `before`.
+- A later filter means one field in `listing.ts` and in `listing-address.ts`, one condition in `filters.ts`, and its control on the page with its texts. A highest price, tried on paper, touches these places, the two language files and the tests: no route, link, sitemap or paging. Sorting by price is not a filter, because it also changes `before`.
 - The admin keeps its own lists and search without filters. It shares `findProducts`.
 
 ### API and interface
@@ -293,7 +295,7 @@ These are hard to change after building, so no feature decides them again.
 - A value inside a text is written `{n}` in the language file and passed by name: `translate('left', { n: 3 })`.
 - Admin navigation and data loading use React Router. A tab and its pages are added in `sectionsFor(role)` in `src/admin/sections.ts`, so a page of the main role does not exist for sales.
 - A loader that gets `not_found` or `invalid_input` shows "Page not found", so a wrong id in an address needs no check in the screen. The button on that page loads the admin again, which also brings the right tabs to a person whose role changed while the page was open.
-- A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. A money field goes inside a `<form>` saved by a submit button, without `noValidate`, because only that check stops an unclear amount from being saved as empty. `useSaving` runs a save and holds its state and error. `usePauseAfter` keeps a button disabled for one second after it appears or after what it acts on changes, so a quick second press never confirms something the person has not read. The order form, the buttons of an order and `ConfirmDialog` use it. After a change to the shop or the person's language, `useReload` loads both again. The store uses ordinary links.
+- A request that fails throws `ApiError`, and `errorText` turns it into a text. Forms use React and the `contracts` schemas. A money field goes inside a `<form>` saved by a submit button, without `noValidate`, because only that check stops an unclear amount from being saved as empty. `useSaving` runs a save and holds its state and error. `usePauseAfter` keeps a button disabled for one second after it appears or after what it acts on changes, so a quick second press never confirms something the person has not read. The order form, the buttons of an order and `ConfirmDialog` use it. `ConfirmDialog` first closes and then starts the work, so an answer that comes at once can open a new question. After a change to the shop or the person's language, `useReload` loads both again. The store uses ordinary links.
 - A picture is uploaded when it is chosen, and the form saves its path with the other fields.
 - Long lists load 25 rows (`pageSize`), and the rest while scrolling. The newest id comes first, and `?before=<id>` gives the next rows, so nothing repeats while rows are added. `LongRows` in the admin does the loading, and `more-products.ts` in the store.
 - `/api/products` is what both roles read. What belongs to the main role comes from `/api/main/products`, or is added by role in `getProduct`.
@@ -345,7 +347,7 @@ One command on the machine: `pnpm check`. The result is pass or fail, with no AI
 
 - All checks run together. The target is under a minute. The foundation alone takes about 6 seconds on the development machine.
 - We use secretlint instead of gitleaks because it installs with `pnpm install`, so a contributor needs no extra program.
-- Extra ESLint rules from our decisions: no `pgEnum`, no fractions for money, no permanent deletion except from `sessions`, no `sql.raw`, no text inside screens, and no fixed left or right in CSS. They catch the usual forms, not every possible trick. The skill covers the rest.
+- Extra ESLint rules from our decisions: no `pgEnum`, no fractions for money, no permanent deletion except from `sessions` and `categories`, no `sql.raw`, no text inside screens, and no fixed left or right in CSS. They catch the usual forms, not every possible trick. The skill covers the rest.
 - TypeScript stays on version 6 because typescript-eslint does not support 7 yet.
 - [lefthook](https://github.com/evilmartians/lefthook) stops the operation on failure and installs itself with `pnpm install`:
   - Before every commit: format and ESLint on changed files only, and secrets. The target is a few seconds.

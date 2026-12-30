@@ -1,4 +1,7 @@
 import type { Role } from '@shop/contracts';
+import { CategoriesPage } from './categories/categories-page.tsx';
+import { AddCategoryPage, EditCategoryPage } from './categories/category-form.tsx';
+import { loadCategory, loadTree } from './categories/load.ts';
 import { loadInvoice, loadOrder, loadOrdersPage, loadOrderToEdit } from './orders/load.ts';
 import { EditOrderPage } from './orders/edit-order-page.tsx';
 import { NewOrderPage } from './orders/new-order-page.tsx';
@@ -37,7 +40,7 @@ const userPages = [
 ];
 
 const editingPages: Section['pages'] = [
-    { path: '/products/new', Component: AddProductPage },
+    { path: '/products/new', Component: AddProductPage, loader: loadTree },
     { path: '/products/deleted', Component: DeletedPage, loader: () => loadDeletedProducts() },
     { path: '/products/:id/edit', Component: EditProductPage, loader: ({ params }) => loadProductToEdit(params.id) },
     { path: '/products/:id/stock', Component: StockInPage, loader: ({ params }) => loadProduct(params.id) },
@@ -52,6 +55,12 @@ const editingPages: Section['pages'] = [
         Component: WholesalePage,
         loader: ({ params }) => loadBatch(params.id, params.batchId),
     },
+];
+
+const categoryPages: Section['pages'] = [
+    { path: '/categories', Component: CategoriesPage, loader: loadTree },
+    { path: '/categories/new', Component: AddCategoryPage, loader: loadTree },
+    { path: '/categories/:id', Component: EditCategoryPage, loader: ({ params }) => loadCategory(params.id) },
 ];
 
 const reports: Section = {
@@ -90,7 +99,7 @@ export function sectionsFor(role: Role): Section[] {
             pages: [
                 { path: '/products', Component: ProductsPage, loader: ({ request }) => loadProductsPage(request.url) },
                 { path: '/products/:id', Component: ProductPage, loader: ({ params }) => loadProductPage(params.id) },
-                ...(role === 'main' ? editingPages : []),
+                ...(role === 'main' ? [...editingPages, ...categoryPages] : []),
             ],
         },
         ...(role === 'main' ? [reports] : []),

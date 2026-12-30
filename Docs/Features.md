@@ -469,7 +469,7 @@ It was added after the plan, so its number does not follow the order. It comes b
 
 **Adds to existing screens:** the way to the categories on the products page of the admin, the category field in the product form, and the row of tiles on the store's products page.
 
-**Done when:** a category shows the products of every level below it, two people who change the tree at the same moment cannot make a loop or a fourth level, deleting a category unlinks no more products than the person agreed to, a search inside a category gives full pages in the order of the whole shop, and a shop without categories looks exactly as before.
+**Done when:** a category shows the products of every level below it, two people who change the tree at the same moment cannot make a loop or a fourth level, deleting a category unlinks no more products than the person agreed to, a search inside a category gives full pages in the order of the whole shop, and a shop without categories looks exactly as before, except that search results have a cross which clears the search.
 
 ### 20. Backup and restore
 

@@ -1,12 +1,24 @@
 export { accentColors, type AccentColor } from './accent.ts';
 export { cartLimits, readCartItems, readCartLink, writeCartItems, writeCartLink, type CartLine } from './cart-link.ts';
+export {
+    categoryChangesSchema,
+    categoryDeletionSchema,
+    categoryLevels,
+    maxCategoryName,
+    newCategorySchema,
+    type CategoryChanges,
+    type NewCategory,
+} from './categories.ts';
 export { latinDigits } from './digits.ts';
 export { errorCodes, type ErrorCode } from './error-codes.ts';
 export { problemSchema, type Problem } from './errors.ts';
+export { firstLetter } from './first-letter.ts';
 export { goodsPrice } from './goods-price.ts';
 export { idParamSchema } from './ids.ts';
 export { readLabelLink, writeLabelLink } from './label-link.ts';
 export { accountLanguageSchema } from './languages.ts';
+export { listingAddress, listingQuery, mayBeIndexed } from './listing-address.ts';
+export { listingSchema, type Listing } from './listing.ts';
 export { newOrderCode } from './order-code.ts';
 export {
     newOrderSchema,

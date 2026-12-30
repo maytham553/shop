@@ -74,6 +74,7 @@ async function addProduct(id: number, name: string, colors = ['']) {
             description: '',
             optionName: '',
             searchWords: '',
+            categoryId: null,
             barcode: '',
             colors: colors.map((color) => ({
                 name: color,

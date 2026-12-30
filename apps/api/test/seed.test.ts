@@ -23,4 +23,7 @@ it('can run twice', async () => {
     const sales = await signInAs(app, database.db, 'sales');
     const { products } = (await (await sales.request('/api/products')).json()) as { products: unknown[] };
     expect(products).toHaveLength(4);
+    const main = await signInAs(app, database.db, 'main');
+    const { categories } = (await (await main.request('/api/main/categories')).json()) as { categories: unknown[] };
+    expect(categories).toHaveLength(4);
 });

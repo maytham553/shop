@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
+import { listingAddress } from '@shop/contracts';
 import { Hono } from 'hono';
 import { compress } from 'hono/compress';
 import type { Database } from './db/index.ts';
-import { listProductIds } from './modules/catalog/index.ts';
+import { listProductIds, listShownCategories } from './modules/catalog/index.ts';
 
 interface StoreServices {
     siteUrl: string;
@@ -47,7 +48,11 @@ export function webRoutes({ db, siteUrl, callApi, folder, loadStore }: WebServic
         .get('/admin/:page{[^.]*}', admin)
         .get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml\n`))
         .get('/sitemap.xml', async (c) => {
-            const paths = ['/', ...(await listProductIds(db)).map((id) => `/products/${String(id)}`)];
+            const paths = [
+                listingAddress({}),
+                ...(await listShownCategories(db)).map(({ id }) => listingAddress({ category: id })),
+                ...(await listProductIds(db)).map((id) => `/products/${String(id)}`),
+            ];
             const urls = paths.map((path) => `<url><loc>${siteUrl}${path}</loc></url>`).join('\n');
             return c.body(
                 `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,

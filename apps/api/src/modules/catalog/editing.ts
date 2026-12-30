@@ -1,12 +1,13 @@
 import { sameName, type NewProduct, type ProductChanges } from '@shop/contracts';
 import { and, asc, desc, eq, inArray, isNull, sql, type AnyColumn } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
+import { databaseProblem } from '../../db/problem.ts';
 import { AppError } from '../../errors.ts';
 import { savePicture } from '../../pictures/pictures.ts';
 import type { Storage } from '../../pictures/storage.ts';
 import { quantitiesOf } from '../inventory/index.ts';
 import { lockCurrency } from '../settings/index.ts';
-import { lockProduct, lockVariantsOf, ofProduct } from './locks.ts';
+import { lockCategory, lockProduct, lockVariantsOf, ofProduct } from './locks.ts';
 import { colors, optionValues, priceChanges, productIds, products, variants } from './schema.ts';
 
 type Color = ProductChanges['colors'][number];
@@ -34,6 +35,7 @@ export async function addProduct(db: Database, product: NewProduct) {
     const { id, currency, barcode, colors: newColors, values, ...details } = product;
     await saveTogether(db, async (tx) => {
         if (!(await isReserved(tx, id))) throw new AppError('invalid_input');
+        if (!(await lockCategory(tx, details.categoryId))) throw new AppError('category_changed');
         const added = await tx
             .insert(products)
             .values({ id, ...details })
@@ -55,9 +57,11 @@ export async function addProduct(db: Database, product: NewProduct) {
 export async function changeProduct(db: Database, id: number, changes: ProductChanges, userId: number) {
     const { version, barcodes, hidePieces, colors: changedColors, values, ...details } = changes;
     await saveTogether(db, async (tx) => {
+        const categoryExists = await lockCategory(tx, details.categoryId);
         const product = await lockProduct(tx, id);
         if (product.deletedAt) throw new AppError('not_found');
         if (product.version !== version) throw new AppError('product_changed');
+        if (!categoryExists) throw new AppError('category_changed');
         const known = await lockVariantsOf(tx, id);
 
         await tx
@@ -106,7 +110,7 @@ async function saveTogether(db: Database, work: (tx: Database) => Promise<void>)
     try {
         await db.transaction(work);
     } catch (error) {
-        const { constraint, code } = ((error as Error).cause ?? {}) as { constraint?: string; code?: string };
+        const { constraint, code } = databaseProblem(error);
         const crossedBarcodes = code === '40P01';
         if (constraint === 'variants_live_barcode' || crossedBarcodes) throw new AppError('barcode_used');
         throw error;

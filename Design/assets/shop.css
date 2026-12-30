@@ -415,12 +415,19 @@ a.boxed > .grow { font-weight: 600; }
 .tiles a[aria-current] .face { border: 2px solid var(--color-ink); }
 .tiles .tname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 .tiles > .ico { flex: none; width: 1.125rem; height: 4.5rem; margin-inline: calc(var(--spacing) * -1); color: var(--color-muted); }
+.tiles > .rule { flex: none; width: 1px; height: 4.5rem; margin-inline: calc(var(--spacing) * 2); background: var(--color-edge); }  /* before what is chosen now */
+@media (max-width: 47.99rem) {  /* the edges fade, so the row looks like one that scrolls */
+  .tiles { --start: left; padding-inline-end: calc(var(--spacing) * 8); -webkit-mask-image: linear-gradient(to var(--start), transparent, #000 2rem calc(100% - 1rem), transparent); mask-image: linear-gradient(to var(--start), transparent, #000 2rem calc(100% - 1rem), transparent); }
+  [dir=rtl] .tiles { --start: right; }
+}
 @media (min-width: 48rem) { .tiles { flex-wrap: wrap; row-gap: calc(var(--spacing) * 3); margin: 0; padding: 0; } }
 .face { width: 4.5rem; height: 4.5rem; border-radius: var(--radius-lg); border: 1px solid var(--color-edge); background: var(--color-fill); overflow: hidden; display: grid; place-items: center; }
 .face img { width: 100%; height: 100%; object-fit: cover; }
-.face.letter { background: var(--color-accent-soft); border-color: transparent; color: var(--color-accent); font-size: 1.75rem; font-weight: 500; line-height: 1; }
+/* a category without a picture: larger and lighter than the icons that are buttons */
+.face.empty { color: color-mix(in oklab, var(--color-muted) 70%, white); }
+.face.empty .ico { width: 2.25rem; height: 2.25rem; stroke-width: 1.5; }
 .face.small { width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md); flex: none; }
-.face.letter.small { font-size: 1.125rem; }
+.face.empty.small .ico { width: 1.5rem; height: 1.5rem; }
 .dropzone .face { margin-block-start: calc(var(--spacing) * 3); }
 .dropzone:has(.face) { padding-block-end: calc(var(--spacing) * 3); }
 @media (max-width: 22rem) { .report th:first-child { width: 28%; } .report th:last-child { width: 40%; } }

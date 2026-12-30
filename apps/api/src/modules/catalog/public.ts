@@ -1,20 +1,26 @@
-import { cartLimits } from '@shop/contracts';
+import { cartLimits, type Listing } from '@shop/contracts';
 import { desc, isNull } from 'drizzle-orm';
 import type { Database } from '../../db/index.ts';
 import { AppError } from '../../errors.ts';
+import { readCategoryRow } from './categories.ts';
 import { countLeft, cutPage, findProduct, liveOptions, newestProducts, rowsToCut } from './catalog.ts';
+import { matchesFilters } from './filters.ts';
 import { listSaleVariants } from './sale.ts';
 import { products } from './schema.ts';
 import { findProducts, type FoundProduct } from './search.ts';
 
-export async function listPublicProducts(db: Database, before?: number) {
-    const { page, next } = cutPage(await newestProducts(db, rowsToCut, before));
-    return { products: await withSoldOut(db, page), next };
+export async function listPublicProducts(db: Database, listing: Listing) {
+    const tiles = await readCategoryRow(db, listing.category);
+    const { products: page, next } = await readPage(db, listing);
+    return { products: await withSoldOut(db, page), next, ...tiles };
 }
 
-export async function searchPublicProducts(db: Database, typed: string, before?: number) {
-    const { products: found, next } = await findProducts(db, typed, before);
-    return { products: await withSoldOut(db, found), next };
+async function readPage(db: Database, listing: Listing) {
+    const { q, before } = listing;
+    const filter = matchesFilters(listing);
+    if (q) return findProducts(db, q, before, filter);
+    const { page, next } = cutPage(await newestProducts(db, rowsToCut, before, filter));
+    return { products: page, next };
 }
 
 async function withSoldOut(db: Database, rows: FoundProduct[]) {

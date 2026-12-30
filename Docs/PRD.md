@@ -75,15 +75,15 @@ An optional text field. It appears on the product page and is used for search en
 - A product can be in a category of any level. Opening a category shows its products and those of every category below it, the newest first.
 - The main role adds, renames, orders, moves and deletes categories. A category moves with everything below it, and goes to the end of its new place.
 - A category that holds other categories cannot be deleted. They are moved or deleted first, so one press never removes a whole branch.
-- Before a category with products is deleted, the question says how many they are, and its button says what happens, such as "Unlink 12 products and delete". The products stay, without a category. If their number changed after the question was shown, nothing is deleted and the question comes again with the new number.
+- Before a category with products is deleted, the question says how many they are, and its button says what happens, such as "Unlink products (12) and delete". The products stay, without a category. If their number changed after the question was shown, nothing is deleted and the question comes again with the new number.
 - Deleted products do not count in this number, because nobody sees them. They lose the category too, so a restored one comes back without a category.
 - A deleted category cannot be restored.
 - The product form has an optional category field.
 - In the store, the categories are one row of picture tiles above the products, with the name under each. The row shows only the categories of the open place, and links lead back up. There is no list of all levels, because a small or medium shop has few categories. One category is open at a time. Each has its own address, which search engines can read. A category does not show when it and everything below it are empty. A sold-out product counts.
-- The search works together with the category. A search inside a category finds only its products and those below it. Choosing a category while searching keeps the searched text, and choosing "All" searches the whole shop.
+- The search works together with the category. A search inside a category finds only its products and those below it. Choosing a category while searching keeps the searched text, and choosing "All" searches the whole shop. A cross in the search box clears the text and stays in the category. It is there in a shop without categories too.
 - When nothing is found inside a category, the page offers to search the whole shop for the same text with one press. So a customer does not think that the shop does not have it.
 - Search engines keep the first page of the shop, each category, and their next pages. They do not keep a search, with or without a category.
-- A category of any level can have a picture that the shop uploads. It is optional: without one, the store shows a simple tile with the name.
+- A category of any level can have a picture that the shop uploads. It is optional: without one, the store and the admin show one simple drawing, the same for every category.
 - A name is written once, like the name of a product. The same name can be used in two places, but not twice in the same place.
 
 ### Search

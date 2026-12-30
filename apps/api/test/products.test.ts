@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { pageSize } from '@shop/contracts';
 import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -30,6 +31,7 @@ interface EditedProduct {
     description: string | null;
     optionName: string | null;
     searchWords: string | null;
+    categoryId: number | null;
     colors: Color[];
     values: Value[];
     variants: { id: number; colorId: number; valueId: number | null; barcode: string | null }[];
@@ -73,6 +75,7 @@ function newProduct() {
         description: '',
         optionName: '',
         searchWords: '',
+        categoryId: null,
         barcode: '',
         colors: [color('')],
         values: [] as Value[],
@@ -431,6 +434,33 @@ describe('two edits', () => {
         expect(await read(`/api/products/${String(lastId)}/history`)).toMatchObject({
             history: [{ kind: 'price', oldPrice: 80_000, newPrice: won?.price }],
         });
+    });
+
+    it('changes the category alone, without a line in the history', async () => {
+        const texts = { description: 'Long life', searchWords: 'clock', optionName: 'Size' };
+        const colorsOf = [color('Black'), { ...color('Rose'), picture: `products/${String(lastId)}/ba9876543210` }];
+        await add({ ...texts, colors: colorsOf, values: [value('41'), value('45')] });
+        const named = await openToEdit();
+        const barcodes = named.variants.map(({ id }) => ({ variantId: id, barcode: `code-${String(id)}` }));
+        const product = await change(named, { barcodes });
+        const lines = product.variants.map(({ id }) => ({ variantId: id, quantity: 3 }));
+        const stockIn = { code: randomUUID(), price: 50_000, note: '', lines };
+        expect((await send('POST', `/${String(lastId)}/stock`, stockIn)).status).toBe(204);
+        const readAll = async () => [
+            await read(`/api/products/${String(lastId)}`),
+            await read(`/api/products/${String(lastId)}/history`),
+        ];
+        const before = await readAll();
+
+        const category = { name: 'Watches', picture: null, parentId: null };
+        const added = await sendJson(main, 'POST', '/api/main/categories', category);
+        const { id: categoryId } = (await added.json()) as { id: number };
+        expect(await change(product, { categoryId })).toEqual({ ...product, version: product.version + 1, categoryId });
+        expect(await readAll()).toEqual(before);
+        await expectProblem(sendChange(product, { categoryId: null }), 409, 'product_changed');
+        const current = await openToEdit();
+        await expectProblem(sendChange(current, { categoryId: undefined }), 400, 'invalid_input');
+        expect(await change(current, { categoryId: null })).toMatchObject({ categoryId: null });
     });
 
     it('waits for an order that holds the variants, and takes locks that do not stop new entries', async () => {
