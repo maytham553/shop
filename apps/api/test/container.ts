@@ -8,7 +8,10 @@ declare module 'vitest' {
 }
 
 export default async function startContainer(project: TestProject) {
-    const container = await new PostgreSqlContainer('postgres:18-alpine').start();
+    // When autovacuum meets a table with few rows, the open connections keep a plan that is very slow after a test adds many.
+    const container = await new PostgreSqlContainer('postgres:18-alpine')
+        .withCommand(['postgres', '-c', 'autovacuum=off'])
+        .start();
     project.provide('databaseServer', container.getConnectionUri());
     return async () => {
         await container.stop();
