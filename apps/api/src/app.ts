@@ -13,6 +13,7 @@ import {
     mainServiceRoutes,
     publicCatalogRoutes,
 } from './modules/catalog/index.ts';
+import { mainExpenseRoutes } from './modules/expenses/index.ts';
 import { mainOrderRoutes, orderRoutes } from './modules/orders/index.ts';
 import { mainReportRoutes } from './modules/reports/index.ts';
 import { mainSettingsRoutes, publicSettingsRoutes } from './modules/settings/index.ts';
@@ -52,6 +53,7 @@ export function createApp({ db, storage, google, siteUrl, ownerEmail }: Services
         .route('/api/main/services', mainServiceRoutes(db))
         .route('/api/orders', orderRoutes(db))
         .route('/api/main/orders', mainOrderRoutes(db))
+        .route('/api/main/expenses', mainExpenseRoutes(db))
         .route('/api/main/reports', mainReportRoutes(db))
         .route('/api/main/users', mainUserRoutes(db, ownerEmail))
         .route('/api/public/auth', signInRoutes({ db, google, siteUrl, ownerEmail }))

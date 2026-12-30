@@ -178,7 +178,7 @@ describe('selling a service', () => {
         const before = await countEntries();
         const id = await confirm(direct([line(copy, 20, 250), oneRepair()], 20_000));
         expect(await open(id)).toMatchObject({ goods: 20_000, cost: 0, profit: 20_000 });
-        expect((await report()).today).toEqual({ sales: 20_000, profit: 20_000, orders: 1, losses: 0 });
+        expect((await report()).today).toMatchObject({ sales: 20_000, profit: 20_000, orders: 1, losses: 0 });
         expect(await countEntries()).toBe(before);
     });
 
@@ -196,12 +196,12 @@ describe('selling a service', () => {
 
     it('shows a loss when the whole order is given for free', async () => {
         await confirm(direct([oneRepair(), oneCharger()], 0));
-        expect((await report()).today).toEqual({ sales: 0, profit: -11_000, orders: 1, losses: 0 });
+        expect((await report()).today).toMatchObject({ sales: 0, profit: -11_000, orders: 1, losses: 0 });
     });
 
     it('accepts work for free', async () => {
         await confirm(direct([oneRepair(0)], 0));
-        expect((await report()).today).toEqual({ ...nothing, orders: 1 });
+        expect((await report()).today).toMatchObject({ ...nothing, orders: 1 });
     });
 
     it('counts a part that is sold beside the work at its own cost', async () => {
@@ -282,7 +282,7 @@ describe('cancelling', () => {
         const id = await confirm(direct([oneRepair()], 15_000));
         await saved(sendJson(main, 'DELETE', `/api/main/products/${String(repairId)}`));
         await move(id, 'cancelled');
-        expect((await report()).today).toEqual(nothing);
+        expect((await report()).today).toMatchObject(nothing);
         expect(await countEntries()).toBe(before);
     });
 });

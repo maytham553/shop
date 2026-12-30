@@ -146,7 +146,7 @@ describe('the worked example', () => {
         const edited = { version: 1, phone: '07700000000', place: '', deliveryFee: 6000, lines, price: 30_000 };
         await saved(sendJson(main, 'PUT', `/api/orders/${String(id)}`, edited));
         const after = await report();
-        expect(after.month).toEqual({ sales: 30_000, profit: 10_000, orders: 1, losses: 0 });
+        expect(after.month).toMatchObject({ sales: 30_000, profit: 10_000, orders: 1, losses: 0 });
         expect(after.staff).toEqual([
             { id: sales.id, name: 'sales@example.com', today: 30_000, month: 30_000, lastMonth: 0 },
         ]);
@@ -163,8 +163,8 @@ describe('the worked example', () => {
         await confirmedAt(old, sql`${startOf('month')} - interval '1 second'`);
         await sell(1, 20_000);
         const before = await report();
-        expect(before.month).toEqual({ sales: 20_000, profit: 8000, orders: 1, losses: 0 });
-        expect(before.lastMonth).toEqual({ sales: 45_000, profit: 13_000, orders: 1, losses: 0 });
+        expect(before.month).toMatchObject({ sales: 20_000, profit: 8000, orders: 1, losses: 0 });
+        expect(before.lastMonth).toMatchObject({ sales: 45_000, profit: 13_000, orders: 1, losses: 0 });
 
         await move(old, 'cancelled');
         const { today, month } = before;
@@ -219,11 +219,11 @@ describe('the periods', () => {
 
         const move = (at: SQL) => database.db.update(entries).set({ at }).where(eq(entries.kind, 'fix'));
         await move(sql`${startOf('day')} - interval '1 second'`);
-        expect((await report()).today).toEqual(nothing);
+        expect((await report()).today).toMatchObject(nothing);
         await move(sql`${startOf('month')} - interval '1 second'`);
         expect(await report()).toMatchObject({ month: nothing, lastMonth: lost });
         await move(sql`${startOfLastMonth()} - interval '1 second'`);
-        expect((await report()).lastMonth).toEqual(nothing);
+        expect((await report()).lastMonth).toMatchObject(nothing);
     });
 });
 
@@ -233,7 +233,7 @@ it('counts losses at the price of each batch, beside the profit, less what was f
     await correctCount(7, 4);
     await correctCount(4, 6);
     await sell(1, 20_000);
-    expect((await report()).month).toEqual({ sales: 20_000, profit: 8000, orders: 1, losses: 8000 });
+    expect((await report()).month).toMatchObject({ sales: 20_000, profit: 8000, orders: 1, losses: 8000 });
 });
 
 it('forgets a loss that was corrected, and goes below zero when the mistake was made last month', async () => {
@@ -346,8 +346,8 @@ it('lists every low variant once over the pages, also when the last one shown le
 });
 
 it('shows zeros in a shop without sales', async () => {
-    const empty = { today: nothing, month: nothing, lastMonth: nothing, owed: 0, staff: [] };
-    expect(await report()).toEqual({ ...empty, low: { count: 0, first: [] } });
+    const empty = { today: nothing, month: nothing, lastMonth: nothing, year: nothing, lastYear: nothing };
+    expect(await report()).toMatchObject({ ...empty, owed: 0, staff: [], low: { count: 0, first: [] } });
 });
 
 it('adds up large amounts exactly', async () => {
@@ -357,7 +357,7 @@ it('adds up large amounts exactly', async () => {
     await sell(99_999, 1_999_980_000);
     await correctCount(1, 0);
     const sold = { sales: 3_999_980_000, profit: 2_999_785_001, orders: 2, losses: 5001 };
-    expect((await report()).month).toEqual(sold);
+    expect((await report()).month).toMatchObject(sold);
 });
 
 it('is not found for sales', async () => {

@@ -134,6 +134,13 @@
       "when": 1798612135271,
       "tag": "0018_service-price",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798622631181,
+      "tag": "0019_expenses",
+      "breakpoints": true
     }
   ]
 }
