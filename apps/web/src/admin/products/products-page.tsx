@@ -17,10 +17,16 @@ import { findScanned, loadProducts, searchProducts, type ListedProduct, type loa
 
 function ProductRow({ id, name, price, picture, kind, left, wholesale, variant }: Readonly<ListedProduct>) {
     const translate = useTranslate();
+    const isMain = useIsMain();
+    const start = <Picture path={picture} alt="" use="thumb" />;
+    if (price === null) {
+        const link = isMain && { to: `/services/${String(id)}` };
+        return <Row {...link} start={start} title={<bdi>{name}</bdi>} detail={translate('service')} />;
+    }
     return (
         <Row
             to={`/products/${String(id)}`}
-            start={<Picture path={picture} alt="" use="thumb" />}
+            start={start}
             title={<bdi>{name}</bdi>}
             detail={
                 <>
@@ -84,16 +90,32 @@ function PageLink({ to, icon, children }: PageLinkProps) {
     );
 }
 
+interface AddLinkProps {
+    readonly to: string;
+    readonly name: string;
+    readonly text: string;
+    readonly kind: 'plain' | 'primary';
+}
+
+function AddLink({ to, name, text, kind }: AddLinkProps) {
+    return (
+        <Link to={to} aria-label={name} className={`${buttonStyle(kind)} gap-1! px-3! max-[25rem]:px-2!`}>
+            <Icon name="plus" className="size-5.5 max-[25rem]:size-4" />
+            {text}
+        </Link>
+    );
+}
+
 export function ProductsPage() {
     const translate = useTranslate();
     const isMain = useIsMain();
     const navigate = useNavigate();
     const { typed, products } = useLoaderData<typeof loadProductsPage>();
     const add = isMain && (
-        <Link to="/products/new" className={buttonStyle('primary')}>
-            <Icon name="plus" />
-            {translate('item.add')}
-        </Link>
+        <div className="flex flex-none gap-2">
+            <AddLink to="/services/new" name={translate('service.add')} text={translate('service')} kind="plain" />
+            <AddLink to="/products/new" name={translate('item.add')} text={translate('product')} kind="primary" />
+        </div>
     );
     const links = isMain && (
         <div className="flex flex-wrap gap-x-6">
@@ -110,7 +132,11 @@ export function ProductsPage() {
             {!typed && products.length === 0 ? (
                 <>
                     <PageMessage icon="box" title={translate('store.empty')}>
-                        {add}
+                        {isMain && (
+                            <Link to="/products/new" className={buttonStyle('primary')}>
+                                {translate('item.add')}
+                            </Link>
+                        )}
                     </PageMessage>
                     {links}
                 </>
