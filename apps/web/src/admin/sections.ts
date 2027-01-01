@@ -1,4 +1,5 @@
 import type { Role } from '@shop/contracts';
+import { redirect } from 'react-router';
 import { CategoriesPage } from './categories/categories-page.tsx';
 import { AddCategoryPage, EditCategoryPage } from './categories/category-form.tsx';
 import { loadCategory, loadTree } from './categories/load.ts';
@@ -10,6 +11,7 @@ import { NewOrderPage } from './orders/new-order-page.tsx';
 import { OrderPage } from './orders/order-page.tsx';
 import { OrdersPage } from './orders/orders-page.tsx';
 import { loadNewOrder } from './orders/start.ts';
+import { MorePage } from './more-page.tsx';
 import type { Section } from './page.tsx';
 import { DeletedPage } from './products/deleted-page.tsx';
 import { CountsPage } from './products/counts-page.tsx';
@@ -31,17 +33,11 @@ import { WholesalePage } from './products/wholesale-page.tsx';
 import { loadReport } from './reports/load.ts';
 import { ReportsPage } from './reports/reports-page.tsx';
 import { loadShopSettings } from './settings/load.ts';
-import { SettingsPage } from './settings/settings-page.tsx';
+import { MyAccountPage, SettingsPage } from './settings/settings-page.tsx';
 import { loadUser, loadUsers } from './users/load.ts';
 import { NewUserPage } from './users/new-user-page.tsx';
 import { UserPage } from './users/user-page.tsx';
 import { UsersPage } from './users/users-page.tsx';
-
-const userPages = [
-    { path: '/users', Component: UsersPage, loader: loadUsers },
-    { path: '/users/new', Component: NewUserPage },
-    { path: '/users/:id', Component: UserPage, loader: loadUser },
-];
 
 const editingPages: Section['pages'] = [
     { path: '/products/new', Component: AddProductPage, loader: loadTree },
@@ -63,20 +59,69 @@ const editingPages: Section['pages'] = [
     },
 ];
 
-const categoryPages: Section['pages'] = [
-    { path: '/categories', Component: CategoriesPage, loader: loadTree },
-    { path: '/categories/new', Component: AddCategoryPage, loader: loadTree },
-    { path: '/categories/:id', Component: EditCategoryPage, loader: ({ params }) => loadCategory(params.id) },
+const mainSections: Section[] = [
+    {
+        title: 'cats',
+        icon: 'list',
+        path: '/categories',
+        bar: 'top',
+        pages: [
+            { path: '/categories', Component: CategoriesPage, loader: loadTree },
+            { path: '/categories/new', Component: AddCategoryPage, loader: loadTree },
+            { path: '/categories/:id', Component: EditCategoryPage, loader: ({ params }) => loadCategory(params.id) },
+        ],
+    },
+    {
+        title: 'exp',
+        icon: 'cash',
+        path: '/expenses',
+        pages: [{ path: '/expenses', Component: ExpensesPage, loader: () => loadExpenses() }],
+    },
+    {
+        title: 'nav.reports',
+        icon: 'chart',
+        path: '/reports',
+        pages: [{ path: '/reports', Component: ReportsPage, loader: () => loadReport() }],
+    },
+    {
+        title: 'nav.users',
+        icon: 'users',
+        path: '/users',
+        bar: 'top',
+        pages: [
+            { path: '/users', Component: UsersPage, loader: loadUsers },
+            { path: '/users/new', Component: NewUserPage },
+            { path: '/users/:id', Component: UserPage, loader: loadUser },
+        ],
+    },
+    {
+        title: 'nav.settings',
+        rowTitle: 'more.shop',
+        icon: 'gear',
+        path: '/settings',
+        bar: 'top',
+        pages: [{ path: '/settings', Component: SettingsPage, loader: loadShopSettings }],
+    },
+    {
+        title: 'nav.more',
+        icon: 'more',
+        path: '/more',
+        bar: 'bottom',
+        pages: [
+            {
+                path: '/more',
+                Component: MorePage,
+                loader: () => (matchMedia('(min-width: 48rem)').matches ? redirect('/settings') : null),
+            },
+        ],
+    },
 ];
 
-const reports: Section = {
-    title: 'nav.reports',
-    icon: 'chart',
-    path: '/reports',
-    pages: [
-        { path: '/reports', Component: ReportsPage, loader: () => loadReport() },
-        { path: '/expenses', Component: ExpensesPage, loader: () => loadExpenses() },
-    ],
+const myAccount: Section = {
+    title: 'set.me',
+    icon: 'user',
+    path: '/settings',
+    pages: [{ path: '/settings', Component: MyAccountPage }],
 };
 
 export function sectionsFor(role: Role): Section[] {
@@ -108,22 +153,9 @@ export function sectionsFor(role: Role): Section[] {
             pages: [
                 { path: '/products', Component: ProductsPage, loader: ({ request }) => loadProductsPage(request.url) },
                 { path: '/products/:id', Component: ProductPage, loader: ({ params }) => loadProductPage(params.id) },
-                ...(role === 'main' ? [...editingPages, ...categoryPages] : []),
+                ...(role === 'main' ? editingPages : []),
             ],
         },
-        ...(role === 'main' ? [reports] : []),
-        {
-            title: 'nav.settings',
-            icon: 'gear',
-            path: '/settings',
-            pages: [
-                {
-                    path: '/settings',
-                    Component: SettingsPage,
-                    loader: role === 'main' ? loadShopSettings : () => null,
-                },
-                ...(role === 'main' ? userPages : []),
-            ],
-        },
+        ...(role === 'main' ? mainSections : [myAccount]),
     ];
 }

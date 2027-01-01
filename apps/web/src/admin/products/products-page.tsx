@@ -2,7 +2,7 @@ import { Link, useLoaderData, useNavigate } from 'react-router';
 import { Badge } from '../../shared/badge.tsx';
 import { buttonStyle } from '../../shared/button.tsx';
 import { useTranslate } from '../../shared/context.tsx';
-import { Icon, type IconName } from '../../shared/icon.tsx';
+import { Icon } from '../../shared/icon.tsx';
 import { Money } from '../../shared/money.tsx';
 import { PageMessage } from '../../shared/page-message.tsx';
 import { Picture } from '../../shared/picture.tsx';
@@ -75,21 +75,6 @@ function Results() {
     );
 }
 
-interface PageLinkProps {
-    readonly to: string;
-    readonly icon: IconName;
-    readonly children: string;
-}
-
-function PageLink({ to, icon, children }: PageLinkProps) {
-    return (
-        <Link to={to} className="inline-flex min-h-12 items-center gap-2 font-medium text-accent">
-            <Icon name={icon} />
-            {children}
-        </Link>
-    );
-}
-
 interface AddLinkProps {
     readonly to: string;
     readonly name: string;
@@ -117,15 +102,14 @@ export function ProductsPage() {
             <AddLink to="/products/new" name={translate('item.add')} text={translate('product')} kind="primary" />
         </div>
     );
-    const links = isMain && (
-        <div className="flex flex-wrap gap-x-6">
-            <PageLink to="/categories" icon="list">
-                {translate('cats')}
-            </PageLink>
-            <PageLink to="/products/deleted" icon="trash">
-                {translate('items.deleted')}
-            </PageLink>
-        </div>
+    const deleted = isMain && (
+        <Link
+            to="/products/deleted"
+            className="inline-flex min-h-12 items-center gap-2 justify-self-start font-medium text-accent"
+        >
+            <Icon name="trash" />
+            {translate('items.deleted')}
+        </Link>
     );
     return (
         <Page title={translate('nav.products')} action={add}>
@@ -138,7 +122,7 @@ export function ProductsPage() {
                             </Link>
                         )}
                     </PageMessage>
-                    {links}
+                    {deleted}
                 </>
             ) : (
                 <div className="grid gap-4">
@@ -157,7 +141,7 @@ export function ProductsPage() {
                             }}
                         />
                     </div>
-                    {links}
+                    {deleted}
                     <Results />
                 </div>
             )}

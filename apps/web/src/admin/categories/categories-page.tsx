@@ -69,7 +69,7 @@ export function CategoriesPage() {
         </Link>
     );
     return (
-        <Page title={translate('cats')} back="/products" action={tree.length > 0 && add} narrow>
+        <Page title={translate('cats')} phoneBack="/more" action={tree.length > 0 && add} narrow>
             {tree.length === 0 ? (
                 <PageMessage icon="list" title={translate('cats.none')} body={translate('cats.none.body')}>
                     <Link to="/categories/new" className={buttonStyle('primary')}>

@@ -4,9 +4,11 @@ import { useLocale } from '../../shared/context.tsx';
 import { LanguageField } from '../language-field.tsx';
 import { useReload } from '../reload.ts';
 import { ErrorNotice, useSaving } from '../saving.tsx';
+import { useIsMain } from '../user.ts';
 
 export function Account() {
     const { language, translate } = useLocale();
+    const isMain = useIsMain();
     const reload = useReload();
     const saving = useSaving();
 
@@ -17,7 +19,7 @@ export function Account() {
 
     return (
         <section className="grid gap-5">
-            <h2>{translate('set.me')}</h2>
+            {isMain && <h2>{translate('set.me')}</h2>}
             <LanguageField
                 label={translate('set.mylang')}
                 value={language}

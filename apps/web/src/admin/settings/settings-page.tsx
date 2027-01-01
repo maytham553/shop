@@ -1,30 +1,27 @@
 import { useLoaderData } from 'react-router';
 import { useTranslate } from '../../shared/context.tsx';
-import { Icon } from '../../shared/icon.tsx';
 import { Page } from '../page.tsx';
-import { Row, Rows } from '../rows.tsx';
 import { Account } from './account.tsx';
 import type { LoadedSettings } from './load.ts';
 import { ShopForm } from './shop-form.tsx';
 
 export function SettingsPage() {
     const translate = useTranslate();
-    const forMain = useLoaderData<LoadedSettings | null>();
+    const settings = useLoaderData<LoadedSettings>();
     return (
-        <Page title={translate('nav.settings')} narrow>
-            {forMain && (
-                <>
-                    <Rows>
-                        <Row
-                            to="/users"
-                            start={<Icon name="users" />}
-                            title={translate('nav.users')}
-                            end={<Icon name="go" />}
-                        />
-                    </Rows>
-                    <ShopForm {...forMain} />
-                </>
-            )}
+        <Page title={translate('nav.settings')} phoneBack="/more" narrow>
+            <ShopForm {...settings} />
+            <div className="max-md:hidden">
+                <Account />
+            </div>
+        </Page>
+    );
+}
+
+export function MyAccountPage() {
+    const translate = useTranslate();
+    return (
+        <Page title={translate('set.me')} narrow>
             <Account />
         </Page>
     );
