@@ -44,7 +44,7 @@ A simple, open-source system for running one small shop: a product page for cust
 <table>
   <tr>
     <td width="50%"><img src="./Docs/images/admin-orders.webp" alt="Orders list: new orders with their number, address, total and time, and a filter for each state"></td>
-    <td width="50%"><img src="./Docs/images/admin-products.webp" alt="Products list: picture, name, wholesale price, price and the pieces left, with a mark on what is running low, two buttons to add a product or a service, and links to the categories and what is deleted"></td>
+    <td width="50%"><img src="./Docs/images/admin-products.webp" alt="Products list: picture, name, wholesale price, price and the pieces left, with a mark on what is running low, two buttons to add a product or a service, and a link to what is deleted"></td>
   </tr>
   <tr>
     <td align="center">Orders</td>
