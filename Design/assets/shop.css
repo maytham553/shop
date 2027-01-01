@@ -461,3 +461,12 @@ input[type=date] { appearance: none; min-width: 0; font-variant-numeric: tabular
 .expense.off .name, .expense.off > .num { color: var(--color-muted); font-weight: 400; text-decoration: line-through; }
 @media (max-width: 22rem) { input[type=date] { padding-inline: calc(var(--spacing) * 2); } }
 @media (max-width: 22rem) { .report th { font-size: .75rem; } }
+
+/* seven places in the bar: closer together on a tablet, and a long shop name gives way before they do */
+.adminbar .nav { flex: none; }
+.adminbar > .shop { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 48rem) and (max-width: 63.99rem) { .adminbar .nav { margin-inline-start: calc(var(--spacing) * 2); gap: 0; } .adminbar .nav a { padding-inline: calc(var(--spacing) * 2); } }
+.adds > .only-md { margin-inline-end: calc(var(--spacing) * 2); }
+@media (max-width: 21.99rem) { .nav.phone a { font-size: .75rem; } }
+@media (max-width: 47.99rem) { .title > .not-md { display: contents; } }
+@media (min-width: 48rem) { .title > .only-md { display: contents; } }

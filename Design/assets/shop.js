@@ -22,6 +22,7 @@
   if (query.get('role') === 'sales') {
     document.querySelectorAll('[data-main]').forEach((el) => el.remove());
     document.querySelectorAll('[data-sales]').forEach((el) => { el.hidden = false; });
+    document.body.classList.toggle('has-nav', !!document.querySelector('.nav.phone'));
   }
 
   /* the select with search: opens with a click or the arrows, filters while typing, Enter picks, Escape closes */

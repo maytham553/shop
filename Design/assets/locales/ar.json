@@ -280,5 +280,8 @@
   "exp.cancel.title": "إلغاء هذه الصرفية؟",
   "exp.off": "ملغاة",
   "exp.what.need": "الوصف مطلوب",
-  "exp.amount.need": "المبلغ مطلوب"
+  "exp.amount.need": "المبلغ مطلوب",
+  "nav.more": "المزيد",
+  "more.deleted": "المنتجات المحذوفة",
+  "more.shop": "إعدادات المحل"
 }
