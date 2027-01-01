@@ -1,5 +1,4 @@
 import type { Role } from '@shop/contracts';
-import { redirect } from 'react-router';
 import { CategoriesPage } from './categories/categories-page.tsx';
 import { AddCategoryPage, EditCategoryPage } from './categories/category-form.tsx';
 import { loadCategory, loadTree } from './categories/load.ts';
@@ -107,13 +106,7 @@ const mainSections: Section[] = [
         icon: 'more',
         path: '/more',
         bar: 'bottom',
-        pages: [
-            {
-                path: '/more',
-                Component: MorePage,
-                loader: () => (matchMedia('(min-width: 48rem)').matches ? redirect('/settings') : null),
-            },
-        ],
+        pages: [{ path: '/more', Component: MorePage }],
     },
 ];
 
