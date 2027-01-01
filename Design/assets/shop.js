@@ -98,7 +98,7 @@
     list.addEventListener('click', (e) => { const option = e.target.closest('li'); if (option) { pick(option); close(true); } });
     box.addEventListener('focusout', (e) => { if (e.relatedTarget && !box.contains(e.relatedTarget)) close(); });
     document.addEventListener('click', (e) => { if (!box.contains(e.target) && !panel.hidden) close(); });
-    if (field.id === 'mylang') pick(options.find((o) => o.dataset.code === lang));
+    if (field.id.startsWith('mylang')) pick(options.find((o) => o.dataset.code === lang));
     if ('show' in box.dataset) open(box.dataset.show);
   }
 

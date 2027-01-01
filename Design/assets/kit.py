@@ -13,6 +13,7 @@ USED = {'dir', 'money'}
 SCREENS = []
 
 ICONS = {
+    'user': '<circle cx="12" cy="8" r="3.500"/><path d="M5 20a7 6 0 0 1 14 0"/>',
     'more': '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
     'cash': '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 12h.01M17.5 12h.01"/>',
     'grid': '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
@@ -193,27 +194,30 @@ def store(file, title, blurb, main, count=2, q='', back=None, find=True, clear=N
 
 # page: its file, icon and name. The laptop shows every page; the phone keeps five, and "More" holds the rest.
 PAGES = {'orders': ('orders', 'orders', 'nav.orders'), 'products': ('stock', 'box', 'nav.products'), 'cats': ('cats', 'list', 'cats'), 'expenses': ('expenses', 'cash', 'exp'),
-         'reports': ('reports', 'chart', 'nav.reports'), 'users': ('users', 'users', 'nav.users'), 'settings': ('settings', 'gear', 'nav.settings'), 'more': ('more', 'more', 'nav.more')}
-WIDE = ['orders', 'products', 'cats', 'expenses', 'reports', 'users', 'settings']
-PHONE = ['orders', 'products', 'expenses', 'reports', 'more', 'settings']  # the last one is for sales only, in place of "More"
-SALES = ['orders', 'products', 'settings']
+         'reports': ('reports', 'chart', 'nav.reports'), 'users': ('users', 'users', 'nav.users'), 'settings': ('settings', 'gear', 'nav.settings'), 'me': ('settings', 'user', 'set.me'), 'more': ('more', 'more', 'nav.more')}
+WIDE = ['orders', 'products', 'cats', 'expenses', 'reports', 'users', 'settings', 'me']
+PHONE = ['orders', 'products', 'expenses', 'reports', 'more', 'me']
+EVERYONE = ['orders', 'products']  # "me" is the settings page as sales see it, with their account only; the rest is for the main role
 
 
 def nav(names, here, cls='', attr=''):
-    def who(k): return ' data-main' if k not in SALES else ' data-sales hidden' if k == 'settings' and 'phone' in cls else ''
-    return f'<nav class="nav {cls}"{attr}>' + ''.join(f'<a href="{PAGES[k][0]}.html"{" aria-current=page" if k == here else ""}{who(k)}>{ico(PAGES[k][1])}{t(PAGES[k][2])}</a>' for k in names) + '</nav>'
+    def who(k): return ' data-sales hidden' if k == 'me' else '' if k in EVERYONE else ' data-main'
+    return f'<nav class="nav {cls}"{attr}>' + ''.join(f'<a href="{PAGES[k][0]}.html"{" aria-current=page" if here in (k, PAGES[k][0]) else ""}{who(k)}>{ico(PAGES[k][1])}{t(PAGES[k][2])}</a>' for k in names) + '</nav>'
 
 
-def admin(file, title, group, blurb, h1, main, tab, back=None, action='', narrow=False, over='', returns=False, wide_back=True):
+OPEN_STORE = f'<a class="openstore" href="products.html" target="_blank" rel="noopener" data-main {ta(aria_label="more.store", title="more.store")}>{ico("store")}{t("more.store")}</a>'
+
+
+def admin(file, title, group, blurb, h1, main, tab, back=None, action='', narrow=False, over='', returns=False, in_bar=False):
     """Top level pages show the tabs on the phone; inner pages show a back button and their own actions.
-    wide_back: where the laptop goes back to, when it is not the same page. None for a page that stands in the laptop's bar."""
+    in_bar: the page stands in the laptop's bar, so only the phone has the back button."""
     arrow = lambda to, attr='': iconbtn('back', 'back', to, attr=attr)
     if not back: head = ''
-    elif wide_back is True: head = arrow(back, 'data-return' if returns else '')
-    else: head = f'<span class="not-md"{" data-main" if tab == "settings" else ""}>{arrow(back)}</span>' + (f'<span class="only-md">{arrow(wide_back)}</span>' if wide_back else '')
+    elif not in_bar: head = arrow(back, 'data-return' if returns else '')
+    else: head = f'<span class="not-md"{" data-main" if tab == "settings" else ""}>{arrow(back)}</span>'
     head += h1 + action
     phone = nav(PHONE, tab, 'phone') if not back else nav(PHONE, tab, 'phone', ' data-sales hidden') if tab == 'settings' else ''
-    body = (f'<header class="top"><div class="wrap adminbar only-md">{c(SHOP, "shop")}{nav(WIDE, tab)}</div><div class="wrap title{" narrow" if narrow else ""}{"" if h1 else " bare"}">{head or c(SHOP, "shop")}</div></header>'
+    body = (f'<header class="top"><div class="wrap adminbar only-md">{c(SHOP, "shop")}{nav(WIDE, tab)}{OPEN_STORE}</div><div class="wrap title{" narrow" if narrow else ""}{"" if h1 else " bare"}">{head or c(SHOP, "shop")}</div></header>'
             f'<main class="wrap{" narrow" if narrow else ""} stack lg">{main}</main>{phone}{over}')
     emit(file, title, group, body, blurb, 'admin' if back else 'admin has-nav')
 

@@ -430,18 +430,18 @@ def good_row(g, i=1):
 def add(key, says, href, kind=''): return f'<a class="btn {kind}" href="{href}.html" {ta(aria_label=says)}>{ico("plus")}{t(key)}</a>'
 
 
-ADD = f'<div class="adds" data-main><span class="only-md">{link("items.deleted", "stock-deleted.html", "trash")}</span>{add("service", "service.add", "service-add")}{add("product", "item.add", "item-add", "primary")}</div>'
+ADD = f'<div class="adds" data-main>{add("service", "service.add", "service-add")}{add("product", "item.add", "item-add", "primary")}</div>'
 
 
 def stock(file, title, blurb, main, q=''):
     admin(file, title, 'products', blurb, t('nav.products', 'h1'), f'<div class="stack">{search("items.search", q, "scan-item.html", "سماع stock stock-none stock")}{main}</div>', 'products', action=ADD)
 
 
-stock('stock', 'المنتجات', 'الاسم والسعر والمتبقي. المخفي عليه علامة، والخدمة بلا سعر ولا عدد. القائمة تحت البحث مباشرة. سعر الجملة والإضافة للرئيسي. «المحذوفة» بجانب العنوان على الحاسوب، وفي «المزيد» على الهاتف.', '<ul class="rows">' + good_row(GOODS[0], 0) + good_row(HIDDEN) + SERVICE + ''.join(good_row(g) for g in GOODS[1:]) + '</ul>')
+stock('stock', 'المنتجات', 'الاسم والسعر والمتبقي. المخفي عليه علامة، والخدمة بلا سعر ولا عدد. سعر الجملة والإضافة و«المحذوفة» للرئيسي.', f'<div class="links" data-main>{link("items.deleted", "stock-deleted.html", "trash")}</div><ul class="rows">' + good_row(GOODS[0], 0) + good_row(HIDDEN) + SERVICE + ''.join(good_row(g) for g in GOODS[1:]) + '</ul>')
 as_sales('stock', 'المنتجات كما تراها المبيعات', 'products', 'للقراءة فقط: بلا سعر جملة ولا إضافة ولا أقسام ولا محذوفة.')
 stock('stock-empty', 'لا منتجات بعد', 'أول يوم. الزر نفسه في الأعلى وهنا.', state('box', 'store.empty', None, btn('item.add', 'item-add.html', 'primary', None, 'data-main')))
 stock('stock-none', 'لا منتج بهذا الاسم', 'البحث لم يجد شيئاً.', state('search', 'store.none', 'store.none.body', btn('store.all', 'stock.html')), q='طابعة')
-admin('stock-deleted', 'المحذوفة', 'products', 'المنتجات والخدمات معاً. المحذوف يختفي من المتجر والقوائم، ويعود بضغطة.', t('more.deleted', 'h1'), '<ul class="rows">' + ''.join(f'<li class="row">{thumb(p)}<div class="body">{c(n, "name")}<span class="sm muted">{c("ميثم")} · {date(d)}</span></div>{btn("restore", "stock.html", "", None)}</li>' for n, p, d in [('سماعة رأس للأطفال', 'headphones-white', '2026-12-20'), ('تغليف هدايا', None, '2026-12-11'), ('كيبل USB-C قصير', 'cable-white', '2026-11-03')]) + '</ul>', 'products', back='more.html', wide_back='stock.html', narrow=True)
+admin('stock-deleted', 'المحذوفة', 'products', 'المنتجات والخدمات معاً. المحذوف يختفي من المتجر والقوائم، ويعود بضغطة.', t('items.deleted', 'h1'), '<ul class="rows">' + ''.join(f'<li class="row">{thumb(p)}<div class="body">{c(n, "name")}<span class="sm muted">{c("ميثم")} · {date(d)}</span></div>{btn("restore", "stock.html", "", None)}</li>' for n, p, d in [('سماعة رأس للأطفال', 'headphones-white', '2026-12-20'), ('تغليف هدايا', None, '2026-12-11'), ('كيبل USB-C قصير', 'cable-white', '2026-11-03')]) + '</ul>', 'products', back='stock.html', narrow=True)
 
 MATRIX = f'<table><thead><tr>{t("product.color", "th")}<th class="n">{c("41")}</th><th class="n">{c("45")}</th></tr></thead><tbody>' + ''.join(f'<tr><td><span class="line">{pic(p, "thumb")}{c(n)}</span></td>' + ''.join(f'<td class="n{" strong" if STOCK[k][s] else " muted"}">{STOCK[k][s]}</td>' for s in ('41', '45')) + '</tr>' for k, n, p in COLORS) + '</tbody></table>'
 
@@ -643,7 +643,7 @@ def person(h, name, mail, role, flag):
     return f'<li><div class="row">{inner}</div></li>' if role == 'owner' else f'<li><a class="row" href="{h}.html">{inner}</a></li>'
 
 
-admin('users', 'المستخدمون', 'manage', 'الاسم يأتي من Google عند أول دخول، فلا يُكتب. سطر المالك لا يُضغط، لأن حسابه لا يُعدّل ولا يُحظر.', t('nav.users', 'h1'), '<ul class="rows">' + ''.join(person(*p) for p in PEOPLE) + '</ul>', 'users', back='more.html', wide_back=None, action=btn('add', 'user-add.html', 'primary', 'plus'), narrow=True)
+admin('users', 'المستخدمون', 'manage', 'الاسم يأتي من Google عند أول دخول، فلا يُكتب. سطر المالك لا يُضغط، لأن حسابه لا يُعدّل ولا يُحظر.', t('nav.users', 'h1'), '<ul class="rows">' + ''.join(person(*p) for p in PEOPLE) + '</ul>', 'users', back='more.html', in_bar=True, action=btn('add', 'user-add.html', 'primary', 'plus'), narrow=True)
 ROLES = lambda on: field('user.role', choices('role', [('sales', t('role.sales')), ('main', t('role.main'))], on), 'user.role.hint')
 admin('user-add', 'إضافة مستخدم', 'manage', 'بريد ودور فقط. لا تُرسل دعوة؛ يدخل الموظف بحساب Google هذا.', t('user.add', 'h1'), f'<form class="stack lg">{text("user.email", "mail", "new@example.com", "user.email.hint", kind="email")}{ROLES("sales")}<div class="bar">{btn("add", "users.html", "primary wide")}</div></form>', 'users', back='users.html', narrow=True)
 USER = lambda: f'<form class="stack lg">{c("ali@example.com", "muted")}{ROLES("sales")}{btn("save", "users.html", "primary wide")}</form><section class="actions rule">{btn("user.logout", "users.html")}{btn("user.ban", "user-ban.html", "danger")}</section>'
@@ -661,8 +661,8 @@ def cat_rows(cats, opened=()):
 
 
 CAT_NEW = lambda: btn('add', 'cat-add.html', 'primary', 'plus')
-admin('cats', 'الأقسام', 'admincats', 'للرئيسي فقط. من «المزيد» على الهاتف، ومن الشريط على الحاسوب. الضغط على السطر يفتح ما داخله، والقلم يعدّل. العدد يشمل ما تحت القسم. الفارغ يظهر هنا ولا يظهر للزبون.', t('cats', 'h1'), f'<ul class="rows cattree">{cat_rows(CATS, [AUDIO, PHONES])}</ul>', 'cats', back='more.html', wide_back=None, action=CAT_NEW(), narrow=True)
-admin('cats-empty', 'لا أقسام بعد', 'admincats', 'المتجر يعمل بلا أقسام كما هو اليوم.', t('cats', 'h1'), state('list', 'cats.none', 'cats.none.body', btn('cat.add', 'cat-add.html', 'primary')), 'cats', back='more.html', wide_back=None, narrow=True)
+admin('cats', 'الأقسام', 'admincats', 'للرئيسي فقط. من «المزيد» على الهاتف، ومن الشريط على الحاسوب. الضغط على السطر يفتح ما داخله، والقلم يعدّل. العدد يشمل ما تحت القسم. الفارغ يظهر هنا ولا يظهر للزبون.', t('cats', 'h1'), f'<ul class="rows cattree">{cat_rows(CATS, [AUDIO, PHONES])}</ul>', 'cats', back='more.html', in_bar=True, action=CAT_NEW(), narrow=True)
+admin('cats-empty', 'لا أقسام بعد', 'admincats', 'المتجر يعمل بلا أقسام كما هو اليوم.', t('cats', 'h1'), state('list', 'cats.none', 'cats.none.body', btn('cat.add', 'cat-add.html', 'primary')), 'cats', back='more.html', in_bar=True, narrow=True)
 
 
 def inside(chosen=None, skip=None, show=None, room=2):
@@ -729,13 +729,14 @@ cat_delete('cat-delete-changed', 'تغيّر العدد قبل الحذف', 'ل�
 
 ACCENTS = ['1746c7', '0b6b57', 'b3261e', '9a4a00', '7a2fb5', '14161a']
 swatches = choices('accent', [(a, f'<i class="swatch" style="background:#{a}"></i>') for a in ACCENTS], '1746c7', 'sw')
-ME = lambda cls='', n='': f'<section class="stack {cls}">{t("set.me", "h2")}{language("set.mylang", "mylang" + n)}<div class="choices">{btn("logout", "login.html")}{btn("logout.all", "login.html")}</div></section>'
-admin('settings', 'الإعدادات', 'manage', 'ما في الإعداد الأول، ومعه أجرة التوصيل ومدة إلغاء الطلب المدفوع ولون المحل. العملة مقفلة لأن فيه منتجات. حساب الموظف أسفلها على الحاسوب، وفي «المزيد» على الهاتف.', t('nav.settings', 'h1'),
-      f'<form class="stack lg" data-main>{t("set.shop", "h2")}{text("set.name", "name", SHOP)}{text("set.phone", "phone", "+964 770 000 0000", "set.phone.hint", "tel")}{amount("order.fee", "fee", f"{FEE:,}", "set.fee.hint")}{amount("set.cancel", "cancel-days", "3", "set.cancel.hint", unit="set.days")}{language("set.lang", "lang")}{field("set.accent", swatches)}{field("set.logo", LOGO, "set.logo.hint")}{text("set.currency", "cur", "IQD", "set.currency.locked", off=True)}{btn("save", None, "primary wide", None, "data-saved")}</form><div class="only-md" data-main>{ME("rule grow")}</div><div data-sales hidden>{ME(n="-sales")}</div>', 'settings', back='more.html', wide_back=None, narrow=True)
-MORE = [('cats', 'list', 'cats'), ('stock-deleted', 'trash', 'more.deleted'), ('users', 'users', 'nav.users'), ('settings', 'gear', 'more.shop')]
+ME = lambda cls='', n='': f'<section class="stack {cls}">{"" if n else t("set.me", "h2")}{language("set.mylang", "mylang" + n)}<div class="choices">{btn("logout", "login.html")}{btn("logout.all", "login.html")}</div></section>'
+admin('settings', 'الإعدادات', 'manage', 'ما في الإعداد الأول، ومعه أجرة التوصيل ومدة إلغاء الطلب المدفوع ولون المحل. العملة مقفلة لأن فيه منتجات. حساب الموظف أسفلها على الحاسوب، وفي «المزيد» على الهاتف.', f'<h1 data-main>{t("nav.settings")}</h1><h1 data-sales hidden>{t("set.me")}</h1>',
+      f'<form class="stack lg" data-main>{t("set.shop", "h2")}{text("set.name", "name", SHOP)}{text("set.phone", "phone", "+964 770 000 0000", "set.phone.hint", "tel")}{amount("order.fee", "fee", f"{FEE:,}", "set.fee.hint")}{amount("set.cancel", "cancel-days", "3", "set.cancel.hint", unit="set.days")}{language("set.lang", "lang")}{field("set.accent", swatches)}{field("set.logo", LOGO, "set.logo.hint")}{text("set.currency", "cur", "IQD", "set.currency.locked", off=True)}{btn("save", None, "primary wide", None, "data-saved")}</form><div class="only-md" data-main>{ME("rule grow")}</div><div data-sales hidden>{ME(n="-sales")}</div>', 'settings', back='more.html', in_bar=True, narrow=True)
+NEW_TAB = ' target="_blank" rel="noopener"'
+MORE = [('cats', 'list', 'cats'), ('users', 'users', 'nav.users'), ('settings', 'gear', 'more.shop'), ('products', 'store', 'more.store')]
 admin('more', 'المزيد', 'manage', 'للهاتف وللرئيسي فقط: ما يُفتح أقل من غيره، ثم حساب الموظف نفسه. على الحاسوب كل صفحة في الشريط، فلا حاجة إليها.', t('nav.more', 'h1'),
-      '<ul class="rows">' + ''.join(f'<li><a class="row" href="{h}.html">{ico(i)}<span class="body">{t(k, cls="name")}</span>{ico("go", "go")}</a></li>' for h, i, k in MORE) + f'</ul>{ME()}', 'more', narrow=True)
-as_sales('settings', 'الإعدادات كما تراها المبيعات', 'manage', 'لغة الموظف وخروجه فقط.')
+      '<ul class="rows">' + ''.join(f'<li><a class="row" href="{h}.html"{NEW_TAB if i == "store" else ""}>{ico(i)}<span class="body">{t(k, cls="name")}</span>{ico("go", "go")}</a></li>' for h, i, k in MORE) + f'</ul>{ME()}', 'more', narrow=True)
+as_sales('settings', 'حسابي كما تراه المبيعات', 'manage', 'لغة الموظف وخروجه فقط.')
 
 write_locales()
 write_gallery(ROOT, SCREENS)

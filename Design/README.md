@@ -46,15 +46,16 @@ The script stops if a text is missing in one language, a text is no longer used,
 
 ## Decisions
 
-### Menus (waiting for the owner's approval)
+### Menus (approved by the owner on 2 January 2027)
 
 - **Main role on a phone, five places:** Orders, Products, Expenses, Reports, More. Five is the most that fits with words at 320px.
-- **"More"** holds what is opened less often: Categories, Deleted products, Users, Shop settings, and then the staff member's own account (language and sign out). The two rows about products stand together.
+- **"More"** holds what is opened less often: Categories, Users, Shop settings, "Open the shop", and then the staff member's own account (language and sign out).
 - **Main role on a laptop, seven places, and no "More":** Orders, Products, Categories, Expenses, Reports, Users, Settings. The bar has room, so a menu would only hide three of them and add a press. On a tablet (768px) the seven stand closer together. A shop name that is too long is cut before they are.
-- "Deleted" has no place in the laptop's bar, because it is rarely opened. It stands beside the title of Products, where the line has room.
+- **"Open the shop"** opens the customer's pages in a new tab. On a laptop it stands alone at the far end of the bar, because it leaves the admin. Below 1280px it is only the icon, with its name for a screen reader. Sales do not have it.
+- "Deleted" is a link under the search on Products, on the phone and on the laptop. "Categories" is not there.
 - The account is under "More" on a phone, and at the end of Settings on a laptop.
-- **Sales keep three places:** Orders, Products, Settings. Their Settings hold only their account.
-- A page that is opened from "More" has a back arrow on a phone and no tabs, like every inner page. On a laptop Categories, Users and Settings stand in the bar, so they have no arrow. The bar marks the place of every inner page: a category marks Categories, a user marks Users, and "Deleted products" marks Products.
+- **Sales keep three places:** Orders, Products, My account. It is the settings page with their account only, so the tab and the title say "My account".
+- A page that is opened from "More" has a back arrow on a phone and no tabs, like every inner page. On a laptop Categories, Users and Settings stand in the bar, so they have no arrow. The bar marks the place of every inner page: a category marks Categories, a user marks Users, and "Deleted" marks Products.
 
 ### Customer
 
@@ -112,11 +113,11 @@ The script stops if a text is missing in one language, a text is no longer used,
 
 ### Services
 
-- The two add buttons stand together beside the title: "+ Product" is the main one and "+ Service" the quieter one. The words are short so both fit on a phone, and a screen reader hears "Add product" and "Add service". The list starts right under the search. The form has the name only, and saving returns to the list, because a service needs no stock.
-- Deleted services are in "Deleted products" too. The link beside the title of Products says only "Deleted".
+- The two add buttons stand together beside the title: "+ Product" is the main one and "+ Service" the quieter one. The words are short so both fit on a phone, and a screen reader hears "Add product" and "Add service". "Deleted" keeps a row of its own under the search. The form has the name only, and saving returns to the list, because a service needs no stock.
+- "Deleted products" became "Deleted", because services are there too.
 - A service has the same drawing as a category without a picture. In the list it says "Service", with no price and no count.
 - The name is edited on the service's own page, so there is no edit screen. It has no history. For sales, the row in the list is not a link, because the page would be empty.
-- A deleted service is restored from "Deleted products", so it has no page of its own. A price of 0 is allowed, for work that is done for free.
+- A deleted service is restored from "Deleted", so it has no page of its own. A price of 0 is allowed, for work that is done for free.
 - In an order, the price of one is typed on the line of the service. Until every service has its price, the order shows no sum at all: no goods, no discount and no total. A part of the total would be read as the total.
 - The confirm button is not disabled when a price is missing. It returns to the empty field and marks it, like the phone number of a delivery.
 - A service that is already in the order is disabled in the search. Its quantity changes only on its line, because a second repair can have another price.
@@ -146,7 +147,7 @@ At most 3 levels. The rules are in `Docs/PRD.md`, "Categories".
   - Nothing found inside a category (`cat-search-none`): one line, and one button that searches the whole shop for the same text.
   - A shop without categories has the same search without the row.
 
-**Admin.** Main role only. Opened from "More" on a phone and from the bar on a laptop (waiting for the owner's approval, see Menus).
+**Admin.** Main role only. Opened from "More" on a phone and from the bar on a laptop (see Menus).
 
 - Pressing a row in `cats` opens what is inside it, and the pencil edits. The number counts the products of the category and everything below it.
 - Renaming, moving and ordering are one form (`cat-edit`): the name, the category it is inside, and the category it comes after. There is no dragging, because it is hard on a phone. A category is added inside another by choosing "Inside" in the same form, so it needs no button of its own.
@@ -164,7 +165,7 @@ At most 3 levels. The rules are in `Docs/PRD.md`, "Categories".
 
 ### Expenses
 
-- Expenses are a main page with a place of their own in the tabs and the bar (waiting for the owner's approval, see Menus). Somebody who wants to write down an expense has no reason to open Reports. The form stands first, so adding needs one press. Reports keep the line "Expenses" in the sums.
+- Expenses are a main page with a place of their own in the tabs and the bar (see Menus). Somebody who wants to write down an expense has no reason to open Reports. The form stands first, so adding needs one press. Reports keep the line "Expenses" in the sums.
 - One screen holds the form and the list. Adding is a description, an amount and "Save", because the day is already today. The form is then empty for the next.
 - The list is in the order of entering, the newest entry first, also when its day is older.
 - The grey example in the description says what belongs here, so no sentence explains it.
