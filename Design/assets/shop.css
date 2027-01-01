@@ -461,3 +461,14 @@ input[type=date] { appearance: none; min-width: 0; font-variant-numeric: tabular
 .expense.off .name, .expense.off > .num { color: var(--color-muted); font-weight: 400; text-decoration: line-through; }
 @media (max-width: 22rem) { input[type=date] { padding-inline: calc(var(--spacing) * 2); } }
 @media (max-width: 22rem) { .report th { font-size: .75rem; } }
+
+/* seven places in the bar: closer together on a tablet, and a long shop name gives way before they do */
+.adminbar .nav { flex: none; }
+.adminbar > .shop { display: block; line-height: var(--control); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 48rem) and (max-width: 63.99rem) { .top .adminbar { gap: 0; } .adminbar .nav { margin-inline-start: calc(var(--spacing) * 3); gap: 0; } .adminbar .nav a { padding-inline: calc(var(--spacing) * 1.5); } }
+/* the way to the customer's pages, at the far end of the bar: an icon until there is room for its words */
+.openstore { flex: none; display: flex; align-items: center; justify-content: center; gap: calc(var(--spacing) * 2); min-width: 2.75rem; min-height: var(--control); margin-inline-start: auto; font-weight: 500; color: var(--color-muted); }
+.openstore:hover { color: var(--color-ink); }
+@media (max-width: 79.99rem) { .openstore { margin-inline-end: -.6875rem; } .openstore span { display: none; } }
+@media (max-width: 21.99rem) { .nav.phone a { font-size: .75rem; } }
+@media (max-width: 47.99rem) { .title > .not-md { display: contents; } }
