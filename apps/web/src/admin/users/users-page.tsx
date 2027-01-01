@@ -13,7 +13,7 @@ export function UsersPage() {
     return (
         <Page
             title={translate('nav.users')}
-            back="/settings"
+            phoneBack="/more"
             action={
                 <Link to="/users/new" className={buttonStyle('primary')}>
                     <Icon name="plus" />

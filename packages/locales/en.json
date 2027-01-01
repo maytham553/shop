@@ -344,6 +344,9 @@
         "exp.cancel.title": "Cancel this expense?",
         "exp.off": "Cancelled",
         "exp.what.need": "Enter what it was for",
-        "exp.amount.need": "Enter the amount"
+        "exp.amount.need": "Enter the amount",
+        "nav.more": "More",
+        "more.shop": "Shop settings",
+        "more.store": "Open the shop"
     }
 }

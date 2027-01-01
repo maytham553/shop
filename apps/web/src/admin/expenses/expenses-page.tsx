@@ -93,7 +93,7 @@ export function ExpensesPage() {
     }
 
     return (
-        <Page title={translate('exp')} back="/reports" narrow>
+        <Page title={translate('exp')} narrow>
             <ExpenseForm
                 key={code}
                 code={code}

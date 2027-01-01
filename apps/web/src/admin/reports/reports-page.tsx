@@ -47,11 +47,6 @@ export function ReportsPage() {
             </section>
             <Rows>
                 <Row
-                    to="/expenses"
-                    title={translate('exp')}
-                    action={<Icon name="go" className="size-5.5 text-muted" />}
-                />
-                <Row
                     to="/orders?state=delivered"
                     title={translate('settle.owed')}
                     end={<Money amount={owed} className="font-semibold" />}

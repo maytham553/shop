@@ -13,6 +13,7 @@ export function Rows({ children }: RowsProps) {
 
 interface RowProps {
     readonly to?: string;
+    readonly target?: '_blank';
     readonly before?: ReactNode;
     readonly start?: ReactNode;
     readonly title: ReactNode;
@@ -25,7 +26,7 @@ interface RowProps {
 
 const rowStyle = 'flex min-h-16 items-center gap-3 py-3';
 
-export function Row({ to, before, start, title, detail, end, action, onPress, disabled }: RowProps) {
+export function Row({ to, target, before, start, title, detail, end, action, onPress, disabled }: RowProps) {
     const content = (
         <>
             {start}
@@ -41,7 +42,7 @@ export function Row({ to, before, start, title, detail, end, action, onPress, di
         return (
             <li className="flex items-center">
                 {before}
-                <Link to={to} className={`group min-w-0 flex-1 ${rowStyle}`}>
+                <Link to={to} target={target} className={`group min-w-0 flex-1 ${rowStyle}`}>
                     {content}
                 </Link>
             </li>
